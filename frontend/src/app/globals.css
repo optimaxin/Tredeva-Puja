@@ -1,0 +1,15 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Design system entry. Order matters: tokens first, then the type scale, motion, and
+ * small component styles. See frontend/README.md ("Design system") for the rules.
+ */
+@import "../styles/tokens.css";
+@import "../styles/typography.css";
+@import "../styles/motion.css";
+@import "../styles/components.css";
+
+/* The previous OS-driven dark variant is gone; "dark:" now follows <html data-theme="dark"> only. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

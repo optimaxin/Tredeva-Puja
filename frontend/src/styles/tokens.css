@@ -1,0 +1,358 @@
+/*
+ * Design tokens: implements design.md §2, §3, §4 and §15 for Tailwind v4.
+ *
+ * Three layers:
+ *   1. Primitives   (@theme static)   the raw brand palette, radii, shadows,
+ *                                     easings, gradients. Utilities: bg-indigo-deep,
+ *                                     text-gold, rounded-lg, shadow-gold, ease-out ...
+ *   2. Semantic     (:root)           shadcn-style names (--background, --primary ...)
+ *                                     that point at primitives. A future dark mode
+ *                                     only has to override THIS layer
+ *                                     (see the [data-theme="dark"] block below).
+ *   3. Surface ctx  (.surface-*)      per-section tone variables (--ctx-*). Eyebrow,
+ *                                     SectionHeading, Card, Input ... read them, so the
+ *                                     same component is correct on a dark or a light section.
+ *
+ * RULES (also enforced by `npm run check:contrast`, which reads this file):
+ *   - Never pure #FFF / #000. Tailwind's default palette is cleared on purpose.
+ *   - Gold (#C9A84C) is for dark surfaces. On light surfaces gold text/rings fail
+ *     WCAG AA (2.1:1), so use --color-gold-ink for gold-toned text, or --color-text-primary.
+ *   - Saffron text on light surfaces: use --color-saffron-ink.
+ *   - --color-text-on-dark-muted passes on indigo-deep / indigo / dark-surface only.
+ *     On indigo-light use --color-text-on-dark.
+ */
+
+@theme static {
+  /* Drop Tailwind's default palette (it contains pure white/black). */
+  --color-*: initial;
+
+  /* ---- Brand colours (design.md §2) ---- */
+  --color-indigo-deep: #0d0a2e;
+  --color-indigo: #1b1464;
+  --color-indigo-light: #2d1f8e;
+  --color-gold: #c9a84c;
+  --color-gold-light: #e0c068; /* shimmer midpoint, from --gradient-gold */
+  --color-gold-pale: #e8d88c; /* shimmer highlight, from design.md §7 */
+  --color-saffron: #e8652e;
+
+  /* ---- Surfaces ---- */
+  --color-ivory: #faf6ee;
+  --color-cream: #f3ede0;
+  --color-warm-white: #fefcf8;
+  --color-dark-surface: #161032;
+  --color-dark-surface-elevated: rgb(255 255 255 / 0.06);
+  --color-dark-border: rgb(255 255 255 / 0.1);
+
+  /* ---- Text ---- */
+  --color-text-primary: #1a1724;
+  --color-text-secondary: #4a4a5a;
+  /* design.md: #8A8599 (3.3:1 on ivory, fails AA for small text). Darkened to pass 4.5:1. */
+  --color-text-muted: #6b667a;
+  --color-text-on-dark: #ede8df;
+  --color-text-on-dark-muted: #9b95b0;
+
+  /* ---- Semantic ---- */
+  --color-success: #16a34a;
+  --color-warning: #ca8a04;
+  --color-error: #dc2626;
+  --color-info: #2563eb;
+
+  /* ---- "-ink" variants: AA-safe text/border colours on LIGHT surfaces ----
+     (not in design.md; derived from the brand colours, see README "Deviations") */
+  --color-gold-ink: #7a5c0e;
+  --color-saffron-ink: #a63d0e;
+  --color-success-ink: #166534;
+  --color-warning-ink: #854d0e;
+  --color-error-ink: #b91c1c;
+  --color-info-ink: #1d4ed8;
+
+  /* ---- Radii (design.md §15) ---- */
+  --radius-*: initial;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 100px;
+
+  /* ---- Shadows (design.md §15 + §5.3 + §7) ---- */
+  --shadow-*: initial;
+  --shadow-sm: 0 2px 8px rgb(26 23 36 / 0.04);
+  --shadow-md: 0 4px 24px rgb(26 23 36 / 0.06);
+  --shadow-lg: 0 12px 40px rgb(26 23 36 / 0.1);
+  --shadow-gold: 0 4px 24px rgb(201 168 76 / 0.25);
+  --shadow-gold-lg: 0 8px 32px rgb(201 168 76 / 0.35);
+  --shadow-gold-sm: 0 2px 16px rgb(201 168 76 / 0.2);
+  --shadow-card: 0 2px 12px rgb(26 23 36 / 0.04);
+  --shadow-card-hover: 0 8px 32px rgb(26 23 36 / 0.08);
+  --shadow-nav-solid: 0 1px 0 rgb(255 255 255 / 0.06);
+
+  /* ---- Easings & durations (design.md §15) ---- */
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 300ms;
+  --duration-slow: 600ms;
+
+  /* ---- Fonts (design.md §3). --font-ui is the weight-capable UI face (see typography.css). ---- */
+  --font-display:
+    var(--font-cormorant), var(--font-tiro), var(--font-noto-deva), Georgia,
+    "Times New Roman", serif;
+  --font-body:
+    var(--font-dm-sans), var(--font-noto-deva), -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Arial, sans-serif;
+  --font-hindi: var(--font-tiro), var(--font-noto-deva), sans-serif;
+  --font-ui: var(--font-body);
+  --font-mono: var(--font-jetbrains), "Fira Code", ui-monospace, monospace;
+  --font-sans: var(--font-body);
+
+  /* ---- Layout (design.md §4) ---- */
+  --container-max: 1200px;
+  --measure: 680px;
+}
+
+/* Aliases that must re-resolve per element (surface contexts, theme) use `inline`. */
+@theme inline {
+  /* ---- Contextual aliases (resolved per Section, see .surface-* below) ---- */
+  --color-ctx-heading: var(--ctx-heading);
+  --color-ctx-body: var(--ctx-body);
+  --color-ctx-muted: var(--ctx-muted);
+  --color-ctx-eyebrow: var(--ctx-eyebrow);
+  --color-ctx-accent: var(--ctx-accent);
+  --color-ctx-line: var(--ctx-line);
+  --color-ctx-focus: var(--ctx-focus);
+  --color-ctx-solid: var(--ctx-solid-bg);
+  --color-ctx-solid-fg: var(--ctx-solid-fg);
+  --color-ctx-error: var(--ctx-error);
+  --color-ctx-field: var(--ctx-field-bg);
+  --color-ctx-field-border: var(--ctx-field-border);
+  --color-ctx-field-text: var(--ctx-field-text);
+  --color-ctx-placeholder: var(--ctx-placeholder);
+  --color-ctx-field-focus: var(--ctx-field-focus-border);
+
+  /* Short aliases for the text tokens (text-ink instead of text-text-primary). */
+  --color-ink: var(--color-text-primary);
+  --color-ink-soft: var(--color-text-secondary);
+  --color-ink-muted: var(--color-text-muted);
+  --color-on-dark: var(--color-text-on-dark);
+  --color-on-dark-muted: var(--color-text-on-dark-muted);
+
+  /* ---- shadcn semantic names (primitives for dropdown/sheet) ---- */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* ---- Layout spacing utilities: py-section, pt-nav, p-card, px-margin ... ---- */
+  --spacing-section: var(--section-y);
+  --spacing-subsection: var(--subsection-y);
+  --spacing-gutter: var(--grid-gutter);
+  --spacing-margin: var(--grid-margin);
+  --spacing-nav: var(--nav-h);
+  --spacing-card: var(--card-pad);
+
+  /* ---- Gradients as background-image utilities: bg-grad-hero etc. ---- */
+  --background-image-grad-hover-gold: var(--gradient-gold-hover);
+  --background-image-grad-hero: var(--gradient-hero);
+  --background-image-grad-gold: var(--gradient-gold);
+  --background-image-grad-dark-to-light: var(--gradient-dark-to-light);
+  --background-image-grad-saffron: var(--gradient-saffron);
+  --background-image-grad-scrim: var(--gradient-scrim);
+}
+
+:root {
+  color-scheme: light;
+
+  /* ---- Spacing scale (design.md §4) ---- */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-80: 80px;
+  --space-96: 96px;
+  --space-120: 120px;
+  --space-160: 160px;
+
+  /* ---- Gradients (design.md §2) ---- */
+  --gradient-hero: linear-gradient(
+    135deg,
+    var(--color-indigo-deep) 0%,
+    var(--color-indigo) 50%,
+    var(--color-indigo-light) 100%
+  );
+  --gradient-gold: linear-gradient(
+    135deg,
+    var(--color-gold) 0%,
+    var(--color-gold-light) 50%,
+    var(--color-gold) 100%
+  );
+  --gradient-gold-hover: linear-gradient(
+    90deg,
+    var(--color-gold) 0%,
+    var(--color-gold-pale) 25%,
+    var(--color-gold) 50%,
+    var(--color-gold-pale) 75%,
+    var(--color-gold) 100%
+  );
+  --gradient-dark-to-light: linear-gradient(
+    180deg,
+    var(--color-indigo-deep) 0%,
+    var(--color-ivory) 100%
+  );
+  --gradient-saffron: linear-gradient(135deg, var(--color-saffron) 0%, #f08a5c 100%);
+  --gradient-scrim: linear-gradient(
+    180deg,
+    rgb(13 10 46 / 0.7) 0%,
+    rgb(13 10 46 / 0.3) 100%
+  );
+
+  /* ---- Layout, mobile first (design.md §4): grid margin 20 / 40 / 120 ---- */
+  --nav-h: 64px;
+  --grid-margin: 20px;
+  --grid-gutter: 16px;
+  --section-y: 80px;
+  --subsection-y: 48px;
+  --card-pad: 24px;
+  --card-gap: 16px;
+
+  /* ---- Semantic layer (light). A dark mode would override only this block. ---- */
+  --background: var(--color-ivory);
+  --foreground: var(--color-text-primary);
+  --card: var(--color-warm-white);
+  --card-foreground: var(--color-text-primary);
+  --popover: var(--color-warm-white);
+  --popover-foreground: var(--color-text-primary);
+  --primary: var(--color-indigo);
+  --primary-foreground: var(--color-warm-white);
+  --secondary: var(--color-cream);
+  --secondary-foreground: var(--color-text-primary);
+  --muted: var(--color-cream);
+  --muted-foreground: var(--color-text-secondary);
+  --accent: var(--color-gold);
+  --accent-foreground: var(--color-indigo-deep);
+  --destructive: var(--color-error-ink);
+  --border: rgb(26 23 36 / 0.12);
+  --input: rgb(26 23 36 / 0.12);
+  --ring: var(--color-gold-ink);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --nav-h: 72px;
+    --grid-margin: 40px;
+    --grid-gutter: 20px;
+    --section-y: 96px;
+    --subsection-y: 64px;
+    --card-pad: 32px;
+    --card-gap: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --grid-gutter: 24px;
+    --section-y: 120px;
+  }
+}
+@media (min-width: 1360px) {
+  :root {
+    --grid-margin: 120px;
+  }
+}
+
+/*
+ * Dark mode is OPTIONAL (design.md §10) and has no toggle yet: sections alternate
+ * dark/light instead. This block shows how it would plug in: set
+ * <html data-theme="dark"> and every semantic token flips.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: var(--color-indigo-deep);
+  --foreground: var(--color-text-on-dark);
+  --card: var(--color-dark-surface);
+  --card-foreground: var(--color-text-on-dark);
+  --popover: var(--color-dark-surface);
+  --popover-foreground: var(--color-text-on-dark);
+  --primary: var(--color-gold);
+  --primary-foreground: var(--color-indigo-deep);
+  --secondary: var(--color-dark-surface);
+  --secondary-foreground: var(--color-text-on-dark);
+  --muted: var(--color-dark-surface);
+  --muted-foreground: var(--color-text-on-dark-muted);
+  --accent: var(--color-gold);
+  --accent-foreground: var(--color-indigo-deep);
+  --destructive: #f87171;
+  --border: var(--color-dark-border);
+  --input: var(--color-dark-border);
+  --ring: var(--color-gold);
+}
+
+/*
+ * Surface contexts. <Section variant> applies one of these classes; anything
+ * outside a Section is "light" (the page itself is ivory).
+ */
+:root,
+.surface-light {
+  --ctx-heading: var(--color-text-primary);
+  --ctx-body: var(--color-text-secondary);
+  --ctx-muted: var(--color-text-muted);
+  --ctx-eyebrow: var(--color-saffron-ink);
+  --ctx-accent: var(--color-gold-ink);
+  --ctx-line: rgb(26 23 36 / 0.1);
+  --ctx-focus: var(--color-gold-ink);
+  --ctx-field-bg: var(--color-warm-white);
+  --ctx-field-border: rgb(26 23 36 / 0.12);
+  --ctx-field-text: var(--color-text-primary);
+  --ctx-placeholder: var(--color-text-muted);
+  --ctx-field-halo: rgb(201 168 76 / 0.12);
+  --ctx-field-focus-border: var(--color-gold-ink);
+}
+
+.surface-dark {
+  --ctx-heading: var(--color-text-on-dark);
+  --ctx-body: var(--color-text-on-dark-muted);
+  --ctx-muted: var(--color-text-on-dark-muted);
+  --ctx-eyebrow: var(--color-saffron);
+  --ctx-accent: var(--color-gold);
+  --ctx-line: rgb(255 255 255 / 0.1);
+  --ctx-focus: var(--color-gold);
+  --ctx-field-bg: rgb(255 255 255 / 0.06);
+  --ctx-field-border: rgb(255 255 255 / 0.16);
+  --ctx-field-text: var(--color-text-on-dark);
+  --ctx-placeholder: var(--color-text-on-dark-muted);
+  --ctx-field-halo: rgb(201 168 76 / 0.2);
+  --ctx-field-focus-border: var(--color-gold);
+}
+
+/* Solid (high-emphasis) fill for selected pills / chips per surface, and error text. */
+:root,
+.surface-light {
+  --ctx-solid-bg: var(--color-indigo);
+  --ctx-solid-fg: var(--color-warm-white);
+  --ctx-error: var(--color-error-ink);
+}
+.surface-dark {
+  --ctx-solid-bg: var(--color-gold);
+  --ctx-solid-fg: var(--color-indigo-deep);
+  --ctx-error: #fca5a5;
+}

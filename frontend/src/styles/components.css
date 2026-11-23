@@ -1,0 +1,103 @@
+/* Small hand-written pieces that are clearer as CSS than as utility strings. */
+
+@layer base {
+  /* Gold focus ring on dark surfaces, gold-ink on light (gold on ivory is only 2.1:1). */
+  :focus-visible {
+    outline: 2px solid var(--ctx-focus);
+    outline-offset: 3px;
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+  * {
+    border-color: var(--ctx-line);
+  }
+}
+
+/* Noise grain layer (design.md §12). The SVG is the exact feTurbulence from the spec;
+ * opacity is controlled with --grain-opacity (3-4%). */
+.grain-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: var(--grain-opacity, 0.035);
+  background-size: 256px 256px;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Gold primary button: shimmer sweep lives on ::after and only moves via transform. */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 40%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(232 216 140 / 0.65) 50%,
+    transparent 100%
+  );
+  transform: translateX(-130%) skewX(-18deg);
+  pointer-events: none;
+}
+
+/* Skeleton shimmer (design.md §7): cream base, ivory highlight sweeping across. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-cream);
+  box-shadow: inset 0 0 0 1px rgb(26 23 36 / 0.05);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(250 246 238 / 0.9), transparent);
+  transform: translateX(-100%);
+}
+.surface-dark .skeleton,
+.skeleton[data-tone="dark"] {
+  background-color: rgb(255 255 255 / 0.06);
+}
+.surface-dark .skeleton::after,
+.skeleton[data-tone="dark"]::after {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.08), transparent);
+}
+
+/* Live indicator dot (breathing ring). */
+.live-glow {
+  position: relative;
+}
+.live-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-gold);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Fixed header/footers respect the iPhone notch / home indicator. */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Custom <select> chevron is drawn by the component; hide the native one. */
+select.field-select {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+/* Page container: content max 1200px, grid margin 20 / 40 / 120 (design.md §4). */
+@utility container-page {
+  width: min(100% - 2 * var(--grid-margin), var(--container-max));
+  margin-inline: auto;
+}

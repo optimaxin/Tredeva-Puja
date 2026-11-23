@@ -1,0 +1,15 @@
+node_modules
+dist
+coverage
+.git
+.gitignore
+.husky
+.env
+.env.*
+!.env.example
+*.md
+Dockerfile
+.dockerignore
+test
+**/*.spec.ts
+.DS_Store

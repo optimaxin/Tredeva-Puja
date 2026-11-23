@@ -1,0 +1,245 @@
+/*
+ * Motion (design.md §7). Principles: subtle, slow, breathing. Keyframe animations
+ * move ONLY transform and opacity, and run ONLY under
+ * (prefers-reduced-motion: no-preference). Hover colour/shadow transitions are paint-only
+ * (no layout properties ever animate).
+ */
+
+/* Ambient motion layer (starfield, chakra, marquee, parallax, ...): a product-owner override
+ * of design.md §7. Remove this import to switch all of it off. */
+@import "./motion-ambient.css";
+@import "./hero.css";
+
+@theme static {
+  --animate-fade-up: fade-up var(--duration-slow) var(--ease-out) both;
+  --animate-fade-in: fade-in var(--duration-slow) var(--ease-out) both;
+  --animate-breathe: breathe 3s ease-in-out infinite;
+  --animate-bob: bob 2.4s ease-in-out infinite;
+  --animate-spin-slow: spin 2s linear infinite;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  /* "Live" glow, drawn on a pseudo-element so only opacity/transform move. */
+  @keyframes breathe {
+    0%,
+    100% {
+      opacity: 0;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.35;
+      transform: scale(1.5);
+    }
+  }
+  /* Scroll-indicator chevron. */
+  @keyframes bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(8px);
+    }
+  }
+  @keyframes sheen {
+    from {
+      transform: translateX(-130%) skewX(-18deg);
+    }
+    to {
+      transform: translateX(260%) skewX(-18deg);
+    }
+  }
+  @keyframes particle-float {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+      opacity: calc(var(--o, 0.2) * 0.55);
+    }
+    25% {
+      transform: translate3d(var(--dx, 30px), var(--dy, -40px), 0);
+      opacity: var(--o, 0.2);
+    }
+    50% {
+      transform: translate3d(var(--dx2, -20px), var(--dy2, -80px), 0);
+      opacity: calc(var(--o, 0.2) * 0.7);
+    }
+    75% {
+      transform: translate3d(var(--dx3, 40px), var(--dy3, -30px), 0);
+      opacity: var(--o, 0.2);
+    }
+  }
+  @keyframes skeleton-sweep {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+  /* Full-screen mobile menu entrance. */
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* Reveal directions (variables only; the hidden state and keyframe live under no-preference). */
+[data-reveal-dir="left"] {
+  --rx: -44px;
+  --ry: 0px;
+}
+[data-reveal-dir="right"] {
+  --rx: 44px;
+  --ry: 0px;
+}
+[data-reveal-dir="scale"] {
+  --ry: 14px;
+  --rs: 0.94;
+}
+[data-reveal-dir="fade"] {
+  --ry: 0px;
+}
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--rx, 0px), var(--ry, 24px)) scale(var(--rs, 1));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Scroll reveal (see <Reveal> / <RevealStagger>) ----------
+ * Content is visible by default (no JS, reduced motion, already on screen). The
+ * client component only adds data-reveal="pending" to things below the fold. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Direction comes from data-reveal-dir (set by <Reveal direction>): CSS variables that both
+   * the hidden state and the entrance keyframe read. Default is the classic 24px fade-up. */
+  [data-reveal="pending"] {
+    opacity: 0;
+    transform: translate(var(--rx, 0px), var(--ry, 24px)) scale(var(--rs, 1));
+  }
+  [data-reveal="in"] {
+    animation: reveal-in var(--duration-slow) var(--ease-out) both;
+    animation-delay: var(--reveal-delay, 0ms);
+  }
+
+  .reveal-stagger[data-reveal="pending"] {
+    opacity: 1;
+    transform: none;
+  }
+  .reveal-stagger[data-reveal="pending"] > * {
+    opacity: 0;
+    transform: translate(var(--rx, 0px), var(--ry, 24px)) scale(var(--rs, 1));
+  }
+  .reveal-stagger[data-reveal="in"] {
+    animation: none;
+  }
+  .reveal-stagger[data-reveal="in"] > * {
+    animation: reveal-in var(--duration-slow) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * var(--stagger, 100ms));
+  }
+  .reveal-stagger > :nth-child(1) {
+    --i: 0;
+  }
+  .reveal-stagger > :nth-child(2) {
+    --i: 1;
+  }
+  .reveal-stagger > :nth-child(3) {
+    --i: 2;
+  }
+  .reveal-stagger > :nth-child(4) {
+    --i: 3;
+  }
+  .reveal-stagger > :nth-child(5) {
+    --i: 4;
+  }
+  .reveal-stagger > :nth-child(6) {
+    --i: 5;
+  }
+  .reveal-stagger > :nth-child(7) {
+    --i: 6;
+  }
+  .reveal-stagger > :nth-child(8) {
+    --i: 7;
+  }
+  .reveal-stagger > :nth-child(9) {
+    --i: 8;
+  }
+  .reveal-stagger > :nth-child(10) {
+    --i: 9;
+  }
+  .reveal-stagger > :nth-child(11) {
+    --i: 10;
+  }
+  .reveal-stagger > :nth-child(12) {
+    --i: 11;
+  }
+
+  /* Page / hero entrance without JS: <div class="enter" style="--delay:200ms"> */
+  .enter {
+    animation: fade-up var(--duration-slow) var(--ease-out) both;
+    animation-delay: var(--delay, 0ms);
+  }
+
+  /* Gold shimmer sweep on the primary button (hover / focus). */
+  .btn-sheen:hover::after,
+  .btn-sheen:focus-visible::after {
+    animation: sheen 1.4s var(--ease-in-out) infinite;
+  }
+
+  .particle {
+    animation: particle-float var(--dur, 24s) ease-in-out var(--delay, 0s) infinite;
+  }
+
+  .skeleton::after {
+    animation: skeleton-sweep 1.6s var(--ease-in-out) infinite;
+  }
+
+  .menu-in {
+    animation: menu-in 240ms var(--ease-out) both;
+  }
+  .live-glow::after {
+    animation: breathe 3s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Particles are an ambient flourish: off entirely, not frozen. */
+  .particles {
+    display: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

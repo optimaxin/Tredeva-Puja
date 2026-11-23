@@ -1,0 +1,758 @@
+/*
+ * Ambient motion: starfield, chakra image, hero ornaments, marquee, scroll parallax, drawn-in
+ * strokes, card glow trace. Imported by motion.css.
+ *
+ * PRODUCT-OWNER OVERRIDE of design.md §7 ("particles gold, hero only"): the owner asked for
+ * white stars on the blue backgrounds, a turning chakra, and subtle motion across the site.
+ * Everything else in the brand still holds: slow, breathing, never bouncy or flashy.
+ *
+ * Rules kept here:
+ *  - keyframes move ONLY transform and opacity (two explicit, documented exceptions:
+ *    stroke-dashoffset for drawn-in strokes, as asked in the brief);
+ *  - every running animation lives inside @media (prefers-reduced-motion: no-preference), so
+ *    reduced-motion visitors get a calm static page (stars drawn, chakra still, no marquee);
+ *  - static layout/appearance is OUTSIDE the media query, so nothing depends on motion;
+ *  - ambient art pauses while off-screen: <AmbientGate> sets [data-offscreen] on its host and
+ *    the rule at the bottom pauses every animation inside it;
+ *  - will-change is not used (running transform/opacity animations are promoted by the
+ *    browser anyway, and permanent hints would keep ~30 layers alive);
+ *  - to turn it all off: delete the @import of this file in motion.css.
+ */
+
+:root {
+  /* Warm white for stars and white linework. Never pure #fff (design.md §2 rule). */
+  --starlight: #fffef8;
+  --starlight-gold: #f3e3a8;
+  /* Highlight of the gold shimmer sweep. */
+  --shimmer-hi: #fff4cf;
+}
+
+/* ===================== Starfield (static layout) ===================== */
+.starfield {
+  overflow: hidden;
+  contain: layout paint style;
+}
+/* Layers are 12% bigger than the field so drifting never reveals an edge. */
+.star-layer {
+  position: absolute;
+  inset: -6%;
+}
+.star-group {
+  position: absolute;
+  inset: 0;
+}
+.star {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--starlight);
+}
+.star.s1 {
+  width: 2px;
+  height: 2px;
+  box-shadow: 0 0 2px rgb(255 254 248 / 0.3);
+}
+.star.s2 {
+  width: 3px;
+  height: 3px;
+  box-shadow: 0 0 5px rgb(255 254 248 / 0.45);
+}
+.star.s3 {
+  width: 4.5px;
+  height: 4.5px;
+  box-shadow: 0 0 10px 2px rgb(255 254 248 / 0.5);
+}
+.star.sg {
+  background: var(--starlight-gold);
+  box-shadow: 0 0 6px 1px rgb(201 168 76 / 0.4);
+}
+/* Half the stars are mobile-hidden (every second one) to keep phones light. */
+@media (max-width: 767px) {
+  .star.sx {
+    display: none;
+  }
+}
+
+.shooting-star {
+  position: absolute;
+  width: 120px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgb(255 254 248 / 0.9));
+  opacity: 0;
+}
+
+@keyframes star-drift-far {
+  to {
+    transform: translate3d(-3%, 2%, 0);
+  }
+}
+@keyframes star-drift-mid {
+  to {
+    transform: translate3d(3.5%, -3%, 0);
+  }
+}
+@keyframes star-drift-near {
+  to {
+    transform: translate3d(-5%, 4%, 0);
+  }
+}
+/* Three shared twinkle shapes; per-group duration and (negative) delay vary the phase. */
+@keyframes twinkle-a {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes twinkle-b {
+  0%,
+  42%,
+  100% {
+    opacity: 1;
+  }
+  58% {
+    opacity: 0.18;
+  }
+  74% {
+    opacity: 0.9;
+  }
+}
+@keyframes twinkle-c {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  20% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.5;
+  }
+  60% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.35;
+  }
+}
+/* A streak shows for ~7% of the cycle (about one second every ~15s). */
+@keyframes shoot {
+  0%,
+  90% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  92% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(420px);
+  }
+}
+
+/* ===================== Chakra emblem (owner-supplied image, static layout) ===================== */
+/* The art sits at 84% of the box so the orbit ring has room around it. */
+.chakra-art {
+  position: absolute;
+  inset: 8%;
+}
+.chakra-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  user-select: none;
+}
+/* Faint copy behind: bigger and soft. `scale` is an individual property, so it composes with
+ * the rotate keyframes (which animate `transform`). */
+.chakra-back {
+  scale: 1.12;
+  opacity: 0.22;
+}
+/* Static (never animated) gold glow hugging the mandala's edges; crisp edges, no blur. */
+.chakra-front {
+  filter: drop-shadow(0 0 12px rgb(201 168 76 / 0.32));
+}
+.chakra-glow {
+  position: absolute;
+  inset: -26%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(201 168 76 / 0.26) 0%,
+    rgb(201 168 76 / 0.1) 34%,
+    transparent 62%
+  );
+}
+/* A very faint ring of light that settles the emblem into the page. */
+.chakra-vignette {
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    transparent 74%,
+    rgb(201 168 76 / 0.07) 88%,
+    transparent 100%
+  );
+}
+.chakra-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.chakra-orbits,
+.chakra-orbit {
+  position: absolute;
+  inset: 0;
+}
+.orbit-item {
+  position: absolute;
+  display: block;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+.orbit-upright {
+  display: block;
+  width: 100%;
+}
+.orbit-dot {
+  border-radius: 50%;
+  background: var(--starlight-gold);
+  box-shadow: 0 0 6px 1px rgb(243 227 168 / 0.6);
+}
+/* The stage the hero puts the emblem in: a square as big as the space allows. Sizes come
+ * from container-query units, so the emblem shrinks with the column and the viewport height. */
+.chakra-stage {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.chakra-stage .chakra {
+  width: min(100cqw, 100cqh, 600px);
+}
+
+/* ===================== Diya ===================== */
+.flicker-diya .diya-flame,
+.diya-lamp .diya-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.flicker-diya .diya-halo {
+  opacity: 0.8;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.diya-lamp .diya-halo-glow {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+
+/* ===================== Hero ornaments ===================== */
+.petal {
+  position: absolute;
+  width: 10px;
+  height: 14px;
+  border-radius: 85% 0 85% 0;
+  opacity: 0.38;
+  rotate: var(--r0, -20deg);
+}
+.petal[data-tone="saffron"] {
+  background: linear-gradient(135deg, rgb(240 138 92 / 0.9), rgb(232 101 46 / 0.55));
+}
+.petal[data-tone="gold"] {
+  background: linear-gradient(135deg, rgb(232 216 140 / 0.9), rgb(201 168 76 / 0.5));
+}
+/* Phones paint half the petals and half the gold sparks. */
+@media (max-width: 767px) {
+  .petal:nth-child(2n),
+  .particle:nth-child(2n) {
+    display: none;
+  }
+}
+
+/* Left-hand calm zone under the headline: dims stars to <= ~0.38 (desktop) / 0.48 (phones) of their strength so
+ * stars never sit behind body text at high opacity (see check-contrast "star under text"). */
+.calm-zone {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgb(13 10 46 / 0.5);
+}
+@media (min-width: 1024px) {
+  .calm-zone {
+    background: linear-gradient(
+      90deg,
+      rgb(13 10 46 / 0.6) 0%,
+      rgb(13 10 46 / 0.6) 42%,
+      rgb(13 10 46 / 0.2) 60%,
+      rgb(13 10 46 / 0) 72%
+    );
+  }
+}
+
+/* Headline words: each in a mask so it can rise into place. Content is always laid out and
+ * readable; only the animation (below) hides it for a moment, and only with motion allowed. */
+.word-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-block: 0.2em;
+  margin-block: -0.2em;
+}
+.word {
+  display: inline-block;
+}
+
+/* Gold shimmer text: the sweep window only exists with motion allowed. */
+.shimmer-text {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+.shimmer-win {
+  display: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 22%;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 35%,
+    #000 65%,
+    transparent
+  );
+  mask-image: linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent);
+}
+.shimmer-copy {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 454.5455%; /* 100 / 0.22: as wide as the whole text */
+  white-space: nowrap;
+  color: var(--shimmer-hi);
+}
+/* The highlight copy is generated content, so it never appears in the text of the page. */
+.shimmer-copy::before {
+  content: attr(data-text);
+}
+
+/* ===================== Marquee ===================== */
+.marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.marquee-track {
+  display: flex;
+  justify-content: center;
+}
+.marquee-half {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem 2.5rem;
+  padding-inline: 1.25rem;
+}
+.marquee-half[data-dup],
+.marquee-half > [data-rep] {
+  display: none;
+}
+.marquee-sep {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  rotate: 45deg;
+  background: var(--color-gold);
+  opacity: 0.7;
+}
+
+/* ===================== Card glow trace (hover / focus) ===================== */
+.card-trace::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: 12%;
+  left: 12%;
+  z-index: 2;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-gold) 50%, transparent);
+  opacity: 0;
+  transform: scaleX(0.25);
+  transition:
+    transform 700ms var(--ease-out),
+    opacity 400ms ease;
+  pointer-events: none;
+}
+.card-trace::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  box-shadow:
+    inset 0 0 0 1px rgb(201 168 76 / 0.4),
+    0 14px 44px rgb(201 168 76 / 0.16);
+  transition: opacity 400ms ease;
+  pointer-events: none;
+}
+.card-trace:hover::before,
+.card-trace:focus-within::before {
+  opacity: 1;
+  transform: scaleX(1);
+}
+.card-trace:hover::after,
+.card-trace:focus-within::after {
+  opacity: 1;
+}
+
+/* ===================== Pointer parallax (hero island) =====================
+ * <PointerParallax> sets --px/--py (-1..1) on its element. Individual `translate` composes with
+ * the keyframe `transform`, so drift and parallax never fight. Fine pointers, >= 1024px only. */
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .px-host .px-layer,
+  .px-host .star-layer[data-depth="mid"],
+  .px-host .star-layer[data-depth="near"] {
+    translate: calc(var(--px, 0) * var(--pm, 0px)) calc(var(--py, 0) * var(--pm, 0px));
+    transition: translate 1.2s var(--ease-out);
+  }
+  /* max 4 parallax layers in the hero: two star layers + the emblem's art and orbit groups */
+  .px-host .star-layer[data-depth="mid"] {
+    --pm: -7px;
+  }
+  .px-host .star-layer[data-depth="near"] {
+    --pm: -12px;
+  }
+}
+
+/* ===================== Running animations (motion allowed) ===================== */
+@media (prefers-reduced-motion: no-preference) {
+  /* Starfield: 3 drifting layers + shared twinkle variants per group. */
+  .star-layer[data-depth="far"] {
+    animation: star-drift-far 110s ease-in-out infinite alternate;
+  }
+  .star-layer[data-depth="mid"] {
+    animation: star-drift-mid 70s ease-in-out infinite alternate;
+  }
+  .star-layer[data-depth="near"] {
+    animation: star-drift-near 42s ease-in-out infinite alternate;
+  }
+  .star-group {
+    animation: twinkle-a var(--tw-dur, 5s) ease-in-out var(--tw-delay, 0s) infinite;
+  }
+  .star-group[data-tw="1"] {
+    animation-name: twinkle-b;
+  }
+  .star-group[data-tw="2"] {
+    animation-name: twinkle-c;
+  }
+  .shooting-star {
+    animation: shoot var(--ss-dur, 15s) linear var(--ss-delay, 0s) infinite;
+  }
+
+  /* Chakra emblem: mandala clockwise, its soft copy the other way, orbit groups on the ring,
+   * glow breathing. Diya and lotus counter-rotate so they stay upright. */
+  .chakra-front {
+    animation: chakra-turn 110s linear infinite;
+  }
+  .chakra-back {
+    animation: chakra-turn 75s linear infinite reverse;
+  }
+  .chakra-glow {
+    animation: halo-breathe 9s ease-in-out infinite;
+  }
+  .chakra-orbit-a {
+    animation: chakra-turn var(--orbit, 100s) linear infinite;
+  }
+  .chakra-orbit-b {
+    animation: chakra-turn var(--orbit, 70s) linear infinite reverse;
+  }
+  .orbit-upright {
+    animation: chakra-turn var(--orbit, 100s) linear infinite reverse;
+  }
+
+  /* Section watermarks. */
+  .pattern-spin {
+    animation: chakra-turn var(--spin, 260s) linear infinite;
+  }
+  .pattern-spin[data-dir="ccw"] {
+    animation-direction: reverse;
+  }
+  .pattern-float {
+    animation: float-y 16s ease-in-out infinite;
+  }
+
+  /* Diya, petals, floating art. */
+  .flicker-diya .diya-flame,
+  .diya-lamp .diya-flame {
+    animation: flicker 2.7s ease-in-out infinite;
+  }
+  .flicker-diya .diya-halo {
+    animation: halo-pulse 5s ease-in-out infinite;
+  }
+  .diya-lamp .diya-halo-glow {
+    animation: halo-pulse 6s ease-in-out infinite;
+  }
+  .petal {
+    animation: petal-sway var(--dur, 22s) ease-in-out var(--delay, 0s) infinite;
+  }
+  .float-bob {
+    animation: float-y var(--dur, 9s) ease-in-out var(--delay, 0s) infinite;
+  }
+  .frame-float {
+    animation: frame-float 11s ease-in-out infinite;
+  }
+
+  /* Hero entrance: headline words rise through their masks; trust items rise in turn. */
+  .word {
+    animation: word-up 950ms var(--ease-out) both;
+    animation-delay: calc(140ms + var(--w, 0) * 85ms);
+  }
+  .hero-trust li {
+    animation: fade-up 800ms var(--ease-out) both;
+    animation-delay: calc(650ms + var(--i, 0) * 150ms);
+  }
+  .hero-trust li:nth-child(1) {
+    --i: 0;
+  }
+  .hero-trust li:nth-child(2) {
+    --i: 1;
+  }
+  .hero-trust li:nth-child(3) {
+    --i: 2;
+  }
+  .hero-trust li:nth-child(4) {
+    --i: 3;
+  }
+
+  /* Gold shimmer sweep (transform only): window and its text copy slide in opposition. */
+  .shimmer-win {
+    display: block;
+    animation: shimmer-win 9s cubic-bezier(0.4, 0, 0.2, 1) 2.2s infinite both;
+  }
+  .shimmer-copy {
+    animation: shimmer-copy 9s cubic-bezier(0.4, 0, 0.2, 1) 2.2s infinite both;
+  }
+
+  /* Marquee. Two identical halves; the track slides exactly one half, so it loops seamlessly. */
+  .marquee-track {
+    width: max-content;
+    justify-content: flex-start;
+    animation: marquee 80s linear infinite;
+  }
+  .marquee-half {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    gap: 2.5rem;
+    padding-inline: 0 2.5rem;
+  }
+  .marquee-half[data-dup],
+  .marquee-half > [data-rep] {
+    display: flex;
+  }
+
+  /* Drawn-in strokes (stroke-dashoffset, paint-only, short paths). */
+  [data-reveal="pending"] .draw-path {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1;
+  }
+  [data-reveal="in"] .draw-path {
+    stroke-dasharray: 1 2;
+    animation: draw-in 1.8s var(--ease-in-out) both;
+    animation-delay: calc(var(--reveal-delay, 0ms) + 200ms);
+  }
+  .draw-on-load {
+    stroke-dasharray: 1 2;
+    animation: draw-in 1.5s var(--ease-in-out) 900ms both;
+  }
+
+  /* Page load fade (first paint only: <main> persists across client navigations). */
+  main {
+    animation: fade-in 520ms var(--ease-out) backwards;
+  }
+}
+
+/* Scroll-linked parallax and rail drawing: progressive enhancement, no JS. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-parallax {
+      animation: parallax-y linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+    .scroll-parallax-exit {
+      animation: parallax-y linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+    /* How-it-works rail: the gold line is drawn by scrolling. The rail is taller than the
+       viewport, so the range is tuned so the drawn tip tracks a point ~60% down the screen:
+       it starts at the first step and reaches the end of the line (past step 3) as the end of the
+       list arrives. A faint static track (see how-it-works.tsx) always shows the full route, and
+       browsers without scroll timelines (or reduced motion) just see the finished line. */
+    .rail {
+      view-timeline: --rail block;
+    }
+    .rail .draw-path {
+      stroke-dasharray: 1 2;
+      animation: draw-in linear both;
+      animation-timeline: --rail;
+      animation-range: cover 14% cover 71%;
+    }
+  }
+}
+
+@keyframes chakra-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes halo-breathe {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+@keyframes halo-pulse {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+@keyframes flicker {
+  0%,
+  100% {
+    transform: scale(1, 1) rotate(0deg);
+    opacity: 1;
+  }
+  18% {
+    transform: scale(0.97, 1.05) rotate(-1.2deg);
+    opacity: 0.93;
+  }
+  37% {
+    transform: scale(1.03, 0.96) rotate(1.4deg);
+    opacity: 1;
+  }
+  58% {
+    transform: scale(0.98, 1.04) rotate(-0.8deg);
+    opacity: 0.9;
+  }
+  79% {
+    transform: scale(1.02, 0.98) rotate(1deg);
+    opacity: 1;
+  }
+}
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+@keyframes petal-sway {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(var(--dx, 36px), var(--dy, 46px), 0) rotate(var(--rot, 50deg));
+  }
+}
+@keyframes frame-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(6px, 5px, 0) rotate(0.6deg);
+  }
+}
+@keyframes word-up {
+  from {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes shimmer-win {
+  0% {
+    transform: translateX(-100%);
+  }
+  34%,
+  100% {
+    transform: translateX(454.5455%);
+  }
+}
+@keyframes shimmer-copy {
+  0% {
+    transform: translateX(22%);
+  }
+  34%,
+  100% {
+    transform: translateX(-100%);
+  }
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes draw-in {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes parallax-y {
+  from {
+    transform: translateY(-7%);
+  }
+  to {
+    transform: translateY(7%);
+  }
+}
+
+/* ===================== Off-screen pause ===================== */
+[data-offscreen] *,
+[data-offscreen] *::before,
+[data-offscreen] *::after {
+  animation-play-state: paused !important;
+}
+/* Scroll-linked animations follow the scrollbar, not the clock: leave them alone. */
+[data-offscreen] .scroll-parallax,
+[data-offscreen] .scroll-parallax-exit,
+[data-offscreen] .rail .draw-path {
+  animation-play-state: running !important;
+}

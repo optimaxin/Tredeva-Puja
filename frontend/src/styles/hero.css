@@ -1,0 +1,70 @@
+/*
+ * Hero vertical rhythm. On desktops the hero is one 100dvh composition: statement (left) and
+ * emblem (right), then the quick-booking bar, then the trust row. These rules compress the
+ * statement on short screens so everything fits without overlapping. Imported by motion.css.
+ */
+
+/* The sample testimonial only fits on tall screens. */
+@media (min-width: 1024px) and (max-height: 999px) {
+  .hero-quote {
+    display: none;
+  }
+}
+
+/* Short desktops (1280x720 and similar): one step down on the headline and lead, no
+ * secondary link, and the booking title is kept for screen readers only. */
+@media (min-width: 1024px) and (max-height: 840px) {
+  .hero-section {
+    padding-top: calc(var(--nav-h) + 1rem);
+  }
+  .hero-h1 {
+    font-size: clamp(2rem, 1rem + 2.5vw, 2.75rem);
+    line-height: 1.12;
+  }
+  .hero-h1.type-display {
+    font-size: clamp(2.25rem, 1rem + 2.8vw, 3.25rem);
+  }
+  .hero-lead {
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+  .hero-secondary-cta {
+    display: none;
+  }
+  .hero-booking-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Taller but not roomy (1440x900): trim the lead a little. */
+@media (min-width: 1024px) and (min-height: 841px) and (max-height: 999px) {
+  .hero-lead {
+    font-size: 1.25rem;
+  }
+}
+
+/* Phones: a little less air above the emblem so the headline and the main button stay on the first screen. */
+@media (max-width: 767px) {
+  .hero-section {
+    padding-top: calc(var(--nav-h) + 1rem);
+  }
+}
+
+/* 720-760px tall desktops: the lead paragraph yields too, and the bar tightens. */
+@media (min-width: 1024px) and (max-height: 760px) {
+  .hero-lead {
+    display: none;
+  }
+  .hero-section {
+    padding-bottom: 1.25rem;
+  }
+  .hero-bar {
+    padding: 1rem 1.25rem;
+  }
+}

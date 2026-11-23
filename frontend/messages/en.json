@@ -1,0 +1,1033 @@
+{
+  "meta": {
+    "siteName": "Tredeva Puja",
+    "home": {
+      "title": "Tredeva Puja: Verified pandits and temple offerings you can trust",
+      "description": "Book a verified pandit for your puja, follow guided pujas, and make transparent offerings to partner temples. Available in Hindi and English."
+    },
+    "pujas": {
+      "title": "Pujas",
+      "description": "Tredeva Puja’s collection of ceremonies is coming soon."
+    },
+    "temples": {
+      "title": "Temples",
+      "description": "Partner temples and transparent offerings on Tredeva Puja are coming soon."
+    },
+    "about": {
+      "title": "About us",
+      "description": "The story behind Tredeva Puja is coming soon."
+    },
+    "account": {
+      "title": "Your profile",
+      "description": "Manage your Tredeva Puja profile and language."
+    },
+    "bookings": {
+      "title": "Your bookings",
+      "description": "Your bookings on Tredeva Puja are coming soon."
+    },
+    "pandit": {
+      "title": "Pandit portal",
+      "description": "The Tredeva Puja pandit portal is coming soon."
+    },
+    "admin": {
+      "title": "Admin",
+      "description": "Tredeva Puja operations dashboard."
+    },
+    "temple": {
+      "title": "Temple portal",
+      "description": "The Tredeva Puja temple portal is coming soon."
+    },
+    "notFound": {
+      "title": "Page not found"
+    },
+    "signIn": {
+      "title": "Sign in",
+      "description": "Sign in to Tredeva Puja with your phone number, Google or email."
+    },
+    "addresses": {
+      "title": "Your addresses",
+      "description": "Save and manage the addresses where your pujas take place."
+    },
+    "family": {
+      "title": "Your family",
+      "description": "Keep your family members’ details ready for pujas."
+    }
+  },
+  "common": {
+    "skipToContent": "Skip to main content",
+    "homeLinkLabel": "Tredeva Puja, home",
+    "language": "Language",
+    "switchLanguage": "Change language",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "comingSoon": "Coming soon",
+    "loading": "Loading…"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "pujas": "Pujas",
+    "chadava": "Chadava",
+    "templePujas": "Temple Pujas",
+    "about": "About",
+    "bookNow": "Book Now",
+    "myBookings": "My bookings",
+    "myAccount": "My account",
+    "mobileTitle": "Menu",
+    "mobileDescription": "Site navigation and language",
+    "bottom": {
+      "label": "Quick navigation",
+      "home": "Home",
+      "pujas": "Pujas",
+      "chadava": "Chadava",
+      "temples": "Temple Pujas",
+      "profile": "Account",
+      "signIn": "Sign in"
+    },
+    "myAddresses": "My addresses",
+    "myFamily": "My family"
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "signedInAs": "Signed in as {name}",
+    "menu": {
+      "label": "Account menu",
+      "profile": "Profile",
+      "addresses": "Addresses",
+      "family": "Family",
+      "bookings": "My bookings",
+      "fallbackName": "Your account",
+      "admin": "Admin",
+      "pandit": "Pandit portal",
+      "signOut": "Sign out"
+    },
+    "gate": {
+      "loading": "Checking your sign-in…",
+      "errorTitle": "We couldn’t load your account",
+      "retry": "Try again",
+      "forbiddenBadge": "Access needed",
+      "forbiddenTitle": "You don’t have access to this page",
+      "forbiddenBody": "Your account doesn’t have the role this area needs. If you think this is a mistake, please contact the Tredeva Puja team.",
+      "forbiddenHome": "Back to home",
+      "forbiddenSwitch": "Sign out and use another account"
+    },
+    "signInPage": {
+      "title": "Sign in",
+      "lead": "Sign in to book pujas and keep your addresses and family details in one place.",
+      "redirecting": "Signing you in…",
+      "or": "or",
+      "google": "Continue with Google",
+      "apple": "Continue with Apple",
+      "working": "Please wait…",
+      "unavailable": {
+        "badge": "Not available here",
+        "title": "Sign-in isn’t available in this environment",
+        "body": "This build isn’t connected to an authentication service, so sign-in is switched off. You can keep browsing the rest of the site.",
+        "home": "Back to home"
+      },
+      "session": {
+        "title": "You’re signed in, but we couldn’t finish setting up your account",
+        "retry": "Try again",
+        "signOut": "Sign out"
+      },
+      "phone": {
+        "heading": "Phone number",
+        "label": "Mobile number",
+        "hint": "We’ll text you a 6-digit code. Indian numbers need no country code.",
+        "placeholder": "98765 43210",
+        "send": "Send code",
+        "sending": "Sending code…",
+        "codeSent": "We sent a code to {phone}.",
+        "codeLabel": "6-digit code",
+        "codeHint": "Enter the code from the SMS.",
+        "verify": "Verify and continue",
+        "verifying": "Verifying…",
+        "resend": "Resend code",
+        "resendIn": "Resend code in {seconds}s",
+        "change": "Use a different number"
+      },
+      "email": {
+        "toggle": "Use an email link instead",
+        "label": "Email address",
+        "hint": "We’ll email you a link. Open it on this device to sign in.",
+        "send": "Email me a link",
+        "sending": "Sending link…",
+        "sent": "Check your inbox. We sent a sign-in link to {email}.",
+        "confirmTitle": "Confirm your email",
+        "confirmBody": "To finish signing in, enter the email address the link was sent to.",
+        "confirm": "Finish signing in"
+      }
+    },
+    "errors": {
+      "phoneEmpty": "Enter your mobile number.",
+      "phoneInvalid": "That number doesn’t look right. Enter a 10-digit Indian mobile number, or include your country code starting with +.",
+      "codeInvalid": "Enter the 6-digit code.",
+      "emailInvalid": "Enter a valid email address.",
+      "invalidPhone": "That phone number was not accepted. Please check it and try again.",
+      "invalidCode": "That code is not correct. Check the SMS and try again.",
+      "codeExpired": "That code has expired. Please request a new one.",
+      "tooManyRequests": "Too many attempts. Please wait a few minutes and try again.",
+      "captcha": "We couldn’t verify that you’re not a robot. Please reload the page and try again.",
+      "network": "Network problem. Check your connection and try again.",
+      "popupClosed": "The sign-in window was closed before finishing.",
+      "popupBlocked": "Your browser blocked the sign-in window. Allow pop-ups for this site and try again.",
+      "accountExists": "An account already exists with this email using a different sign-in method. Use the method you used before.",
+      "unauthorizedDomain": "Sign-in isn’t enabled for this website address yet.",
+      "providerDisabled": "This sign-in method isn’t switched on yet.",
+      "invalidEmail": "That email address is not valid.",
+      "linkInvalid": "This sign-in link is invalid or has expired. Please request a new one.",
+      "unavailable": "Sign-in isn’t available right now. Please try again later.",
+      "generic": "Something went wrong while signing in. Please try again."
+    }
+  },
+  "home": {
+    "hero": {
+      "eyebrow": "Verified pandits · Transparent offerings",
+      "title": "Your home is a temple. We bring the ceremony.",
+      "accent": "पूजा, आपके द्वार।",
+      "subtitle": "A verified pandit, a complete samagri kit and a puja done the way it is meant to be, at the time you choose.",
+      "ctaPrimary": "Book a puja",
+      "ctaSecondary": "See how it works",
+      "scrollCue": "Scroll to explore",
+      "trust": {
+        "label": "What we stand for",
+        "pandits": {
+          "title": "Verified pandits",
+          "detail": "Vetted before joining"
+        },
+        "samagri": {
+          "title": "Branded samagri",
+          "detail": "Packed for each puja"
+        },
+        "offerings": {
+          "title": "Transparent offerings",
+          "detail": "Temple receipts"
+        }
+      }
+    },
+    "widget": {
+      "title": "Plan your puja",
+      "lead": "Tell us when, what and where.",
+      "date": "Date",
+      "puja": "Puja",
+      "pujaPlaceholder": "Choose a puja",
+      "city": "City",
+      "cityPlaceholder": "e.g. Delhi",
+      "submit": "Find my puja",
+      "note": "No payment now. Booking opens at launch.",
+      "errors": {
+        "date": "Pick a date for your puja.",
+        "datePast": "Choose today or a later date.",
+        "puja": "Choose a puja to continue.",
+        "city": "Tell us the city, at least 2 letters."
+      },
+      "options": {
+        "satyanarayan": "Satyanarayan Katha",
+        "griha": "Griha Pravesh",
+        "lakshmi": "Lakshmi Puja",
+        "ganesh": "Ganesh Puja",
+        "vastu": "Vastu Shanti",
+        "rudrabhishek": "Rudrabhishek",
+        "other": "Not sure yet, guide me"
+      }
+    },
+    "services": {
+      "eyebrow": "What we offer",
+      "title": "However you wish to pray",
+      "lead": "At home, over video, from a library, through a temple. Pick what fits the occasion.",
+      "explore": "Explore",
+      "offline": {
+        "title": "Puja at home",
+        "body": "A verified pandit arrives with a complete samagri kit, at the time you choose. You only need a clean space and an open heart.",
+        "cta": "Plan a home puja"
+      },
+      "live": {
+        "title": "Live video puja",
+        "badge": "Beta",
+        "body": "Join a pandit over live video when you cannot be together. The ritual happens in real time, with you in it."
+      },
+      "recorded": {
+        "title": "Recorded puja library",
+        "body": "Follow guided pujas at your own pace, with mantras in Hindi and English."
+      },
+      "chadawa": {
+        "title": "Chadava",
+        "body": "Make an offering at a partner temple. It is designed to reach the temple in full, and you receive a receipt in the temple’s name."
+      },
+      "temple": {
+        "title": "Temple Pujas",
+        "badge": "Coming later",
+        "body": "Book a puja at a temple and watch it live. We are opening this after launch."
+      }
+    },
+    "how": {
+      "eyebrow": "How it works",
+      "title": "Three steps to a puja done right",
+      "lead": "No running to the market, no searching for a pandit. You decide the day, we take care of the rest.",
+      "stepWord": "Step {n}",
+      "railLabel": "The three steps",
+      "steps": {
+        "book": {
+          "label": "Book",
+          "title": "Choose your puja and your time",
+          "body": "Pick the ceremony, the date and your address. Select a pandit you like, or let us match one for you."
+        },
+        "arrive": {
+          "label": "We arrive",
+          "title": "The pandit and the kit reach your door",
+          "body": "Your pandit comes with the samagri at the time you chose. Follow the journey, and share a one-time code at the door to begin."
+        },
+        "ritual": {
+          "label": "Sacred ritual",
+          "title": "The ceremony, done with care",
+          "body": "The puja is performed with mantras and guidance in Hindi or English. Afterwards, tell us how it went. Your review keeps every pandit accountable."
+        }
+      }
+    },
+    "showcase": {
+      "eyebrow": "What we bring",
+      "title": "What a puja at home should feel like",
+      "lead": "Unhurried, complete, and done the way it is meant to be.",
+      "artCaption": "Samagri, arranged with care.",
+      "items": {
+        "pandit": {
+          "title": "A verified pandit",
+          "body": "Identity and credentials are checked before anyone is listed."
+        },
+        "samagri": {
+          "title": "A complete samagri kit",
+          "body": "Branded and ready to use, so you never go looking for a missing item."
+        },
+        "language": {
+          "title": "Hindi or English guidance",
+          "body": "Understand every step of what is being done on your behalf."
+        },
+        "receipt": {
+          "title": "A receipt for every offering",
+          "body": "A clear record of what you paid and where it went."
+        }
+      },
+      "verse": {
+        "text": "सर्वे भवन्तु सुखिनः, सर्वे सन्तु निरामयाः।",
+        "translation": "May all be happy. May all be free from illness.",
+        "caption": "A traditional prayer"
+      }
+    },
+    "temples": {
+      "eyebrow": "Temples",
+      "title": "Temples, joining soon",
+      "lead": "We are onboarding partner temples one by one. Each is verified before it appears here, so your offering goes where you intend.",
+      "badge": "Onboarding soon",
+      "cta": "About temple offerings",
+      "bigValue": "100%",
+      "bigLabel": "of your chadava goes to the temple. Our convenience fee is shown separately, never hidden inside it.",
+      "annotation": "every rupee, with a receipt",
+      "artLabel": "A temple with a glowing doorway",
+      "pointsLabel": "How a temple is verified",
+      "points": {
+        "documents": "Trust registration documents checked",
+        "bank": "Bank account matched to the trust’s name",
+        "receipt": "A receipt in the temple’s name for every offering"
+      }
+    },
+    "app": {
+      "badge": "App coming soon",
+      "title": "A calmer way to follow your puja",
+      "body": "We are building the Tredeva Puja app, so you can book, follow your pandit’s journey and keep every receipt in one place.",
+      "cta": "Explore pujas on the web",
+      "phoneLabel": "Illustration of the upcoming app"
+    },
+    "featured": {
+      "prev": "Previous pujas",
+      "next": "Next pujas",
+      "region": "Featured pujas, scrollable list",
+      "view": "View"
+    },
+    "sample": {
+      "tag": "Sample content"
+    }
+  },
+  "footer": {
+    "tagline": "Sacred rituals, delivered with trust.",
+    "services": {
+      "heading": "Services",
+      "inPerson": "In-person puja",
+      "live": "Live video puja",
+      "recorded": "Recorded puja",
+      "chadava": "Chadava",
+      "templePujas": "Temple Pujas"
+    },
+    "company": {
+      "heading": "Company",
+      "about": "About us",
+      "careers": "Careers",
+      "blog": "Blog",
+      "press": "Press",
+      "contact": "Contact"
+    },
+    "legal": {
+      "heading": "Legal",
+      "terms": "Terms of Service",
+      "privacy": "Privacy Policy",
+      "refunds": "Refund Policy",
+      "soon": "These pages are coming soon."
+    },
+    "app": {
+      "title": "Get the app",
+      "soon": "App coming soon"
+    },
+    "copyright": "© {year} {company}",
+    "madeIn": "Made with devotion in India"
+  },
+  "motion": {
+    "marquee": {
+      "w1": "Om",
+      "w2": "Shubh",
+      "w3": "Mangal",
+      "w4": "Puja",
+      "w5": "Aarti",
+      "w6": "Deep",
+      "w7": "Shanti",
+      "w8": "Bhakti",
+      "w9": "Kalyan"
+    }
+  },
+  "comingSoon": {
+    "badge": "Coming soon",
+    "backHome": "Back to home",
+    "pujas": {
+      "title": "The pujas are on their way",
+      "body": "A thoughtful collection of ceremonies is being prepared. Please check back soon."
+    },
+    "temples": {
+      "title": "Temples, coming into view",
+      "body": "Partner temples and transparent offerings will appear here soon."
+    },
+    "about": {
+      "title": "Our story is being written",
+      "body": "We’re putting the finishing touches on it. Thank you for your patience."
+    },
+    "bookings": {
+      "title": "Your bookings will live here",
+      "body": "Soon you’ll see every ceremony, receipt and detail in one calm place."
+    },
+    "account": {
+      "title": "Your account is on its way",
+      "body": "Soon you will be able to see your bookings, receipts and saved details here."
+    },
+    "pandit": {
+      "title": "Pandit portal",
+      "body": "Onboarding, jobs and earnings for pandits are coming soon."
+    },
+    "admin": {
+      "title": "Operations dashboard",
+      "body": "Internal tools are not available yet."
+    },
+    "temple": {
+      "title": "Temple portal",
+      "body": "Self-service tools for partner temples are coming soon."
+    }
+  },
+  "notFound": {
+    "title": "We couldn’t find that page",
+    "body": "The link may be old or mistyped. Let us take you back home."
+  },
+  "pages": {
+    "sample": {
+      "tag": "Sample content",
+      "note": "Preview only. The listings, prices, ratings and names on this page are placeholders, not real."
+    },
+    "breadcrumb": {
+      "label": "Breadcrumb",
+      "home": "Home",
+      "pujas": "Pujas",
+      "chadava": "Chadava",
+      "temples": "Temple Pujas"
+    },
+    "common": {
+      "inclSamagri": "incl. samagri",
+      "viewDetails": "View details",
+      "bookNow": "Book this puja",
+      "bookShort": "Book now",
+      "launchingSoon": "Launching soon",
+      "explorePujas": "Explore pujas",
+      "howChadava": "How chadava works",
+      "ourPrinciples": "Our principles",
+      "backHome": "Back to home",
+      "ratingValue": "{rating} out of 5",
+      "years": "{count} years",
+      "pujasDone": "{count} pujas performed"
+    },
+    "pujas": {
+      "meta": {
+        "title": "Pujas",
+        "description": "Browse ceremonies, from Satyanarayan katha to Vivah, with their samagri, pandit and time laid out plainly.",
+        "soonTitle": "Pujas, launching soon",
+        "soonDescription": "The Tredeva Puja collection opens soon. A puja is listed only when its samagri, pandit and price are ready."
+      },
+      "hero": {
+        "eyebrow": "The puja collection",
+        "title": "Choose the ceremony. We prepare the rest.",
+        "lead": "Satyanarayan katha, griha pravesh, vivah and more. Each puja comes with its samagri, its pandit and its time, laid out in plain words.",
+        "panelTitle": "On every puja page",
+        "panel1": "What the ceremony is, and why it is done",
+        "panel2": "Exactly which samagri is included",
+        "panel3": "How long it takes, and who performs it"
+      },
+      "filters": {
+        "label": "Filter the pujas",
+        "category": "Occasion",
+        "city": "City",
+        "allCategories": "All pujas",
+        "allCities": "All cities",
+        "lifeEvent": "Life events",
+        "deity": "Deity worship",
+        "everyday": "Everyday and family",
+        "delhiNcr": "Delhi NCR",
+        "mumbai": "Mumbai",
+        "varanasi": "Varanasi",
+        "bengaluru": "Bengaluru",
+        "count": "{count, plural, one {# puja} other {# pujas}}",
+        "reset": "Clear filters"
+      },
+      "empty": {
+        "title": "No pujas match yet",
+        "body": "Try another occasion, or a different city."
+      },
+      "card": {
+        "featured": "Most booked",
+        "ratingMeta": "{rating} ({count})"
+      },
+      "soon": {
+        "title": "The collection is being prepared.",
+        "lead": "We list a puja only when we can stand behind its samagri, its pandit and its price. Until then, there is nothing here to sell you.",
+        "waysEyebrow": "What this page will hold",
+        "waysTitle": "Four ways to hold a puja",
+        "doorTitle": "At your door",
+        "doorBody": "A verified pandit arrives with a sealed samagri kit, and you follow the journey on a map.",
+        "videoTitle": "By video",
+        "videoBody": "A pandit guides you live, step by step, from any city or country.",
+        "recordedTitle": "At your own pace",
+        "recordedBody": "Recorded pujas with the mantras on screen, to follow whenever you are ready.",
+        "templeTitle": "In the temple",
+        "templeBody": "A puja performed by a temple’s own priests, watched live or attended in person.",
+        "browseEyebrow": "Finding your puja",
+        "browseTitle": "Browse the way you think",
+        "browseBody": "When the collection opens you will be able to look by festival, by deity, by life event, or by everyday practice.",
+        "browseFestival": "Festival",
+        "browseDeity": "Deity",
+        "browseLifeEvent": "Life event",
+        "browseEveryday": "Everyday",
+        "closing": "Until then, you can read how temple offerings will work, or what we believe."
+      },
+      "closing": "Curious how a temple offering works, or what we believe?"
+    },
+    "pujaDetail": {
+      "metaSuffix": "Sample puja",
+      "native": "In Hindi",
+      "hero": {
+        "samplePrice": "Sample price",
+        "duration": "Duration",
+        "ratingMeta": "{rating} ({count} reviews)"
+      },
+      "overview": {
+        "eyebrow": "About this puja",
+        "title": "Why families hold it",
+        "significance": "Its meaning",
+        "benefits": "What families value in it",
+        "benefitsNote": "Traditional beliefs, not promises."
+      },
+      "included": {
+        "eyebrow": "What is included",
+        "title": "Nothing to run around for.",
+        "samagriTitle": "The samagri kit",
+        "samagriLead": "Packed for this ceremony and sealed, so that nothing is missing on the day.",
+        "panditTitle": "Your pandit",
+        "durationTitle": "Time"
+      },
+      "how": {
+        "eyebrow": "How it works",
+        "title": "Four calm steps",
+        "s1Title": "Pick a time",
+        "s1Body": "Choose a date and a slot that suits the household.",
+        "s2Title": "Meet your pandit",
+        "s2Body": "A verified pandit is assigned, and you can read their profile first.",
+        "s3Title": "The ceremony",
+        "s3Body": "The pandit arrives with the sealed samagri kit and conducts the puja.",
+        "s4Title": "Prasad and review",
+        "s4Body": "Share the prasad, then tell us how it went. Every review is read.",
+        "note": "Booking is not open yet."
+      },
+      "pandits": {
+        "eyebrow": "Pandits for this puja",
+        "title": "The people behind the ceremony",
+        "lead": "Each pandit is verified before taking a booking: documents, a video interview and a trial puja.",
+        "verified": "Verified",
+        "speaks": "Speaks",
+        "specialises": "Also performs"
+      },
+      "reviews": {
+        "eyebrow": "Reviews",
+        "title": "What families said",
+        "basedOn": "From {count} reviews"
+      },
+      "similar": {
+        "title": "You may also be looking for"
+      },
+      "sticky": {
+        "label": "Booking bar"
+      },
+      "book": {
+        "badge": "Booking opens soon",
+        "title": "Booking for {puja} opens soon",
+        "body": "We are not taking bookings yet. This will become the first step: a date, a time and your pandit.",
+        "back": "Back to the puja",
+        "all": "All pujas"
+      }
+    },
+    "temples": {
+      "meta": {
+        "title": "Temple Pujas: a puja at a temple, in your name",
+        "description": "Temple Pujas is planned as a way to book a puja that a temple’s priests perform on your behalf, watched live or received as a recording. Coming later."
+      },
+      "hero": {
+        "badge": "Temple Pujas open later",
+        "eyebrow": "Temple Pujas",
+        "title": "A puja at the temple, in your name.",
+        "lead": "Pick a temple and a puja. The temple’s own priests perform it on your behalf, and you take part by watching live or by receiving the recording. This opens after our first launch.",
+        "cta": "How it will work",
+        "sceneLive": "Live",
+        "sceneName": "In your name",
+        "sceneCaption": "An illustration of the idea, not a listing."
+      },
+      "compare": {
+        "eyebrow": "Two different things",
+        "title": "A puja, or an offering?",
+        "lead": "Both involve a temple. On Tredeva Puja they are separate, with separate pages and separate bookings.",
+        "pujaTag": "This page",
+        "pujaTitle": "Temple Pujas",
+        "pujaBody": "You book a puja. The temple’s priests perform the ritual on your behalf, with your name and sankalp, at a time the temple sets. You take part by watching it or by receiving the recording.",
+        "chadavaTitle": "Chadava",
+        "chadavaBody": "You send an offering: flowers, prasad, oil for the lamp. It goes to the temple, and you receive a receipt in the temple’s name.",
+        "chadavaCta": "Go to Chadava"
+      },
+      "how": {
+        "eyebrow": "How it will work",
+        "title": "Four steps, in the temple’s own time.",
+        "lead": "This is what we are planning. Temple Pujas open after our first launch, so none of it can be booked yet.",
+        "status": "Coming later. No bookings are taken today.",
+        "s1Title": "Choose a temple and a puja",
+        "s1Body": "Browse temples by place or deity and see which pujas each one performs, and when.",
+        "s2Title": "Choose how you take part",
+        "s2Body": "Depending on the temple: watch live, receive a recording, or be there in person.",
+        "s3Title": "The temple’s priests perform it",
+        "s3Body": "The puja is held at the temple, and its own priests speak your name and sankalp.",
+        "s4Title": "Watch, or receive the recording",
+        "s4Body": "Join the live stream from your booking page, or find the recording there afterwards. Some temples may also send prasad."
+      },
+      "modes": {
+        "title": "Three ways to take part",
+        "liveTitle": "Live",
+        "liveBody": "The temple streams the puja to your booking page and you watch it as it happens. For when you are far from the temple.",
+        "inPersonTitle": "In person",
+        "inPersonBody": "Go to the temple at the booked time and be present while the priests perform it.",
+        "recordedTitle": "Recording",
+        "recordedBody": "Could not watch at the time? The recording is kept on your booking page.",
+        "note": "Which of these is available depends on each temple."
+      },
+      "list": {
+        "eyebrow": "Temples",
+        "sampleTitle": "Temples and their pujas",
+        "sampleLead": "A preview of how a temple’s pujas will appear: the temple, the puja and how you can take part.",
+        "verified": "Video verified",
+        "pujas": "Pujas held here",
+        "live": "Live",
+        "inPerson": "In person",
+        "recorded": "Recording",
+        "soonTitle": "No temples are listed yet.",
+        "soonBody": "Temple Pujas open after our first launch. A temple will appear here only once it has been verified, and we will not show a name before then.",
+        "closing": "While you wait"
+      },
+      "cross": {
+        "title": "Sending an offering instead?",
+        "body": "Chadava is where flowers, prasad and other offerings go to a temple.",
+        "cta": "Go to Chadava"
+      }
+    },
+    "chadava": {
+      "meta": {
+        "title": "Chadava: offerings to a temple",
+        "description": "Chadava through Tredeva Puja is designed so that your offering reaches the temple in full, with a receipt in the temple’s name. Opening soon."
+      },
+      "hero": {
+        "badge": "Chadava opens soon",
+        "eyebrow": "Chadava",
+        "title": "Your offering reaches the temple whole.",
+        "lead": "Chadava is what a devotee leaves at a temple: flowers, prasad, oil for the lamp, a meal for visitors. We are building a way to send one from wherever you are, with the full offering designed to go to the temple and the receipt in the temple’s name.",
+        "cta": "Chadava opens soon",
+        "how": "See how it works",
+        "f1": "The full offering, designed to reach the temple",
+        "f2": "Our fee, as a separate line",
+        "f3": "A receipt in the temple’s name",
+        "sceneYou": "Your offering",
+        "sceneTemple": "The temple",
+        "sceneCaption": "An illustration of the idea, not a listing."
+      },
+      "what": {
+        "eyebrow": "What is chadava",
+        "title": "A small gift, laid before the deity.",
+        "p1": "Chadava is the offering a devotee brings to a temple. It can be flowers, a coconut, sweets, ghee for the lamp, or a meal for the people who visit. It is a gift, not a ritual: the temple receives it and decides how it is used.",
+        "p2": "Not everyone can reach their temple on the day that matters. Chadava through Tredeva Puja is meant for that day. You choose the temple and what to offer, and it is passed on to the temple.",
+        "note": "a gift, not a booking",
+        "crossTitle": "Looking for a puja held at a temple?",
+        "crossBody": "That is a different thing: Temple Pujas. The temple’s priests perform a puja in your name. Chadava is the offering itself.",
+        "crossCta": "See Temple Pujas"
+      },
+      "how": {
+        "eyebrow": "How chadava travels",
+        "title": "Four steps, nothing hidden.",
+        "lead": "This is the journey we are building. It is written down here so that you can hold us to it.",
+        "keyStep": "The key step",
+        "s1Title": "Choose a temple",
+        "s1Body": "Browse verified temples by place or deity and see what each one accepts.",
+        "s2Title": "Choose an offering",
+        "s2Body": "Pick an offering and an amount. The total shows your offering and our fee as two separate lines.",
+        "s3Title": "Pay once",
+        "s3Body": "You pay by UPI or card. At the payment gateway the payment is split: the full offering is designed to go to the temple, the fee to us.",
+        "s4Title": "Receive the receipt",
+        "s4Body": "The temple’s receipt, carrying our reference, is emailed to you. WhatsApp delivery is planned for later.",
+        "status": "Not live yet. No payments are taken today."
+      },
+      "types": {
+        "eyebrow": "What can be offered",
+        "title": "Whatever the temple accepts.",
+        "lead": "Each temple decides what it accepts. These are the kinds of offering we are planning for.",
+        "flowersTitle": "Flowers and garlands",
+        "flowersBody": "Marigold, bilva, durva: whatever the deity is offered at that temple.",
+        "prasadTitle": "Prasad and bhog",
+        "prasadBody": "Sweets and food prepared for the deity, and shared afterwards.",
+        "lampTitle": "Ghee and oil for the lamp",
+        "lampBody": "Keeps the temple’s lamps lit.",
+        "annadanTitle": "Annadan",
+        "annadanBody": "A meal for the people who visit the temple.",
+        "clothTitle": "Cloth, sindoor and chola",
+        "clothBody": "For deities that are dressed or adorned.",
+        "danTitle": "A simple donation",
+        "danBody": "No item, only an amount, for the temple’s upkeep.",
+        "note": "This is a plan, not a catalogue. Nothing can be offered yet."
+      },
+      "list": {
+        "eyebrow": "Partner temples",
+        "sampleTitle": "Temples on the platform",
+        "sampleLead": "A preview of how a temple will be shown: where it is, whom it is dedicated to, and what can be offered.",
+        "verified": "Video verified",
+        "offeringsFrom": "Offerings from",
+        "offerings": "Offerings",
+        "soonTitle": "No temples are listed yet. Chadava opens soon.",
+        "soonBody": "A temple will appear here only after it has been verified: its documents, its bank account and the temple itself on video. We will not show a name before then."
+      },
+      "trust": {
+        "eyebrow": "Why you can trust it",
+        "title": "Trust you can check.",
+        "bigTitle": "Split at the gateway",
+        "bigBody": "The temple’s share is designed to leave the payment gateway for the temple’s own bank account, not pass through ours. The gateway’s settlement reports can show it.",
+        "receiptTitle": "A receipt in the temple’s name",
+        "receiptBody": "A receipt in the temple’s name, carrying a Tredeva Puja reference, sent to your email. With the temple’s permission, a short clip of your offering may be shared with you.",
+        "verifyTitle": "Temples are checked first",
+        "verifyBody": "Before a temple is listed, we check three things.",
+        "c1": "Its trust registration documents",
+        "c2": "A bank account in the trust’s own name",
+        "c3": "The temple itself, on a video call"
+      },
+      "split": {
+        "caption": "How the money is meant to move",
+        "youPay": "Your payment",
+        "gateway": "Split at the payment gateway",
+        "toTemple": "The offering, in full",
+        "templeAccount": "Temple’s verified bank account",
+        "toUs": "Convenience fee",
+        "feeNote": "A separate line, shown before you pay",
+        "illustrative": "Illustration of the principle, not a receipt."
+      },
+      "faq": {
+        "eyebrow": "Questions",
+        "title": "Things people ask.",
+        "q1": "What is chadava?",
+        "a1": "Chadava is the offering a devotee brings to a temple, such as flowers, prasad, oil for the lamp or a meal for visitors. Through Tredeva Puja you will be able to send one to a temple without travelling.",
+        "q2": "Is chadava the same as a puja at a temple?",
+        "a2": "No. Chadava is an offering you send. A puja at a temple is a ritual that the temple’s priests perform in your name. They are separate on Tredeva Puja, and the second one has its own page, Temple Pujas.",
+        "q3": "Will the whole offering reach the temple?",
+        "a3": "That is how we are designing it. The offering is meant to go in full to the temple’s own bank account through the payment gateway. Our convenience fee is added on top and shown as a separate line before you pay.",
+        "q4": "What proof will I get?",
+        "a4": "A receipt in the temple’s name, with a Tredeva Puja reference number, sent to your email. With the temple’s permission, a short clip may also be shared with you.",
+        "q5": "How are temples chosen?",
+        "a5": "A temple is listed only after we have checked its trust registration documents, matched its bank account to the trust’s name, and verified it on a video call.",
+        "q6": "Can I choose what to offer?",
+        "a6": "That is the plan. You pick a temple, then an offering and an amount from what that temple accepts.",
+        "q7": "Can I offer chadava today?",
+        "a7": "Not yet. Chadava is opening soon. No temples are listed and no payments are taken. This page describes what we are building."
+      },
+      "cta": {
+        "title": "Chadava opens soon",
+        "body": "We are verifying temples first, so there is nothing to offer here yet.",
+        "button": "Chadava opens soon",
+        "pujas": "Explore pujas at home",
+        "temples": "See Temple Pujas"
+      }
+    },
+    "about": {
+      "meta": {
+        "title": "About us",
+        "description": "Tredeva Puja is a place to book a pandit, follow a puja and make an offering to a temple, built on three principles: sacred, not transactional; trust through verification; transparent chadava."
+      },
+      "hero": {
+        "eyebrow": "About Tredeva Puja",
+        "title": "A ceremony is not a delivery.",
+        "lead": "Tredeva Puja is a place to book a pandit, follow a puja and make an offering to a temple. It is built by OptiMaxin Solutions, and it is still being built.",
+        "noteLabel": "A promise",
+        "note": "If a number is on this site, it is real. Until it is real, you will see none."
+      },
+      "story": {
+        "eyebrow": "Why this exists",
+        "quote": "A puja should not begin with a hunt for a phone number.",
+        "p1": "For many families, finding a pandit still depends on a number someone passed along. You do not know what will be brought, what the ceremony should cost, or whether the offering you send to a temple arrives in full.",
+        "p2": "Tredeva Puja is our attempt to settle those questions quietly: a verified pandit, a sealed samagri kit, a price you can read, and an offering that reaches the temple whole.",
+        "p3": "We would rather be slow and honest than fast and loud. A ceremony deserves that."
+      },
+      "principles": {
+        "eyebrow": "What we hold to",
+        "title": "Three principles.",
+        "p1Title": "Sacred, not transactional",
+        "p1Body": "A puja is not an order. Our pages are quiet, nothing counts down, and nothing hurries a moment that should not be hurried.",
+        "p2Title": "Trust through verification",
+        "p2Body": "Pandits are verified before they take a booking: documents, a video interview, background checks and a trial puja. Temples are verified before they are listed.",
+        "p3Title": "Transparent chadava",
+        "p3Body": "The offering goes to the temple in full, split at the payment gateway. Our fee is a separate line you see before paying. The receipt is in the temple’s name."
+      },
+      "never": {
+        "eyebrow": "A short list",
+        "title": "What you will not find here",
+        "i1": "Invented reviews",
+        "i2": "Countdowns and fake urgency",
+        "i3": "Pop-ups asking for your attention",
+        "i4": "Numbers we cannot stand behind",
+        "closing": "Built by OptiMaxin Solutions, with care."
+      }
+    }
+  },
+  "identityErrors": {
+    "UNAUTHENTICATED": "Please sign in to continue.",
+    "TOKEN_REVOKED": "Your session has ended. Please sign in again.",
+    "FORBIDDEN": "You don’t have permission to do that.",
+    "USER_NOT_FOUND": "We couldn’t find your account. Please sign in again.",
+    "ADDRESS_NOT_FOUND": "That address no longer exists.",
+    "FAMILY_MEMBER_NOT_FOUND": "That family member no longer exists.",
+    "VALIDATION_ERROR": "Some details are not valid. Please check the form and try again.",
+    "ADDRESS_LIMIT": "You have reached the maximum number of saved addresses. Delete one to add another.",
+    "AUTH_NOT_CONFIGURED": "Sign-in isn’t available on the server right now. Please try again later.",
+    "GEOCODING_NOT_CONFIGURED": "Address lookup isn’t available right now. You can place the pin on the map yourself.",
+    "GEOCODING_UNAVAILABLE": "Address lookup is temporarily unavailable. You can place the pin on the map yourself.",
+    "PINCODE_NOT_FOUND": "We couldn’t find this PIN code. Please check it.",
+    "PINCODE_LOOKUP_UNAVAILABLE": "We couldn’t load the places for this PIN code right now. Please try again.",
+    "NETWORK_ERROR": "We couldn’t reach the server. Check your connection and try again.",
+    "RATE_LIMITED": "Too many requests. Please wait a moment and try again.",
+    "SERVER_ERROR": "Something went wrong on our side. Please try again.",
+    "UNKNOWN": "Something went wrong. Please try again."
+  },
+  "account": {
+    "title": "Your account",
+    "nav": {
+      "label": "Account sections",
+      "profile": "Profile",
+      "addresses": "Addresses",
+      "family": "Family",
+      "bookings": "Bookings"
+    },
+    "common": {
+      "required": "Required fields are marked with an asterisk.",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleting": "Deleting…",
+      "retry": "Try again",
+      "loading": "Loading…",
+      "fixErrors": "Please fix the highlighted fields.",
+      "optional": "optional",
+      "none": "Not provided",
+      "choose": "Choose…"
+    },
+    "profile": {
+      "title": "Your profile",
+      "lead": "This is how we know you. Your name appears on bookings and receipts.",
+      "displayName": "Display name",
+      "displayNameHint": "Up to 80 characters.",
+      "locale": "Preferred language",
+      "localeHint": "Used for messages we send you. We also switch the site to this language.",
+      "localeEn": "English",
+      "localeHi": "हिन्दी",
+      "email": "Email",
+      "phone": "Phone",
+      "readOnlyHint": "Comes from your sign-in method and can’t be changed here.",
+      "roles": "Roles",
+      "saved": "Profile saved.",
+      "signOut": "Sign out",
+      "errors": {
+        "required": "Enter your name.",
+        "tooLong": "Use 80 characters or fewer."
+      },
+      "roleNames": {
+        "customer": "Customer",
+        "pandit": "Pandit",
+        "admin": "Admin",
+        "super_admin": "Super admin",
+        "temple_admin": "Temple admin",
+        "signOut": "Sign out"
+      }
+    },
+    "addresses": {
+      "title": "Your addresses",
+      "lead": "Save the places where your pujas take place. Pandits only see an address for confirmed bookings.",
+      "count": "{count} of {max} saved",
+      "add": "Add address",
+      "limitReached": "You have reached the limit of {max} addresses. Delete one to add another.",
+      "emptyTitle": "No addresses yet",
+      "emptyBody": "Add your home or any place where you would like a puja to be performed.",
+      "loadError": "We couldn’t load your addresses.",
+      "default": "Default",
+      "setDefault": "Set as default",
+      "nearLandmark": "Near {landmark}",
+      "pinned": "Pinned on map",
+      "listLabel": "Saved addresses",
+      "actionsFor": "Actions for {label}",
+      "editLabel": "Edit {label}",
+      "deleteLabel": "Delete {label}",
+      "setDefaultLabel": "Set {label} as default",
+      "created": "Address added.",
+      "updated": "Address updated.",
+      "deleted": "Address deleted.",
+      "defaultSet": "Default address updated.",
+      "deleteQuestion": "Delete the address {label}?",
+      "deleteConfirm": "Yes, delete",
+      "deleteKeep": "Keep it",
+      "form": {
+        "addTitle": "Add an address",
+        "editTitle": "Edit address",
+        "label": "Label",
+        "labelHint": "For example Home or Office.",
+        "labelType": "Address type",
+        "labelHome": "Home",
+        "labelOffice": "Office",
+        "labelOther": "Other",
+        "labelOtherName": "Address name",
+        "labelOtherHint": "For example Parents’ house or Shop.",
+        "line1": "Address line 1",
+        "line1Hint": "House or flat number, building, street.",
+        "line2": "Address line 2",
+        "landmark": "Landmark",
+        "city": "City / Village",
+        "state": "State",
+        "pincode": "PIN code",
+        "pincodeHint": "6 digits.",
+        "statePlaceholder": "Select state",
+        "cityPlaceholder": "Select city or village",
+        "cityNeedsPin": "Enter your PIN code first",
+        "cityHint": "Choose from the places for your PIN code.",
+        "pincodeLooking": "Looking up your PIN code…",
+        "pincodeNotFound": "We couldn’t find this PIN code. Please check it.",
+        "pincodeUnavailable": "We couldn’t load the places for this PIN code right now.",
+        "pincodeRetry": "Try again",
+        "isDefault": "Use as my default address",
+        "submitAdd": "Save address",
+        "submitEdit": "Save changes",
+        "errors": {
+          "required": "This field is required.",
+          "tooLong": "This is too long.",
+          "pincode": "Enter a valid 6-digit PIN code (it cannot start with 0).",
+          "latitude": "Latitude must be a number from -90 to 90.",
+          "longitude": "Longitude must be a number from -180 to 180.",
+          "coordinatesPair": "Enter both latitude and longitude, or leave both empty.",
+          "pickState": "Select a state from the list.",
+          "pickCity": "Select a city or village from the list.",
+          "cityNotInList": "Choose a city or village from the list.",
+          "stateMismatch": "This PIN code is in {state}. Select {state} or check the PIN code."
+        }
+      },
+      "map": {
+        "heading": "Pin the location",
+        "hint": "Optional. Tap the map or drag the pin to mark the exact spot, or type the coordinates.",
+        "label": "Map for choosing the address location",
+        "loading": "Loading map…",
+        "failed": "The map couldn’t load. You can still type the coordinates below.",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "coordsHint": "Latitude from -90 to 90 and longitude from -180 to 180.",
+        "clear": "Remove pin",
+        "pinSet": "Pin set at {lat}, {lng}.",
+        "pinCleared": "Pin removed.",
+        "locate": "Find my address on the map",
+        "locating": "Finding your address on the map…",
+        "found": "Pin placed from your address. Drag it to fine-tune the spot.",
+        "foundApprox": "We found the area but not the exact spot. Drag the pin to your door.",
+        "notFound": "We couldn’t find this address on the map. Click the map to place the pin.",
+        "lookupUnavailable": "Address lookup isn’t available right now. Click the map to place the pin.",
+        "needMore": "Fill in the address, city, state and PIN code and we’ll place the pin for you.",
+        "attribution": "Map data from OpenStreetMap, tiles by OpenFreeMap"
+      }
+    },
+    "family": {
+      "title": "Your family",
+      "lead": "Add the people you perform pujas for. Gotra and nakshatra help the pandit prepare the sankalp.",
+      "count": "{count} of {max} saved",
+      "add": "Add family member",
+      "limitReached": "You have reached the limit of {max} family members. Delete one to add another.",
+      "emptyTitle": "No family members yet",
+      "emptyBody": "Add yourself and your family so you can pick who a puja is for.",
+      "loadError": "We couldn’t load your family members.",
+      "listLabel": "Family members",
+      "gotra": "Gotra: {value}",
+      "nakshatra": "Nakshatra: {value}",
+      "dateOfBirth": "Born {value}",
+      "editLabel": "Edit {name}",
+      "deleteLabel": "Delete {name}",
+      "created": "Family member added.",
+      "updated": "Family member updated.",
+      "deleted": "Family member deleted.",
+      "deleteQuestion": "Delete {name} from your family?",
+      "deleteConfirm": "Yes, delete",
+      "deleteKeep": "Keep",
+      "relations": {
+        "self": "Self",
+        "spouse": "Spouse",
+        "father": "Father",
+        "mother": "Mother",
+        "son": "Son",
+        "daughter": "Daughter",
+        "brother": "Brother",
+        "sister": "Sister",
+        "grandparent": "Grandparent",
+        "other": "Other"
+      },
+      "form": {
+        "addTitle": "Add a family member",
+        "editTitle": "Edit family member",
+        "name": "Full name",
+        "relation": "Relation",
+        "gotra": "Gotra",
+        "gotraHint": "If you know it. The pandit uses it for the sankalp.",
+        "dateOfBirth": "Date of birth",
+        "nakshatra": "Nakshatra",
+        "submitAdd": "Save family member",
+        "submitEdit": "Save changes",
+        "errors": {
+          "required": "This field is required.",
+          "tooLong": "This is too long.",
+          "dateInvalid": "Enter a valid date.",
+          "dateFuture": "Date of birth can’t be in the future."
+        }
+      }
+    }
+  }
+}

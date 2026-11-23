@@ -1,0 +1,8 @@
+// Drizzle table definitions. Keep in sync with infra/supabase/migrations/*.sql (hand-reviewed).
+export * from './enums.js';
+export * from './geography.js';
+export * from './users.js';
+export * from './addresses.js';
+export * from './family-members.js';
+export * from './admin-audit-log.js';
+export * from './pincode-cache.js';

@@ -1,0 +1,38 @@
+import { type ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { validateEnv } from '../config/env.js';
+import { MetricsAuthGuard } from './metrics-auth.guard.js';
+
+const ctx = (authorization?: string) =>
+  ({
+    switchToHttp: () => ({ getRequest: () => ({ headers: { authorization } }) }),
+  }) as unknown as ExecutionContext;
+
+const prodEnv = validateEnv({
+  APP_ENV: 'prod',
+  APP_DOMAIN: 'example.com',
+  DATABASE_URL: 'postgresql://u:p@h:5432/d',
+  REDIS_URL: 'redis://r:6379',
+  CORS_ORIGINS: 'https://example.com',
+  METRICS_TOKEN: 'super-secret-token-123',
+  PII_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+  PII_HASH_PEPPER: 'p'.repeat(32),
+});
+
+describe('MetricsAuthGuard', () => {
+  it('is open in dev when no token is configured', () => {
+    expect(new MetricsAuthGuard(validateEnv({})).canActivate(ctx())).toBe(true);
+  });
+
+  it('requires the bearer token in prod', () => {
+    const guard = new MetricsAuthGuard(prodEnv);
+    expect(guard.canActivate(ctx('Bearer super-secret-token-123'))).toBe(true);
+    expect(() => guard.canActivate(ctx())).toThrow(UnauthorizedException);
+    expect(() => guard.canActivate(ctx('Bearer wrong'))).toThrow(UnauthorizedException);
+    expect(() => guard.canActivate(ctx('super-secret-token-123'))).toThrow(UnauthorizedException);
+  });
+
+  it('enforces a configured token even in dev', () => {
+    const guard = new MetricsAuthGuard(validateEnv({ METRICS_TOKEN: 'a-dev-token-0123456' }));
+    expect(() => guard.canActivate(ctx())).toThrow(UnauthorizedException);
+  });
+});

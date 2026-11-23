@@ -1,0 +1,225 @@
+/*
+ * Type scale (design.md §3) as reusable utilities: type-display, type-h1, type-h2,
+ * type-h3, type-lead, type-body, type-body-sm, type-label, type-eyebrow.
+ * Sizes are fluid clamp()s that hit the design's mobile size at ~390px and the
+ * desktop size at ~1440px. Colour is NOT part of the scale: pair with text-ctx-heading,
+ * text-ctx-body, text-ctx-muted, or an explicit colour.
+ *
+ * Deviations from the §3 table, on purpose:
+ *   - Label / Eyebrow are 14px on mobile (table says 12px) because the §3 rule and
+ *     §13 #6 forbid anything under 14px on mobile.
+ *   - H3 uses the display serif (table says Body) because "headings are always
+ *     Cormorant Garamond" and the §5.4 service card shows an H3 in Cormorant.
+ *
+ * Hindi (html:lang(hi)):
+ *   - Tiro Devanagari Sanskrit only ships weight 400, so display faces are forced to 400
+ *     and font-synthesis is off: no fake bold, ever.
+ *   - Anything that needs a real 500/600 weight (buttons, labels, nav, eyebrows) uses
+ *     --font-ui, which switches to Noto Sans Devanagari (variable weight) in Hindi.
+ *   - Nothing is smaller than 16px; uppercase + letter-spacing (meaningless for
+ *     Devanagari, and it breaks conjuncts) are switched off; line-heights are taller so
+ *     matras are never clipped.
+ */
+
+:root {
+  --fs-display: clamp(3rem, 2rem + 4.4vw, 5rem); /* 48 -> 80 */
+  --fs-h1: clamp(2.5rem, 1.6rem + 3vw, 4rem); /* 40 -> 64 */
+  --fs-h2: clamp(2rem, 1.4rem + 2.2vw, 3rem); /* 32 -> 48 */
+  --fs-h3: clamp(1.5rem, 1.2rem + 1.1vw, 2rem); /* 24 -> 32 */
+  --fs-lead: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem); /* 20 -> 24 */
+  --fs-body: clamp(1rem, 0.95rem + 0.2vw, 1.125rem); /* 16 -> 18 */
+  --fs-body-sm: clamp(0.875rem, 0.7rem + 0.5vw, 1rem); /* 14 -> 16 */
+  --fs-label: 0.875rem; /* 14 */
+  --fs-eyebrow: 0.875rem; /* 14 */
+
+  --lh-display: 1.05;
+  --lh-h1: 1.1;
+  --lh-h2: 1.15;
+  --lh-h3: 1.2;
+  --lh-lead: 1.5;
+  --lh-body: 1.6;
+  --lh-body-sm: 1.5;
+  --lh-label: 1.4;
+
+  --fw-display: 700;
+  --fw-h1: 700;
+  --fw-h2: 600;
+  --fw-h3: 600;
+  --ls-eyebrow: 3px;
+  --tt-eyebrow: uppercase;
+}
+
+html:lang(hi) {
+  --font-display: var(--font-tiro), var(--font-noto-deva), var(--font-cormorant), serif;
+  --font-body: var(--font-tiro), var(--font-noto-deva), var(--font-dm-sans), sans-serif;
+  --font-ui: var(--font-noto-deva), var(--font-tiro), var(--font-dm-sans), sans-serif;
+
+  --fw-display: 400;
+  --fw-h1: 400;
+  --fw-h2: 400;
+  --fw-h3: 400;
+  --lh-display: 1.3;
+  --lh-h1: 1.3;
+  --lh-h2: 1.35;
+  --lh-h3: 1.4;
+  --lh-lead: 1.75;
+  --lh-body: 1.8;
+  --lh-body-sm: 1.75;
+  --lh-label: 1.6;
+
+  /* Never below 16px in Hindi. Display sizes shrink slightly: Devanagari is wider. */
+  --fs-display: clamp(2.5rem, 1.7rem + 3.6vw, 4.25rem);
+  --fs-h1: clamp(2.25rem, 1.5rem + 2.6vw, 3.5rem);
+  --fs-h2: clamp(1.875rem, 1.3rem + 2vw, 2.75rem);
+  --fs-body-sm: 1rem;
+  --fs-label: 1rem;
+  --fs-eyebrow: 1rem;
+  --ls-eyebrow: 0.02em;
+  --tt-eyebrow: none;
+
+  font-synthesis: none;
+}
+
+@utility type-display {
+  font-family: var(--font-display);
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+  font-weight: var(--fw-display);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+@utility type-h1 {
+  font-family: var(--font-display);
+  font-size: var(--fs-h1);
+  line-height: var(--lh-h1);
+  font-weight: var(--fw-h1);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+@utility type-h2 {
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--fw-h2);
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+@utility type-h3 {
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+  font-weight: var(--fw-h3);
+}
+@utility type-lead {
+  font-family: var(--font-body);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+@utility type-body {
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: 400;
+}
+@utility type-body-sm {
+  font-family: var(--font-body);
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-body-sm);
+  font-weight: 400;
+}
+@utility type-label {
+  font-family: var(--font-ui);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 500;
+}
+@utility type-eyebrow {
+  font-family: var(--font-ui);
+  font-size: var(--fs-eyebrow);
+  line-height: var(--lh-label);
+  font-weight: 600;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: var(--tt-eyebrow);
+}
+/* Large display numerals (stats, prices): Cormorant at 48px+ (design.md §3). */
+@utility type-numeral {
+  font-family: var(--font-cormorant), var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+}
+/** The weight-capable UI face (buttons, labels, nav). DM Sans / Noto Sans Devanagari. */
+@utility font-ui {
+  font-family: var(--font-ui);
+}
+/** Brand wordmark face: always Cormorant, in every locale. */
+@utility font-brand {
+  font-family: var(--font-cormorant), Georgia, "Times New Roman", serif;
+}
+/** Optimal reading width: 680px (design.md §4). */
+@utility measure {
+  max-inline-size: var(--measure);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    font-family: var(--font-body);
+    scroll-behavior: smooth;
+  }
+  body {
+    font-family: var(--font-body);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    background-color: var(--background);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  /* Headings are ALWAYS the display serif (design.md §3). */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: var(--fs-h1);
+    line-height: var(--lh-h1);
+    font-weight: var(--fw-h1);
+  }
+  h2 {
+    font-size: var(--fs-h2);
+    line-height: var(--lh-h2);
+    font-weight: var(--fw-h2);
+  }
+  h3 {
+    font-size: var(--fs-h3);
+    line-height: var(--lh-h3);
+    font-weight: var(--fw-h3);
+  }
+  /* OTPs, codes, signatures. */
+  code,
+  kbd,
+  samp,
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+  ::selection {
+    background: rgb(201 168 76 / 0.35);
+    color: inherit;
+  }
+}
+
+/*
+ * Noto Sans Devanagari sits visually high in a box sized for Latin (tall shirorekha, deep
+ * descenders), so pill buttons and nav links look top-heavy in Hindi. Nudge them down.
+ */
+html:lang(hi) [data-slot="button"]:not([data-variant="link"]):not(.size-11),
+html:lang(hi) header nav a,
+html:lang(hi) .nudge-deva {
+  padding-top: 0.32em;
+}

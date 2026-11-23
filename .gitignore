@@ -1,0 +1,49 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+
+# Dependencies and build output (backend, frontend, mobile)
+node_modules/
+dist/
+build/
+coverage/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+
+# Environment and secrets. Only *.example files are committed.
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.crt
+firebase-service-account*.json
+service-account*.json
+google-services.json.local
+
+# Logs
+*.log
+npm-debug.log*
+logs/
+
+# Tool state (local agent tooling)
+.claude-flow/
+.swarm/
+.claude/settings.local.json
+
+# Infra scratch
+infra/.env.validate
+infra/.env.ci
+
+# macOS/iCloud duplicates ("name 2.ext") that break tsc and builds
+* [0-9].*
+* [0-9]

@@ -1,0 +1,104 @@
+import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { PII_CRYPTO, PII_FIELDS, type PiiCrypto } from '../../common/crypto/pii-crypto.js';
+import type { Role } from '../../db/schema/enums.js';
+import type { VerifiedToken } from '../auth/auth.types.js';
+import { ClaimsService } from '../auth/claims.service.js';
+import type { MeResponse, UpdateMeInput } from './dto/schemas.js';
+import type { UserRecord } from './repositories/records.js';
+import {
+  USERS_REPOSITORY,
+  type SessionUpsert,
+  type UsersRepository,
+} from './repositories/users.repository.js';
+
+const userNotFound = () =>
+  new HttpException(
+    {
+      code: 'USER_NOT_FOUND',
+      message: 'No profile for this account yet. Call POST /auth/session first.',
+    },
+    HttpStatus.NOT_FOUND,
+  );
+
+const PHOTO_MAX = 2048;
+
+@Injectable()
+export class UsersService {
+  private readonly logger = new Logger(UsersService.name);
+
+  constructor(
+    @Inject(USERS_REPOSITORY) private readonly users: UsersRepository,
+    @Inject(PII_CRYPTO) private readonly crypto: PiiCrypto,
+    private readonly claims: ClaimsService,
+  ) {}
+
+  /** POST /auth/session: idempotent create-or-refresh, then mirror roles into Firebase claims. */
+  async createSession(token: VerifiedToken): Promise<MeResponse> {
+    const upsert: SessionUpsert = {
+      firebaseUid: token.uid,
+      displayName: token.name?.trim().slice(0, 80) || null,
+    };
+    const email = token.email?.trim();
+    if (email) {
+      upsert.emailEnc = this.crypto.encrypt(PII_FIELDS.userEmail, email);
+      upsert.emailHash = this.crypto.emailHash(email);
+    }
+    const phone = token.phoneNumber?.trim();
+    if (phone) {
+      upsert.phoneEnc = this.crypto.encrypt(PII_FIELDS.userPhone, phone);
+      upsert.phoneHash = this.crypto.phoneHash(phone);
+    }
+    if (token.picture && token.picture.length <= PHOTO_MAX && /^https?:\/\//i.test(token.picture)) {
+      upsert.photoUrl = token.picture;
+    }
+
+    const { user, created } = await this.users.upsertFromSession(upsert);
+    if (created) this.logger.log({ userId: user.id }, 'Created user on first session');
+    const roles = await this.users.getRoles(user.id);
+    await this.claims.mirror(user.firebaseUid, roles, token.roleClaims);
+    return this.toMe(user, roles);
+  }
+
+  async getMe(userId: string): Promise<MeResponse> {
+    const user = await this.users.findById(userId);
+    if (!user) throw userNotFound();
+    return this.toMe(user, await this.users.getRoles(userId));
+  }
+
+  async updateMe(userId: string, input: UpdateMeInput): Promise<MeResponse> {
+    const user = await this.users.update(userId, input);
+    if (!user) throw userNotFound();
+    return this.toMe(user, await this.users.getRoles(userId));
+  }
+
+  private toMe(user: UserRecord, roles: Role[]): MeResponse {
+    return {
+      id: user.id,
+      firebaseUid: user.firebaseUid,
+      displayName: user.displayName,
+      email: this.safeDecrypt(PII_FIELDS.userEmail, user.emailEnc, user.id),
+      phone: this.safeDecrypt(PII_FIELDS.userPhone, user.phoneEnc, user.id),
+      photoUrl: user.photoUrl,
+      locale: user.locale,
+      roles,
+      createdAt: user.createdAt.toISOString(),
+    };
+  }
+
+  /**
+   * An undecryptable value (e.g. encrypted with a lost dev key) must not lock the user out of
+   * their own profile; the next /auth/session re-encrypts it from the token.
+   */
+  private safeDecrypt(
+    field: typeof PII_FIELDS.userEmail | typeof PII_FIELDS.userPhone,
+    envelope: string | null,
+    userId: string,
+  ): string | null {
+    try {
+      return this.crypto.decryptNullable(field, envelope);
+    } catch {
+      this.logger.error({ userId, field }, 'Could not decrypt user PII; returning null');
+      return null;
+    }
+  }
+}

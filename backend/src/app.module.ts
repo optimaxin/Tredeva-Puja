@@ -1,0 +1,45 @@
+import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
+import { LoggerModule } from 'nestjs-pino';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
+import { CryptoModule } from './common/crypto/crypto.module.js';
+import { IdempotencyModule } from './common/idempotency/idempotency.module.js';
+import { buildLoggerParams } from './common/logging/logger.config.js';
+import { AppThrottlerModule } from './common/throttler/app-throttler.module.js';
+import { ConfigModule, ENV } from './config/config.module.js';
+import type { Env } from './config/env.schema.js';
+import { DbModule } from './db/db.module.js';
+import { GeoModule } from './modules/geo/geo.module.js';
+import { HealthModule } from './health/health.module.js';
+import { MetaModule } from './meta/meta.module.js';
+import { AdminModule } from './modules/admin/admin.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { UsersModule } from './modules/users/users.module.js';
+import { MetricsModule } from './metrics/metrics.module.js';
+import { RedisModule } from './redis/redis.module.js';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot(),
+    LoggerModule.forRootAsync({
+      inject: [ENV],
+      useFactory: (env: Env) => buildLoggerParams(env),
+    }),
+    RedisModule,
+    DbModule,
+    CryptoModule,
+    AppThrottlerModule,
+    // After the throttler: its guard must run before AuthGuard. Then AuthModule registers
+    // AuthGuard and RolesGuard (in that order) as global guards.
+    AuthModule,
+    IdempotencyModule,
+    MetricsModule,
+    HealthModule,
+    MetaModule,
+    UsersModule,
+    GeoModule,
+    AdminModule,
+  ],
+  providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
+})
+export class AppModule {}

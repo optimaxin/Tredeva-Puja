@@ -1,0 +1,188 @@
+import { EnvValidationError, validateEnv } from './env.js';
+
+const prodBase = {
+  APP_ENV: 'prod',
+  NODE_ENV: 'production',
+  APP_DOMAIN: 'example.com',
+  DATABASE_URL: 'postgresql://u:p@db.example.com:6543/postgres',
+  REDIS_URL: 'redis://redis:6379',
+  CORS_ORIGINS: 'https://example.com, https://www.example.com',
+  METRICS_TOKEN: 'x'.repeat(24),
+  PII_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+  PII_HASH_PEPPER: 'p'.repeat(40),
+};
+
+const fakeServiceAccount = {
+  project_id: 'demo-project',
+  client_email: 'svc@demo-project.iam.gserviceaccount.com',
+  private_key: '-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n',
+};
+
+describe('validateEnv', () => {
+  it('boots in dev with an empty environment, applying defaults', () => {
+    const env = validateEnv({});
+    expect(env).toMatchObject({
+      NODE_ENV: 'development',
+      PORT: 4000,
+      APP_ENV: 'dev',
+      RATE_LIMIT_TTL_SECONDS: 60,
+      RATE_LIMIT_MAX: 120,
+      CORS_ORIGINS: [],
+    });
+    expect(env.DATABASE_URL).toBeUndefined();
+    expect(env.REDIS_URL).toBeUndefined();
+    expect(env.SENTRY_DSN).toBeUndefined();
+  });
+
+  it('treats empty strings as unset and coerces numbers', () => {
+    const env = validateEnv({ PORT: '5001', DATABASE_URL: '', SENTRY_DSN: '' });
+    expect(env.PORT).toBe(5001);
+    expect(env.DATABASE_URL).toBeUndefined();
+    expect(env.SENTRY_DSN).toBeUndefined();
+  });
+
+  it('accepts a complete prod config and splits CORS origins', () => {
+    const env = validateEnv(prodBase);
+    expect(env.CORS_ORIGINS).toEqual(['https://example.com', 'https://www.example.com']);
+  });
+
+  it.each([
+    'DATABASE_URL',
+    'REDIS_URL',
+    'APP_DOMAIN',
+    'METRICS_TOKEN',
+    'CORS_ORIGINS',
+    'PII_ENCRYPTION_KEY',
+    'PII_HASH_PEPPER',
+  ])('requires %s in staging/prod', (key) => {
+    const raw: Record<string, string | undefined> = { ...prodBase, APP_ENV: 'staging' };
+    delete raw[key];
+    expect(() => validateEnv(raw)).toThrow(EnvValidationError);
+    expect(() => validateEnv(raw)).toThrow(new RegExp(`${key}: .*required`));
+  });
+
+  it('reports every problem at once with a readable message', () => {
+    try {
+      validateEnv({ APP_ENV: 'prod' });
+      expect.unreachable();
+    } catch (e) {
+      const err = e as EnvValidationError;
+      expect(err.message).toContain('Invalid environment configuration:');
+      expect(err.message).toContain('APP_DOMAIN:');
+      expect(err.message).toContain('REDIS_URL:');
+      expect(err.message).toContain('DATABASE_URL: required when APP_ENV is staging or prod');
+      expect(err.issues.length).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('rejects a non-numeric PORT with a clear message', () => {
+    expect(() => validateEnv({ PORT: 'abc' })).toThrow(/PORT: .*number/);
+  });
+
+  it('rejects an unknown APP_ENV and malformed URLs', () => {
+    expect(() => validateEnv({ APP_ENV: 'production' })).toThrow(/APP_ENV/);
+    expect(() => validateEnv({ DATABASE_URL: 'mysql://x' })).toThrow(/DATABASE_URL/);
+    expect(() => validateEnv({ REDIS_URL: 'not a url' })).toThrow(/REDIS_URL/);
+  });
+
+  it('rejects wildcard CORS and short metrics tokens in prod', () => {
+    expect(() => validateEnv({ ...prodBase, CORS_ORIGINS: '*' })).toThrow(/wildcard/);
+    expect(() => validateEnv({ ...prodBase, METRICS_TOKEN: 'short' })).toThrow(/at least 16/);
+  });
+
+  describe('Phase 2 identity settings', () => {
+    it('leaves PII key, pepper and Firebase credentials unset in dev', () => {
+      const env = validateEnv({});
+      expect(env.PII_ENCRYPTION_KEY).toBeUndefined();
+      expect(env.PII_HASH_PEPPER).toBeUndefined();
+      expect(env.FIREBASE_SERVICE_ACCOUNT_JSON).toBeUndefined();
+    });
+
+    it('accepts a valid 32-byte base64 key and a long pepper', () => {
+      const env = validateEnv(prodBase);
+      expect(env.PII_ENCRYPTION_KEY).toBe(prodBase.PII_ENCRYPTION_KEY);
+    });
+
+    it.each([
+      ['too short', Buffer.alloc(16).toString('base64')],
+      ['too long', Buffer.alloc(33).toString('base64')],
+      ['not base64', 'not-a-key!!'],
+    ])('rejects an encryption key that is %s', (_label, key) => {
+      expect(() => validateEnv({ ...prodBase, PII_ENCRYPTION_KEY: key })).toThrow(
+        /PII_ENCRYPTION_KEY: .*32 random bytes/,
+      );
+    });
+
+    it('rejects a short pepper', () => {
+      expect(() => validateEnv({ ...prodBase, PII_HASH_PEPPER: 'short' })).toThrow(
+        /PII_HASH_PEPPER: .*at least 32/,
+      );
+    });
+
+    it('accepts the service account as raw JSON or base64 JSON', () => {
+      const json = JSON.stringify(fakeServiceAccount);
+      expect(
+        validateEnv({ FIREBASE_SERVICE_ACCOUNT_JSON: json }).FIREBASE_SERVICE_ACCOUNT_JSON,
+      ).toBe(json);
+      const b64 = Buffer.from(json).toString('base64');
+      expect(
+        validateEnv({ FIREBASE_SERVICE_ACCOUNT_JSON: b64 }).FIREBASE_SERVICE_ACCOUNT_JSON,
+      ).toBe(b64);
+    });
+
+    it('rejects a malformed service account without echoing its value', () => {
+      const secret = '{"private_key":"super-secret-material"}';
+      try {
+        validateEnv({ FIREBASE_SERVICE_ACCOUNT_JSON: secret });
+        expect.unreachable();
+      } catch (e) {
+        const err = e as EnvValidationError;
+        expect(err.message).toContain('FIREBASE_SERVICE_ACCOUNT_JSON');
+        expect(err.message).not.toContain('super-secret-material');
+      }
+    });
+  });
+  describe('FIREBASE_AUTH_EMULATOR_HOST (dev only)', () => {
+    it('is accepted in dev with a project id', () => {
+      const env = validateEnv({
+        FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
+        FIREBASE_PROJECT_ID: 'demo-project',
+      });
+      expect(env.FIREBASE_AUTH_EMULATOR_HOST).toBe('127.0.0.1:9099');
+    });
+
+    it('requires FIREBASE_PROJECT_ID', () => {
+      expect(() => validateEnv({ FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099' })).toThrow(
+        /FIREBASE_PROJECT_ID/,
+      );
+    });
+
+    it('rejects a malformed host', () => {
+      expect(() =>
+        validateEnv({ FIREBASE_AUTH_EMULATOR_HOST: 'http://localhost', FIREBASE_PROJECT_ID: 'x' }),
+      ).toThrow(/host:port/);
+    });
+
+    it.each(['staging', 'prod'])('is rejected when APP_ENV=%s', (APP_ENV) => {
+      expect(() =>
+        validateEnv({
+          ...prodBase,
+          APP_ENV,
+          FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
+          FIREBASE_PROJECT_ID: 'x',
+        }),
+      ).toThrow(/Auth Emulator/);
+    });
+
+    it('is rejected when NODE_ENV=production even if APP_ENV=dev', () => {
+      expect(() =>
+        validateEnv({
+          NODE_ENV: 'production',
+          APP_ENV: 'dev',
+          FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
+          FIREBASE_PROJECT_ID: 'x',
+        }),
+      ).toThrow(/Auth Emulator/);
+    });
+  });
+});

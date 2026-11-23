@@ -1,0 +1,52 @@
+# Tredeva Puja - LOCAL development services (Postgres+PostGIS and Redis).
+# The API and web run on your host (npm run start:dev / npm run dev).
+#
+#   make dev-up      # from the repo root
+#   make dev-down
+#
+# Postgres:  postgresql://tredeva:tredeva@localhost:5432/tredeva_dev
+# Redis:     redis://localhost:6379   (no password, local only)
+#
+# Staging/prod use Supabase instead of this container. pg_cron is Supabase-only
+# and is NOT available here; code that needs it must tolerate its absence in dev.
+
+name: tredeva-dev
+
+services:
+  postgres:
+    # If this tag has no arm64 build for your machine, set
+    # POSTGRES_IMAGE=imresamu/postgis:17-3.5 (community multi-arch build).
+    image: ${POSTGRES_IMAGE:-postgis/postgis:17-3.5}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tredeva}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tredeva}
+      POSTGRES_DB: ${POSTGRES_DB:-tredeva_dev}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      # Runs once, on first init of the data volume. Creates postgis, pg_trgm, pgcrypto.
+      - ./dev/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Same eviction policy as production so queue behaviour matches.
+    command: ["redis-server", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction", "--save", ""]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pg-data:

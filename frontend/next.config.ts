@@ -1,0 +1,104 @@
+import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+const isDev = process.env.NODE_ENV !== "production";
+
+/** Origin of the backend API, so the CSP allows browser calls to it. */
+function apiOrigin(): string {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").origin;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * CSP is report-only for now: it logs violations without blocking anything, so
+ * we can tighten it (nonces, no 'unsafe-inline') before enforcing.
+ * Set CSP_REPORT_URI at build time to collect reports.
+ */
+function contentSecurityPolicy(): string {
+  const directives: Record<string, string[]> = {
+    "default-src": ["'self'"],
+    "script-src": [
+      "'self'",
+      "'unsafe-inline'",
+      ...(isDev ? ["'unsafe-eval'"] : []),
+      "https://apis.google.com",
+      "https://www.gstatic.com",
+      // Firebase phone sign-in loads reCAPTCHA (invisible).
+      "https://www.google.com",
+    ],
+    "style-src": ["'self'", "'unsafe-inline'"],
+    "img-src": [
+      "'self'",
+      "data:",
+      "blob:",
+      "https://*.googleusercontent.com",
+      // Address map (MapLibre): OpenFreeMap sprites and tiles.
+      "https://tiles.openfreemap.org",
+    ],
+    // MapLibre runs its tile worker from a same-origin file or a blob.
+    "worker-src": ["'self'", "blob:"],
+    "font-src": ["'self'", "data:"],
+    "connect-src": [
+      "'self'",
+      apiOrigin(),
+      "https://*.googleapis.com",
+      "https://*.firebaseio.com",
+      "https://tiles.openfreemap.org",
+      ...(isDev ? ["ws:", "http://localhost:*"] : []),
+    ].filter(Boolean),
+    "frame-src": [
+      "'self'",
+      "https://*.firebaseapp.com",
+      "https://accounts.google.com",
+      "https://www.google.com", // reCAPTCHA frame
+    ],
+    "object-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "form-action": ["'self'"],
+    "frame-ancestors": ["'none'"],
+  };
+  const policy = Object.entries(directives)
+    .map(([name, values]) => `${name} ${values.join(" ")}`)
+    .join("; ");
+  const reportUri = process.env.CSP_REPORT_URI;
+  return reportUri ? `${policy}; report-uri ${reportUri}` : policy;
+}
+
+const securityHeaders = [
+  { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy() },
+  {
+    key: "Strict-Transport-Security",
+    value: "max-age=63072000; includeSubDomains",
+  },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), payment=(self)",
+  },
+  { key: "X-Frame-Options", value: "DENY" },
+];
+
+const nextConfig: NextConfig = {
+  output: "standalone",
+  poweredByHeader: false,
+  reactStrictMode: true,
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
+};
+
+export default withNextIntl(nextConfig);

@@ -1,0 +1,199 @@
+name: CI
+
+on:
+  pull_request:
+
+# A newer push to the same PR cancels the older run.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  backend:
+    name: Backend (lint, typecheck, test, build, e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: tredeva
+          POSTGRES_PASSWORD: tredeva
+          POSTGRES_DB: tredeva_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tredeva -d tredeva_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: E2E tests
+        run: npm run test:e2e
+        env:
+          NODE_ENV: test
+          APP_ENV: dev
+          DATABASE_URL: postgresql://tredeva:tredeva@localhost:5432/tredeva_test
+          REDIS_URL: redis://localhost:6379
+          LOG_LEVEL: silent
+
+  frontend:
+    name: Frontend (lint, typecheck, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          NEXT_PUBLIC_API_URL: http://localhost:4000
+
+  docker:
+    name: Docker image (${{ matrix.image }}, linux/arm64, no push)
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [api, web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - name: Build api (not pushed)
+        if: matrix.image == 'api'
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          platforms: linux/arm64
+          push: false
+          provenance: false
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: Build web (not pushed)
+        if: matrix.image == 'web'
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          platforms: linux/arm64
+          push: false
+          provenance: false
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+          build-args: |
+            NEXT_PUBLIC_APP_URL=https://staging.example.com
+            NEXT_PUBLIC_API_URL=https://api-staging.example.com
+
+  infra:
+    name: Infra (compose config, shellcheck)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate production compose file
+        working-directory: infra
+        run: |
+          # Throwaway env derived from .env.example: placeholders are enough
+          # for `config` (it never pulls images or reads secrets).
+          cp .env.example .env.ci
+          sed -i 's/=CHANGE_ME/=ci-placeholder/' .env.ci
+          docker compose --env-file .env.ci -f docker-compose.yml config -q
+          # The worker is profile-gated, so validate it too.
+          docker compose --env-file .env.ci -f docker-compose.yml --profile worker config -q
+          # The worker must NOT be part of the default set (Phase 3).
+          if docker compose --env-file .env.ci -f docker-compose.yml config --services | grep -qx worker; then
+            echo "worker must stay behind its compose profile until Phase 3" >&2
+            exit 1
+          fi
+      - name: Validate dev compose file
+        working-directory: infra
+        run: docker compose -f docker-compose.dev.yml config -q
+      - name: Validate Caddyfile
+        run: |
+          # Stand-ins for the files that exist only on the VM: the generated
+          # Cloudflare IP include and a self-signed certificate.
+          mkdir -p "$RUNNER_TEMP/caddy" "$RUNNER_TEMP/certs"
+          echo 'trusted_proxies static 173.245.48.0/20' > "$RUNNER_TEMP/caddy/cloudflare-ips.conf"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=ci' \
+            -keyout "$RUNNER_TEMP/certs/origin.key" -out "$RUNNER_TEMP/certs/origin.pem" 2>/dev/null
+          chmod -R a+rX "$RUNNER_TEMP/certs" "$RUNNER_TEMP/caddy"
+          docker run --rm \
+            -e WEB_HOST=staging.example.com -e API_HOST=api-staging.example.com \
+            -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            -v "$RUNNER_TEMP/caddy:/etc/caddy/dynamic:ro" \
+            -v "$RUNNER_TEMP/certs:/etc/caddy/certs:ro" \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+      - name: shellcheck
+        run: |
+          # The linter is preinstalled on ubuntu-latest runners.
+          find infra/scripts -name '*.sh' -print0 | xargs -0 shellcheck -x
+      - name: bash -n
+        run: |
+          find infra/scripts -name '*.sh' -print0 | xargs -0 -n1 bash -n
+
+  audit:
+    name: npm audit (report only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Reports vulnerabilities without blocking the PR.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: npm audit (${{ matrix.project }})
+        working-directory: ${{ matrix.project }}
+        run: npm audit --omit=dev --audit-level=high

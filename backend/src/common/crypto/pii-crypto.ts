@@ -1,0 +1,52 @@
+import { aadhaarHash } from './aadhaar.js';
+import { blindIndex } from './blind-index.js';
+import { decrypt, encrypt, type KeyRing } from './aes-gcm.js';
+
+export const PII_CRYPTO = Symbol('PII_CRYPTO');
+
+/** Column labels bound into the ciphertext as AAD. Changing one makes old data unreadable. */
+export const PII_FIELDS = {
+  userEmail: 'users.email',
+  userPhone: 'users.phone',
+  addressLine1: 'addresses.line1',
+  addressLine2: 'addresses.line2',
+  addressLandmark: 'addresses.landmark',
+} as const;
+
+export type PiiField = (typeof PII_FIELDS)[keyof typeof PII_FIELDS];
+
+/** Everything the app needs to protect PII, behind one injectable object. */
+export class PiiCrypto {
+  constructor(
+    private readonly ring: KeyRing,
+    private readonly pepper: string,
+  ) {}
+
+  encrypt(field: PiiField, plaintext: string): string {
+    return encrypt(this.ring, plaintext, field);
+  }
+
+  decrypt(field: PiiField, envelope: string): string {
+    return decrypt(this.ring, envelope, field);
+  }
+
+  encryptNullable(field: PiiField, plaintext: string | null | undefined): string | null {
+    return plaintext === null || plaintext === undefined ? null : this.encrypt(field, plaintext);
+  }
+
+  decryptNullable(field: PiiField, envelope: string | null | undefined): string | null {
+    return envelope === null || envelope === undefined ? null : this.decrypt(field, envelope);
+  }
+
+  emailHash(email: string): string {
+    return blindIndex(this.pepper, 'email', email);
+  }
+
+  phoneHash(phone: string): string {
+    return blindIndex(this.pepper, 'phone', phone);
+  }
+
+  aadhaarHash(aadhaarNumber: string): string {
+    return aadhaarHash(this.pepper, aadhaarNumber);
+  }
+}

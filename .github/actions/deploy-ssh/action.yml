@@ -1,0 +1,126 @@
+name: Deploy over SSH
+description: >-
+  Upload infra/ (compose, Caddyfile, .env.example, scripts) to the VM, run scripts/deploy.sh
+  with the given image tag(s), then smoke-test the public URLs.
+
+inputs:
+  host:
+    description: VM hostname or IP
+    required: true
+  user:
+    description: SSH user on the VM (the deploy user)
+    required: true
+  port:
+    description: SSH port
+    required: false
+    default: "22"
+  ssh-key:
+    description: Private key for the deploy user
+    required: true
+  known-hosts:
+    description: Pinned host key line(s), from `ssh-keyscan -t ed25519 <host>`
+    required: true
+  deploy-root:
+    description: Base directory on the VM
+    required: false
+    default: /opt/tredeva
+  image-tag:
+    description: Image tag for api (and web unless web-image-tag is set)
+    required: true
+  web-image-tag:
+    description: Separate web image tag (empty = same as image-tag)
+    required: false
+    default: ""
+  ghcr-user:
+    description: User for `docker login ghcr.io` on the VM
+    required: true
+  ghcr-token:
+    description: Token with read:packages for ghcr.io
+    required: true
+  health-urls:
+    description: Newline-separated URLs that must return 2xx after the deploy
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Validate inputs
+      shell: bash
+      env:
+        IMAGE_TAG: ${{ inputs.image-tag }}
+        WEB_IMAGE_TAG: ${{ inputs.web-image-tag }}
+        SSH_PORT: ${{ inputs.port }}
+      run: |
+        set -euo pipefail
+        re='^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$'
+        [[ "$IMAGE_TAG" =~ $re ]] || { echo "::error::invalid image tag"; exit 1; }
+        if [[ -n "$WEB_IMAGE_TAG" ]]; then
+          [[ "$WEB_IMAGE_TAG" =~ $re ]] || { echo "::error::invalid web image tag"; exit 1; }
+        fi
+        [[ "$SSH_PORT" =~ ^[0-9]{1,5}$ ]] || { echo "::error::invalid ssh port"; exit 1; }
+
+    - name: Configure SSH
+      shell: bash
+      env:
+        SSH_KEY: ${{ inputs.ssh-key }}
+        KNOWN_HOSTS: ${{ inputs.known-hosts }}
+      run: |
+        set -euo pipefail
+        install -d -m 700 ~/.ssh
+        umask 077
+        printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+        printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+    - name: Upload infra files
+      shell: bash
+      env:
+        HOST: ${{ inputs.host }}
+        SSH_USER: ${{ inputs.user }}
+        SSH_PORT: ${{ inputs.port }}
+        DEPLOY_ROOT: ${{ inputs.deploy-root }}
+      run: |
+        set -euo pipefail
+        SSH=(ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes "$SSH_USER@$HOST")
+        # .env is not part of the repo, so it is never overwritten.
+        tar -czf - -C infra docker-compose.yml Caddyfile .env.example scripts \
+          | "${SSH[@]}" "mkdir -p '$DEPLOY_ROOT/app' && tar -xzf - -C '$DEPLOY_ROOT/app' && chmod +x '$DEPLOY_ROOT'/app/scripts/*.sh"
+
+    - name: Deploy
+      shell: bash
+      env:
+        HOST: ${{ inputs.host }}
+        SSH_USER: ${{ inputs.user }}
+        SSH_PORT: ${{ inputs.port }}
+        DEPLOY_ROOT: ${{ inputs.deploy-root }}
+        IMAGE_TAG: ${{ inputs.image-tag }}
+        WEB_IMAGE_TAG: ${{ inputs.web-image-tag }}
+        GHCR_USER: ${{ inputs.ghcr-user }}
+        GHCR_TOKEN: ${{ inputs.ghcr-token }}
+      run: |
+        set -euo pipefail
+        SSH=(ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes -o ServerAliveInterval=30 "$SSH_USER@$HOST")
+        CMD="DEPLOY_ROOT='$DEPLOY_ROOT' '$DEPLOY_ROOT/app/scripts/deploy.sh' --tag '$IMAGE_TAG' --ghcr-user '$GHCR_USER' --ghcr-token-stdin"
+        if [[ -n "$WEB_IMAGE_TAG" ]]; then
+          CMD="$CMD --web-tag '$WEB_IMAGE_TAG'"
+        fi
+        # The registry token travels on stdin, never on a command line.
+        printf '%s' "$GHCR_TOKEN" | "${SSH[@]}" "$CMD"
+
+    - name: Smoke test
+      if: inputs.health-urls != ''
+      shell: bash
+      env:
+        HEALTH_URLS: ${{ inputs.health-urls }}
+      run: |
+        set -euo pipefail
+        while IFS= read -r url; do
+          [[ -z "$url" ]] && continue
+          echo "Checking $url"
+          curl -fsS --retry 10 --retry-delay 6 --retry-all-errors --max-time 15 -o /dev/null "$url"
+        done <<<"$HEALTH_URLS"
+
+    - name: Remove SSH key
+      if: always()
+      shell: bash
+      run: rm -f ~/.ssh/deploy_key ~/.ssh/known_hosts

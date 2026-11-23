@@ -1,0 +1,248 @@
+# Tredeva Puja backend
+
+NestJS 12 API (ESM, TypeScript strict) for Tredeva Puja. Phase 1 foundation (config, database
+client, common layer, health, OpenAPI, Sentry, metrics) plus Phase 2 identity: Firebase auth,
+profiles, addresses, family members, roles and the admin audit log. Other `src/modules/*` are
+empty placeholders for later phases.
+
+Stack: Drizzle ORM + postgres.js (Supabase pooler), Redis (ioredis), pino, zod, Helmet,
+`@nestjs/throttler`, Swagger, Sentry, prom-client, Vitest, ESLint + Prettier.
+
+## Run it
+
+Requires Node >= 22.12 and npm.
+
+```bash
+cd backend
+npm install
+cp .env.example .env     # APP_ENV=dev boots without a database or Redis
+npm run start:dev        # http://localhost:4000
+```
+
+| Script                               | What it does                                                         |
+| ------------------------------------ | -------------------------------------------------------------------- |
+| `npm run build`                      | Compile to `dist/` (`node dist/main.js` runs it)                     |
+| `npm start` / `start:dev`            | Build and run / watch mode                                           |
+| `npm run lint` / `lint:fix`          | ESLint (type-aware) / autofix                                        |
+| `npm run format` / `format:check`    | Prettier                                                             |
+| `npm run typecheck`                  | `tsc --noEmit` over src, test and config files                       |
+| `npm test`                           | Unit tests (`src/**/*.spec.ts`)                                      |
+| `npm run test:e2e`                   | Supertest e2e (`test/*.e2e-spec.ts`), boots the app with no DB/Redis |
+| `npm run db:generate` / `db:migrate` | drizzle-kit, migrations folder is `../infra/supabase/migrations`     |
+
+Husky + lint-staged run ESLint and Prettier on staged files. `npm install` runs
+`scripts/prepare.mjs`, which installs the hooks only if a git repo exists (no-op otherwise).
+
+## Endpoints and contracts
+
+| Contract      | Value                                                                               |
+| ------------- | ----------------------------------------------------------------------------------- |
+| Port          | `4000` (`PORT`)                                                                     |
+| Liveness      | `GET /health/live` -> `200 {"status":"ok"}` while the process is up                 |
+| Readiness     | `GET /health/ready` -> `200` or `503`, see below                                    |
+| API prefix    | every business route lives under `/api/v1`                                          |
+| OpenAPI       | UI `/api/docs`, JSON `/api/docs-json` (the frontend generates its client from this) |
+| Meta          | `GET /api/v1/meta` -> `{ name, version, env }`                                      |
+| Metrics       | `GET /metrics` (Prometheus), outside `/api/v1`                                      |
+| Image command | `node dist/main.js` (the worker later reuses the image with another command)        |
+
+`/health/*` and `/metrics` are the only routes outside `/api/v1` and are exempt from rate limiting.
+
+### Readiness
+
+Runs `select 1` against Postgres and `PING` against Redis, each with a 1.5 s timeout.
+It returns `503` unless both are `up`. A dependency with no URL configured (dev only) reports
+`skipped` and also counts as not ready.
+
+```json
+{
+  "status": "unavailable",
+  "checks": {
+    "database": { "status": "down", "latencyMs": 3, "error": "connect ECONNREFUSED" },
+    "redis": { "status": "up", "latencyMs": 1 }
+  }
+}
+```
+
+Health endpoints return this body, not the error envelope, so probes and humans can read the
+per-dependency status on both 200 and 503.
+
+## Environment variables
+
+Validated with zod at startup. A bad config exits with code 1 and lists every problem.
+"Required in staging/prod" means `APP_ENV` is `staging` or `prod`; in `dev` they are optional.
+
+| Variable                        | Default       | Notes                                                                                                                |
+| ------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                      | `development` | `development` / `test` / `production`. `development` enables pretty logs.                                            |
+| `PORT`                          | `4000`        |                                                                                                                      |
+| `APP_ENV`                       | `dev`         | `dev` / `staging` / `prod`                                                                                           |
+| `APP_DOMAIN`                    | -             | Required in staging/prod. Never hardcode the domain elsewhere.                                                       |
+| `APP_VERSION`                   | package.json  | Overrides the version shown by `/api/v1/meta` and Sentry (e.g. a git sha).                                           |
+| `LOG_LEVEL`                     | `info`        | `fatal` ... `trace`, `silent`                                                                                        |
+| `DATABASE_URL`                  | -             | Required in staging/prod. Supabase pooler (transaction mode, port 6543).                                             |
+| `DB_POOL_MAX`                   | `20`          | Pool size per process (plan section 2).                                                                              |
+| `DB_SSL`                        | on unless dev | Force TLS on/off.                                                                                                    |
+| `REDIS_URL`                     | -             | Required in staging/prod. `redis://` or `rediss://`.                                                                 |
+| `SENTRY_DSN`                    | -             | Optional. Sentry is a no-op when empty.                                                                              |
+| `SENTRY_TRACES_SAMPLE_RATE`     | `0`           | 0 to 1.                                                                                                              |
+| `CORS_ORIGINS`                  | -             | Comma-separated origins. Required in staging/prod, `*` is rejected there. Dev falls back to `http://localhost:3000`. |
+| `TRUST_PROXY`                   | `1`           | Reverse-proxy hops in front of the API (Caddy = 1), so the rate limiter sees the real client IP.                     |
+| `FIREBASE_PROJECT_ID`           | -             | Optional. Defaults to the service account's `project_id`.                                                            |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | -             | Service account JSON, raw or base64. Without it protected routes answer `503 AUTH_NOT_CONFIGURED`.                   |
+| `PII_ENCRYPTION_KEY`            | -             | Required in staging/prod. 32 random bytes, base64 (`openssl rand -base64 32`). Ephemeral (with a warning) in dev.    |
+| `PII_HASH_PEPPER`               | -             | Required in staging/prod. >= 32 chars; HMAC pepper for blind indexes and Aadhaar hashes. Ephemeral in dev.           |
+| `RATE_LIMIT_TTL_SECONDS`        | `60`          | Rate-limit window.                                                                                                   |
+| `RATE_LIMIT_MAX`                | `120`         | Max requests per client IP per window.                                                                               |
+| `AWS_LOCATION_API_KEY`          | -             | Optional. AWS Location (Places v2) key for `POST /geo/geocode` and the PIN lookup fallback. Never logged.            |
+| `AWS_LOCATION_REGION`           | `us-east-1`   | Region of the Places endpoint (`places.geo.<region>.amazonaws.com`).                                                 |
+| `METRICS_TOKEN`                 | -             | Required in staging/prod (>= 16 chars). Scrapers send `Authorization: Bearer <token>`.                               |
+
+`.env` is read only outside `NODE_ENV=production` and never overrides variables already set.
+
+## How the common layer works
+
+### Error shape
+
+Every failure, including unknown routes, rate limits and body-parser errors, is:
+
+```json
+{ "error": { "code": "NOT_FOUND", "message": "Cannot GET /x", "requestId": "…", "details": {} } }
+```
+
+`code` is a stable machine-readable string, `details` is optional. Throw
+`new HttpException({ code: 'SLOT_TAKEN', message: '…', details }, 409)` to choose the code.
+Plain Nest exceptions get a code from their status (`NOT_FOUND`, `TOO_MANY_REQUESTS`, ...).
+Unknown errors become `500 INTERNAL_ERROR` with a generic message (details go to logs and Sentry only).
+
+### Request id and logging
+
+`X-Request-Id` is accepted (if 1-128 safe characters) or generated (UUID), set on `req.id`, echoed
+on the response, included in every JSON log line (`req.id`, `requestId`) and in every error body.
+Logs are pino JSON; `authorization`, `cookie` and `set-cookie` headers are redacted. Health and
+metrics requests are not logged.
+
+### Cursor pagination (`src/common/pagination`)
+
+Opaque base64url cursors. In a service:
+
+```ts
+const { after, limit, fetchLimit } = parsePageQuery(query, { validate: isMyCursor });
+const rows = await db.select()... /* WHERE (created_at, id) < after … LIMIT fetchLimit */;
+return buildPage(rows, limit, (last) => ({ createdAt: last.createdAt, id: last.id }));
+// -> { items, nextCursor: string | null }
+```
+
+`limit` defaults to 20 and is clamped to 1..100. A bad cursor is `400 INVALID_CURSOR`.
+
+### Idempotency (`src/common/idempotency`)
+
+Opt in per route (required for payments):
+
+```ts
+@Post() @Idempotent({ required: true }) createOrder(...) { ... }
+```
+
+- Key comes from the `Idempotency-Key` header (1-255 chars of `A-Za-z0-9_.:-`); missing with `required` is `400 IDEMPOTENCY_KEY_REQUIRED`.
+- First request claims the key in Redis, runs the handler, then stores `{status, body}` for 24 h.
+- Replay with the same payload returns the stored status and body with `Idempotent-Replayed: true`; the handler does not run again.
+- Same key while the first request is still running: `409 IDEMPOTENCY_KEY_IN_FLIGHT`. Same key with a different method/URL/body hash: `409 IDEMPOTENCY_KEY_REUSED`.
+- Failed handlers (any exception) are not cached: the key is released so the client can retry.
+- Keys are scoped per user once `req.user.id` exists (Phase 2), `anon` before that.
+- Redis down: fails closed with `503 IDEMPOTENCY_UNAVAILABLE`. No Redis configured (dev only): the header is ignored.
+- A claimed key that never completes (crashed process) expires after 60 s.
+
+### Rate limiting
+
+`@nestjs/throttler` globally, `RATE_LIMIT_MAX` per `RATE_LIMIT_TTL_SECONDS` per client IP, stored in
+Redis (atomic Lua script, shared across API replicas), in-memory if Redis is not configured.
+It fails open on Redis errors (logged). `429` uses the standard error shape plus `Retry-After`.
+Add a stricter `@Throttle()` on auth and payment routes in later phases.
+
+### Security headers and CORS
+
+Helmet defaults (Swagger UI gets a relaxed CSP on `/api/docs*` only). CORS allows exactly
+`CORS_ORIGINS`, with credentials, and exposes `X-Request-Id`, `Idempotent-Replayed`, `Retry-After`.
+
+### Metrics and Sentry
+
+`GET /metrics` serves default Node/process metrics plus
+`http_request_duration_seconds{method,route,status_code}` (route is the matched pattern, `unmatched`
+for 404s). In staging/prod it needs `Authorization: Bearer $METRICS_TOKEN`; in dev it is open unless
+a token is set. Sentry initialises only when `SENTRY_DSN` is set; 5xx errors are captured.
+
+## Database
+
+`src/db` exposes `DbService` (`sql`, `db`, `client`), a lazy postgres.js pool (`prepare: false` for
+the Supabase transaction pooler) wrapped by Drizzle, or `null` in dev without `DATABASE_URL`.
+Table definitions will live in `src/db/schema/`.
+
+`../infra/supabase/migrations/0000_extensions.sql` enables `postgis`, `pg_trgm`, `pgcrypto`, `pg_cron`
+(pg_cron is Supabase-only). `drizzle.config.ts` points `out` at that folder. For `db:migrate`,
+use the direct (non-pooled) connection string.
+
+## Docker
+
+```bash
+docker build -t tredeva-puja-api ./backend
+docker run --rm -p 4000:4000 -e APP_ENV=dev tredeva-puja-api
+```
+
+Multi-stage `node:22-alpine`, runs as the non-root `node` user, production dependencies only,
+`HEALTHCHECK` on `/health/live`, default `CMD ["node", "dist/main.js"]`. Builds for amd64 and
+arm64 (`docker buildx build --platform linux/arm64,linux/amd64 ...`). Note: Dockerfile and build
+context are `backend/`.
+
+## Layout
+
+```
+src/
+  main.ts, app.module.ts, app.setup.ts   bootstrap and shared HTTP wiring
+  config/       zod env validation
+  db/           drizzle client + schema
+  redis/        ioredis provider
+  common/       filters, http (request id), logging, pagination, idempotency, throttler, sentry
+  health/ meta/ metrics/
+  modules/      empty placeholders (auth, users, pandits, ... admin), Phase 2+
+  workers/      empty placeholder for BullMQ processors
+test/           e2e
+```
+
+## Identity (Phase 2)
+
+Contract: `docs/PHASE2_CONTRACT.md`. Migration: `infra/supabase/migrations/0001_identity.sql`
+(hand-written; `src/db/schema/*` mirrors it).
+
+- **Auth**: `AuthGuard` is global and default-deny; opt out with `@Public()`. It verifies the
+  Firebase ID token with `checkRevoked=true` and attaches `req.firebaseToken` and, once
+  `POST /auth/session` has run, `req.user = { id, firebaseUid, roles }` (roles are re-read from
+  the database on every request). `@Roles(...)` + `RolesGuard` check at least one role.
+- **PII**: `src/common/crypto`. AES-256-GCM envelope `v1:<iv>:<tag>:<ciphertext>` (the column name
+  is bound in as AAD), HMAC blind indexes for email/phone, `aadhaarHash()` for Phase 3. Rotate by
+  adding a `v2` key to the key ring; old envelopes keep decrypting.
+- **Admin audit**: `AdminAuditInterceptor` writes `admin_audit_log` for every non-GET route on the
+  controllers it is attached to; handlers describe the change with `@Audit()`. PII is redacted.
+- **Tests**: unit and e2e use in-memory repositories (`modules/users/testing`) and a fake token
+  verifier. `test/identity-db.e2e-spec.ts` runs the migration and the real repositories only when
+  `TEST_DATABASE_URL` is set (needs PostGIS; it uses a throwaway schema).
+
+## Geo: address dropdowns (`src/modules/geo`)
+
+Contract: `docs/PHASE2_CONTRACT.md` (last section). Migration:
+`infra/supabase/migrations/0003_pincode_cache.sql` (apply with `npm run db:apply`).
+
+- `Address.state` must be one of the 36 names in `src/common/geo/india-states.ts` (`INDIA_STATES`;
+  `canonicalState()` maps India Post / AWS spellings such as "Orissa" or "Jammu & Kashmir" onto them).
+  `city` stays free text.
+- `GET /api/v1/geo/pincodes/:pincode` (signed in, 60/min/IP, no-store) returns
+  `{ pincode, state, district, places, source }` where `places` feed the City / Village dropdown.
+  Errors: 400 `VALIDATION_ERROR`, 404 `PINCODE_NOT_FOUND`, 502 `PINCODE_LOOKUP_UNAVAILABLE`.
+- Lookup order: in-memory LRU (500 PINs, 1 h) -> `public.pincode_cache` (90 days, `source: "cache"`)
+  -> India Post (`api.postalpincode.in`, 5 s timeout) -> AWS Location geocode of the PIN (only if
+  India Post fails technically and `AWS_LOCATION_API_KEY` is set). An India Post "unknown PIN" is a
+  final 404. Successful lookups are upserted into `pincode_cache` (best effort; without
+  `DATABASE_URL` or on any DB error the cache is skipped). The table has RLS on and no policies.
+- Opt-in tests: `test/pincode-live.e2e-spec.ts` (real India Post and AWS; needs
+  `AWS_LOCATION_API_KEY`, e.g. `node --env-file=.env node_modules/vitest/vitest.mjs run --config
+./vitest.config.e2e.ts test/pincode-live.e2e-spec.ts`) and `test/pincode-db.e2e-spec.ts`
+  (migration 0003 in a throwaway schema; needs `TEST_DATABASE_URL`).

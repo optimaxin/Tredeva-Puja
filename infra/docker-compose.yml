@@ -1,0 +1,204 @@
+# Tredeva Puja - production / staging stack (single ARM VM, behind Cloudflare).
+#
+# Run from the directory that holds this file and a real `.env`
+# (on the VM: /opt/tredeva/app). Prefer scripts/deploy.sh over calling
+# `docker compose up` by hand: it handles login, pull, health wait and rollback.
+#
+#   IMAGE_TAG=<sha> docker compose up -d --wait
+#
+# Only caddy publishes ports (80/443). Everything else lives on the internal
+# network, so /metrics and Redis are never reachable from outside.
+#
+# Memory budget (12 GB VM): api 3G + worker 1G + web 2G + redis 2G + caddy 0.25G
+# = ~8.3G, leaving ~3.5G for the OS, page cache and the swap-backed headroom.
+
+name: tredeva
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-backend-env: &backend-env
+  APP_ENV: ${APP_ENV:?set APP_ENV (staging|prod)}
+  APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN}
+  NODE_ENV: production
+  PORT: "4000"
+  DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL (Supabase pooler, port 6543)}
+  # Derived from REDIS_PASSWORD so the two can never drift apart.
+  REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD}@redis:6379
+  SENTRY_DSN: ${SENTRY_DSN:-}
+  CORS_ORIGINS: ${CORS_ORIGINS:?set CORS_ORIGINS}
+  METRICS_TOKEN: ${METRICS_TOKEN:?set METRICS_TOKEN}
+  FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?set FIREBASE_PROJECT_ID}
+  APP_VERSION: ${IMAGE_TAG}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  # One trusted hop: Caddy (which only believes Cloudflare for the client IP).
+  TRUST_PROXY: ${TRUST_PROXY:-1}
+  DB_POOL_MAX: ${DB_POOL_MAX:-20}
+  DB_SSL: ${DB_SSL:-true}
+
+services:
+  api:
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER}/tredeva-puja-api:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      NODE_OPTIONS: --max-old-space-size=2048
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:4000/health/live || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    stop_grace_period: 30s
+    ulimits:
+      nofile: { soft: 1048576, hard: 1048576 }
+    deploy:
+      resources:
+        limits: { cpus: "2.0", memory: 3G }
+        reservations: { memory: 512M }
+    logging: *default-logging
+
+  # Same image as `api`, different command. Not started until Phase 3:
+  # enable with COMPOSE_PROFILES=worker in .env (or --profile worker).
+  worker:
+    profiles: [worker]
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER}/tredeva-puja-api:${IMAGE_TAG:?set IMAGE_TAG}
+    command: ["node", "dist/worker.js"]
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      NODE_OPTIONS: --max-old-space-size=768
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: [internal]
+    # The image HEALTHCHECK (if any) probes the HTTP port, which the worker
+    # does not serve, so disable it. `up --wait` then accepts "running".
+    healthcheck:
+      disable: true
+    stop_grace_period: 60s
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1G }
+        reservations: { memory: 256M }
+    logging: *default-logging
+
+  web:
+    image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER}/tredeva-puja-web:${WEB_IMAGE_TAG:-${IMAGE_TAG}}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # Inside Docker, HOSTNAME defaults to the container id and Next's
+      # standalone server would bind only to that address.
+      HOSTNAME: 0.0.0.0
+      NODE_OPTIONS: --max-old-space-size=1536
+      NEXT_TELEMETRY_DISABLED: "1"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    stop_grace_period: 20s
+    deploy:
+      resources:
+        limits: { cpus: "1.5", memory: 2G }
+        reservations: { memory: 256M }
+    logging: *default-logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # BullMQ needs noeviction: evicting a queue key would silently lose jobs.
+    # maxmemory (1gb) is half the container limit to leave room for the
+    # copy-on-write fork during AOF rewrites.
+    command:
+      - sh
+      - -c
+      - >-
+        exec redis-server
+        --appendonly yes
+        --appendfsync everysec
+        --maxmemory 1gb
+        --maxmemory-policy noeviction
+        --requirepass "$$REDIS_PASSWORD"
+        --save ""
+        --tcp-backlog 1024
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 2G }
+        reservations: { memory: 256M }
+    logging: *default-logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      WEB_HOST: ${WEB_HOST:?set WEB_HOST}
+      API_HOST: ${API_HOST:?set API_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Cloudflare Origin Certificate (see infra/README.md). Not in git.
+      - ${CERTS_DIR:-/opt/tredeva/certs}:/etc/caddy/certs:ro
+      # Directory holding cloudflare-ips.conf, generated by scripts/refresh-cloudflare-ips.sh.
+      # Mounted as a directory (not a file) so atomic replacement is visible in the container.
+      - ${CADDY_DYNAMIC_DIR:-/opt/tredeva/caddy}:/etc/caddy/dynamic:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    networks: [internal]
+    healthcheck:
+      # Caddy admin API listens on localhost:2019 inside the container.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    ulimits:
+      nofile: { soft: 1048576, hard: 1048576 }
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 256M }
+    logging: *default-logging
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  redis-data:
+  caddy-data:
+  caddy-config:
