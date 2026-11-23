@@ -16,8 +16,6 @@ import {
 import { GeocoderService } from './geocoder.service.js';
 import { PincodeService } from './pincode.service.js';
 
-const pincodePipe = new ZodValidationPipe(pincodeParamSchema);
-
 @ApiTags('geo')
 @ApiBearerAuth()
 @UseInterceptors(NoStoreInterceptor)
@@ -53,7 +51,9 @@ export class GeoController {
   })
   @ApiParam({ name: 'pincode', example: '411001', description: '6-digit Indian PIN code' })
   @ZodOk(pincodeResponseSchema)
-  pincode(@Param('pincode', pincodePipe) pincode: string): Promise<PincodeResponse> {
-    return this.pincodes.lookup(pincode);
+  pincode(
+    @Param('pincode', new ZodValidationPipe(pincodeParamSchema)) pin: string,
+  ): Promise<PincodeResponse> {
+    return this.pincodes.lookup(pin);
   }
 }

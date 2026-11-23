@@ -90,7 +90,8 @@ export function validateAddressForm(
   const errors: AddressFormErrors = {};
 
   // State and city are dropdowns: only a listed value is acceptable.
-  if (values.state.trim() === "" || !isIndiaState(values.state)) errors.state = "pickState";
+  if (values.state.trim() === "" || !isIndiaState(values.state))
+    errors.state = "pickState";
   else if (context.pincodeState && context.pincodeState !== values.state) {
     errors.state = "stateMismatch";
   }

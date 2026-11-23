@@ -134,7 +134,7 @@ export class PincodeService {
       this.logger.warn(`India Post answered HTTP ${response.status}`);
       throw new UpstreamFailure();
     }
-    const body = (await response.json().catch(() => null)) as unknown;
+    const body: unknown = await response.json().catch(() => null);
     const first = Array.isArray(body)
       ? (body[0] as Record<string, unknown> | undefined)
       : undefined;

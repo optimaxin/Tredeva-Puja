@@ -1,4 +1,5 @@
 import { HttpException, Logger } from '@nestjs/common';
+import type { Mock } from 'vitest';
 import { validateEnv } from '../../config/env.js';
 import type { DbService } from '../../db/db.module.js';
 import { PincodeCache } from './pincode-cache.js';
@@ -62,7 +63,7 @@ function fakeSql(opts: { failRead?: boolean; failWrite?: boolean } = {}) {
   return { sql: fn, rows, statements };
 }
 
-let fetchMock: ReturnType<typeof vi.fn>;
+let fetchMock: Mock<(...args: unknown[]) => Promise<Response>>;
 const urls = () => fetchMock.mock.calls.map((c) => String(c[0]));
 
 function build(

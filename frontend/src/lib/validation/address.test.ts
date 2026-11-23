@@ -28,12 +28,12 @@ describe("validateAddressForm", () => {
     expect(check({})).toEqual({});
   });
 
-  it("requires label, line1, city, state and pincode", () => {
+  it("requires label, line1 and pincode, and a chosen state and city", () => {
     expect(validateAddressForm(emptyAddressForm())).toEqual({
       label: "required",
       line1: "required",
-      city: "required",
-      state: "required",
+      city: "pickCity",
+      state: "pickState",
       pincode: "required",
     });
     expect(check({ label: "   " }).label).toBe("required");
@@ -45,8 +45,29 @@ describe("validateAddressForm", () => {
     expect(check({ line1: "x".repeat(201) }).line1).toBe("tooLong");
     expect(check({ line2: "x".repeat(201) }).line2).toBe("tooLong");
     expect(check({ landmark: "x".repeat(121) }).landmark).toBe("tooLong");
-    expect(check({ city: "x".repeat(81) }).city).toBe("tooLong");
-    expect(check({ state: "x".repeat(81) }).state).toBe("tooLong");
+  });
+
+  it("only accepts a state from the list of states and union territories", () => {
+    expect(check({ state: "Maharashtra" }).state).toBeUndefined();
+    expect(check({ state: "Ladakh" }).state).toBeUndefined();
+    expect(check({ state: "MH" }).state).toBe("pickState"); // free text is not a choice
+    expect(check({ state: "maharashtra" }).state).toBe("pickState");
+    expect(check({ state: "" }).state).toBe("pickState");
+  });
+
+  it("checks the state and city against what the PIN code lookup returned", () => {
+    const ctx = { pincodeState: "Maharashtra", cityOptions: ["Camp", "Pune"] };
+    expect(
+      validateAddressForm({ ...valid, state: "Maharashtra", city: "Pune" }, ctx),
+    ).toEqual({});
+    expect(
+      validateAddressForm({ ...valid, state: "Kerala", city: "Pune" }, ctx).state,
+    ).toBe("stateMismatch");
+    expect(
+      validateAddressForm({ ...valid, state: "Maharashtra", city: "Varanasi" }, ctx).city,
+    ).toBe("cityNotInList");
+    // Without lookup data (offline), any non-empty selection passes this check.
+    expect(check({ city: "Varanasi" }).city).toBeUndefined();
   });
 
   it("validates the pincode with /^[1-9][0-9]{5}$/", () => {

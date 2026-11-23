@@ -55,7 +55,7 @@ export class PincodeCache {
         // Re-canonicalise so a spelling stored by an older version never leaks out.
         state: canonicalState(row.state),
         district: row.district,
-        places: row.places as string[],
+        places: row.places,
         source: row.source,
         fetchedAt,
       };

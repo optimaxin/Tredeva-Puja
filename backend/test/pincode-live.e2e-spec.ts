@@ -41,7 +41,7 @@ describe.skipIf(!key)('PincodeService against the real India Post and AWS APIs',
   it('AWS fallback: 411001 resolves to Maharashtra when India Post is unreachable', async () => {
     const realFetch = globalThis.fetch;
     vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) =>
-      String(input).includes('postalpincode.in')
+      (input instanceof Request ? input.url : String(input)).includes('postalpincode.in')
         ? Promise.reject(new TypeError('blocked for test'))
         : realFetch(input, init),
     );
