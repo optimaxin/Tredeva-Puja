@@ -29,6 +29,37 @@ describe("hasRequiredRole", () => {
   });
 });
 
+describe("staff-area", () => {
+  it("admin and super_admin always get in", () => {
+    expect(hasRequiredRole("staff-area", ["admin"])).toBe(true);
+    expect(hasRequiredRole("staff-area", ["customer", "super_admin"])).toBe(true);
+  });
+  it("staff get in only with at least one feature", () => {
+    expect(hasRequiredRole("staff-area", ["staff"], ["users.view"])).toBe(true);
+    expect(hasRequiredRole("staff-area", ["staff"], [])).toBe(false);
+    expect(hasRequiredRole("staff-area", ["staff"])).toBe(false);
+  });
+  it("features without the staff role do not count", () => {
+    expect(hasRequiredRole("staff-area", ["customer"], ["users.view"])).toBe(false);
+  });
+  it("the admin requirement still rejects staff", () => {
+    expect(hasRequiredRole("admin", ["staff"], ["users.view"])).toBe(false);
+  });
+  it("decideGate allows or forbids by the same rule", () => {
+    expect(
+      decideGate({
+        ...base,
+        requirement: "staff-area",
+        roles: ["staff"],
+        permissions: ["users.view"],
+      }),
+    ).toBe("allow");
+    expect(decideGate({ ...base, requirement: "staff-area", roles: ["staff"] })).toBe(
+      "forbidden",
+    );
+  });
+});
+
 describe("decideGate", () => {
   it("waits while Firebase resolves the initial auth state", () => {
     expect(decide({ authLoading: true, hasUser: false })).toBe("loading");

@@ -25,8 +25,10 @@ const verifiedMe: Me = {
   photoUrl: null,
   locale: "en",
   roles: ["customer"],
+  permissions: [],
   phoneVerified: true,
   phoneVerifiedAt: "2026-11-23T01:00:00Z",
+  mustChangePassword: false,
   createdAt: "2026-11-23T00:00:00Z",
 };
 

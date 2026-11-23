@@ -165,6 +165,7 @@ describe.skipIf(!url)('Identity persistence (real Postgres)', { timeout: 60_000 
         id,
         firebaseUid: uid,
         roles: ['customer'],
+        permissions: [],
         phoneVerified: false,
       });
       expect(await users.findAuthUser('nobody')).toBeNull();

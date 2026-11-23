@@ -30,8 +30,8 @@ export const ADMIN_ACTIONS = PANDIT_ACTIONS.filter((a) => a !== 'submit') as [
 const atLeastOneField = (value: object) => Object.keys(value).length > 0;
 const AT_LEAST_ONE = { message: 'At least one field is required' };
 
-const nonEmpty = (max: number) => z.string().trim().min(1).max(max);
-const optionalText = (max: number) =>
+export const nonEmpty = (max: number) => z.string().trim().min(1).max(max);
+export const optionalText = (max: number) =>
   z
     .string()
     .trim()
@@ -58,7 +58,7 @@ const isRealDate = (value: string): boolean => {
   return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
 };
 
-const isoDay = z
+export const isoDay = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'must be YYYY-MM-DD')
   .refine(isRealDate, 'must be a real date');
@@ -72,14 +72,14 @@ export function ageOn(dob: string, today: string): number {
   return age;
 }
 
-const dateOfBirth = isoDay.refine((v) => {
+export const dateOfBirth = isoDay.refine((v) => {
   const age = ageOn(v, todayIst());
   return age >= MIN_PANDIT_AGE && age <= MAX_PANDIT_AGE;
 }, `age must be between ${MIN_PANDIT_AGE} and ${MAX_PANDIT_AGE}`);
 
 // ------------------------------------------------------------ application
 
-const educationEntry = z.strictObject({
+export const educationEntry = z.strictObject({
   degree: nonEmpty(120),
   institution: nonEmpty(160),
   year: z
@@ -89,13 +89,13 @@ const educationEntry = z.strictObject({
     .refine((y) => y <= new Date().getUTCFullYear(), 'cannot be in the future'),
 });
 
-const uniqueStrings = <T extends string>(schema: z.ZodType<T>, max: number) =>
+export const uniqueStrings = <T extends string>(schema: z.ZodType<T>, max: number) =>
   z
     .array(schema)
     .max(max)
     .refine((a) => new Set(a).size === a.length, 'must not contain duplicates');
 
-const applicationFields = {
+export const applicationFields = {
   fullName: nonEmpty(100),
   dateOfBirth,
   gender: z.enum(GENDERS),
@@ -167,32 +167,30 @@ export type SaveBankInput = z.output<typeof saveBankSchema>;
 
 // ------------------------------------------------------------ availability
 
-const timeOfDay = z
+export const timeOfDay = z
   .string()
   .regex(/^(?:[01]\d|2[0-3]):[03]0$|^24:00$/, 'must be HH:MM in 30 minute steps');
 const toMinutes = (t: string): number => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 
-export const weeklySchema = z
-  .strictObject({
-    windows: z
-      .array(
-        z.strictObject({
-          weekday: z.number().int().min(0).max(6),
-          start: timeOfDay,
-          end: timeOfDay,
-        }),
-      )
-      .max(7 * MAX_WEEKLY_WINDOWS_PER_DAY),
-  })
-  .superRefine((v, ctx) => {
+/** The weekly windows array on its own (also used by the public hiring form). */
+export const weeklyWindowsSchema = z
+  .array(
+    z.strictObject({
+      weekday: z.number().int().min(0).max(6),
+      start: timeOfDay,
+      end: timeOfDay,
+    }),
+  )
+  .max(7 * MAX_WEEKLY_WINDOWS_PER_DAY)
+  .superRefine((windows, ctx) => {
     const byDay = new Map<number, Array<{ s: number; e: number }>>();
-    v.windows.forEach((w, i) => {
+    windows.forEach((w, i) => {
       const s = toMinutes(w.start);
       const e = toMinutes(w.end);
       if (e <= s) {
         ctx.addIssue({
           code: 'custom',
-          path: ['windows', i, 'end'],
+          path: [i, 'end'],
           message: 'end must be after start',
         });
         return;
@@ -205,7 +203,7 @@ export const weeklySchema = z
       if (list.length > MAX_WEEKLY_WINDOWS_PER_DAY) {
         ctx.addIssue({
           code: 'custom',
-          path: ['windows'],
+          path: [],
           message: `at most ${MAX_WEEKLY_WINDOWS_PER_DAY} windows per day (weekday ${day})`,
         });
       }
@@ -214,13 +212,15 @@ export const weeklySchema = z
         if (sorted[i]!.s < sorted[i - 1]!.e) {
           ctx.addIssue({
             code: 'custom',
-            path: ['windows'],
+            path: [],
             message: `windows overlap on weekday ${day}`,
           });
         }
       }
     }
   });
+
+export const weeklySchema = z.strictObject({ windows: weeklyWindowsSchema });
 export type WeeklyInput = z.output<typeof weeklySchema>;
 
 export const blockedDatesSchema = z
@@ -300,7 +300,7 @@ export const adminDocParamsSchema = z.object({ id: z.uuid(), docId: z.uuid() });
 // --------------------------------------------------------------- responses
 // Documentation of the response shapes (the frontend generates its client from the OpenAPI spec).
 
-const iso = z.iso.datetime();
+export const iso = z.iso.datetime();
 
 export const documentSummarySchema = z.object({
   id: z.uuid(),

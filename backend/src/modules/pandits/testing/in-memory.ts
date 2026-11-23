@@ -24,6 +24,7 @@ import type {
   InterviewRecord,
   PanditProfilePatch,
   PanditRecord,
+  AdminPolicyRecord,
   PolicyRecord,
   StatusEventRecord,
   TrainingModuleRecord,
@@ -31,7 +32,14 @@ import type {
   TxAudit,
   WeeklyWindowRecord,
 } from '../repositories/records.js';
-import type { QuizAttemptResult, TrainingRepository } from '../repositories/training.repository.js';
+import type {
+  ModuleAuditBuilder,
+  NewPolicyInput,
+  QuizAttemptResult,
+  SaveModuleResult,
+  TrainingModuleInput,
+  TrainingRepository,
+} from '../repositories/training.repository.js';
 
 /** Shared state for the in-memory pandit repositories. Roles/users/audit live in the identity store. */
 export class InMemoryPanditsStore {
@@ -45,6 +53,8 @@ export class InMemoryPanditsStore {
   modules: TrainingModuleRecord[] = [];
   progress: Array<TrainingProgressRecord & { panditId: string }> = [];
   policies: PolicyRecord[] = [];
+  /** Soft-deleted training modules (the real table has an `active` flag). */
+  inactiveModules = new Set<string>();
   acks: Array<{
     panditId: string;
     policyId: string;
@@ -482,7 +492,189 @@ export class InMemoryPanditsRepository implements PanditsRepository {
 }
 
 export class InMemoryTrainingRepository implements TrainingRepository {
-  constructor(private readonly store: InMemoryPanditsStore) {}
+  constructor(
+    private readonly store: InMemoryPanditsStore,
+    private readonly identity?: InMemoryIdentityStore,
+  ) {}
+
+  private active(): TrainingModuleRecord[] {
+    return this.store.modules.filter((m) => !this.store.inactiveModules.has(m.id));
+  }
+
+  /** Mirrors the real transaction: a failing audit insert leaves nothing behind. */
+  private audited<T>(actorId: string, write: () => { result: T; audit: TxAudit }): T {
+    const savedModules = structuredClone(this.store.modules);
+    const savedInactive = new Set(this.store.inactiveModules);
+    const savedPolicies = structuredClone(this.store.policies);
+    const savedAudit = this.identity?.audit.length ?? 0;
+    try {
+      const { result, audit } = write();
+      if (this.identity) {
+        if (this.identity.auditFault) throw this.identity.auditFault;
+        this.identity.audit.push(
+          structuredClone({
+            actorUserId: actorId,
+            action: audit.action,
+            targetType: audit.targetType,
+            targetId: audit.targetId,
+            before: redactPii(audit.before),
+            after: redactPii(audit.after),
+            requestId: audit.requestId,
+            ip: audit.ip,
+          }),
+        );
+      }
+      return result;
+    } catch (err) {
+      this.store.modules = savedModules;
+      this.store.inactiveModules = savedInactive;
+      this.store.policies = savedPolicies;
+      if (this.identity) this.identity.audit.length = savedAudit;
+      throw err;
+    }
+  }
+
+  createModuleAudited(
+    input: TrainingModuleInput,
+    actorId: string,
+    audit: ModuleAuditBuilder,
+  ): Promise<SaveModuleResult> {
+    try {
+      return Promise.resolve(
+        this.audited<SaveModuleResult>(actorId, () => {
+          if (this.store.modules.some((m) => m.slug === input.slug)) {
+            return {
+              result: { ok: false, reason: 'slug_taken' },
+              audit: {
+                action: '',
+                targetType: '',
+                targetId: '',
+                requestId: null,
+                ip: null,
+                before: null,
+                after: null,
+              },
+            };
+          }
+          const rec: TrainingModuleRecord = { id: randomUUID(), ...clone(input) };
+          this.store.modules.push(rec);
+          return { result: { ok: true, module: clone(rec) }, audit: audit(null, rec) };
+        }),
+      );
+    } catch (err) {
+      return Promise.reject(err instanceof Error ? err : new Error(String(err)));
+    }
+  }
+
+  updateModuleAudited(
+    id: string,
+    patch: Partial<TrainingModuleInput>,
+    actorId: string,
+    audit: ModuleAuditBuilder,
+  ): Promise<SaveModuleResult> {
+    try {
+      return Promise.resolve(
+        this.audited<SaveModuleResult>(actorId, () => {
+          const cur = this.active().find((m) => m.id === id);
+          const none = {
+            action: '',
+            targetType: '',
+            targetId: '',
+            requestId: null,
+            ip: null,
+            before: null,
+            after: null,
+          };
+          if (!cur) return { result: { ok: false, reason: 'not_found' }, audit: none };
+          if (
+            patch.slug !== undefined &&
+            this.store.modules.some((m) => m.slug === patch.slug && m.id !== id)
+          ) {
+            return { result: { ok: false, reason: 'slug_taken' }, audit: none };
+          }
+          const before = clone(cur);
+          for (const [k, v] of Object.entries(patch)) {
+            if (v !== undefined) (cur as unknown as Record<string, unknown>)[k] = clone(v);
+          }
+          return { result: { ok: true, module: clone(cur) }, audit: audit(before, cur) };
+        }),
+      );
+    } catch (err) {
+      return Promise.reject(err instanceof Error ? err : new Error(String(err)));
+    }
+  }
+
+  deactivateModuleAudited(
+    id: string,
+    actorId: string,
+    audit: ModuleAuditBuilder,
+  ): Promise<boolean> {
+    try {
+      return Promise.resolve(
+        this.audited<boolean>(actorId, () => {
+          const cur = this.active().find((m) => m.id === id);
+          if (!cur) {
+            return {
+              result: false,
+              audit: {
+                action: '',
+                targetType: '',
+                targetId: '',
+                requestId: null,
+                ip: null,
+                before: null,
+                after: null,
+              },
+            };
+          }
+          this.store.inactiveModules.add(id);
+          return { result: true, audit: audit(clone(cur), null) };
+        }),
+      );
+    } catch (err) {
+      return Promise.reject(err instanceof Error ? err : new Error(String(err)));
+    }
+  }
+
+  listAllPolicies(): Promise<AdminPolicyRecord[]> {
+    return Promise.resolve(
+      [...this.store.policies]
+        .sort((a, b) => (a.kind === b.kind ? b.version - a.version : a.kind.localeCompare(b.kind)))
+        .map((p) => ({
+          ...clone(p),
+          effectiveAt: new Date(Date.UTC(2026, 5, 1)),
+          createdAt: new Date(Date.UTC(2026, 5, 1)),
+        })),
+    );
+  }
+
+  createPolicyAudited(
+    input: NewPolicyInput,
+    actorId: string,
+    audit: (created: AdminPolicyRecord) => TxAudit,
+  ): Promise<AdminPolicyRecord> {
+    try {
+      return Promise.resolve(
+        this.audited<AdminPolicyRecord>(actorId, () => {
+          const version =
+            Math.max(
+              0,
+              ...this.store.policies.filter((p) => p.kind === input.kind).map((p) => p.version),
+            ) + 1;
+          const rec: PolicyRecord = { id: randomUUID(), version, ...clone(input) };
+          this.store.policies.push(rec);
+          const created: AdminPolicyRecord = {
+            ...clone(rec),
+            effectiveAt: this.store.now(),
+            createdAt: this.store.now(),
+          };
+          return { result: created, audit: audit(created) };
+        }),
+      );
+    } catch (err) {
+      return Promise.reject(err instanceof Error ? err : new Error(String(err)));
+    }
+  }
 
   seedModule(m: Partial<TrainingModuleRecord> & { slug: string }): TrainingModuleRecord {
     const rec: TrainingModuleRecord = {
@@ -519,12 +711,14 @@ export class InMemoryTrainingRepository implements TrainingRepository {
 
   listModules(): Promise<TrainingModuleRecord[]> {
     return Promise.resolve(
-      [...this.store.modules].sort((a, b) => a.position - b.position).map(clone),
+      this.active()
+        .sort((a, b) => a.position - b.position || a.slug.localeCompare(b.slug))
+        .map(clone),
     );
   }
 
   findModule(id: string): Promise<TrainingModuleRecord | null> {
-    const m = this.store.modules.find((x) => x.id === id);
+    const m = this.active().find((x) => x.id === id);
     return Promise.resolve(m ? clone(m) : null);
   }
 
@@ -614,6 +808,6 @@ export function createInMemoryPandits(identity: InMemoryIdentityStore) {
   return {
     store,
     pandits: new InMemoryPanditsRepository(store, identity),
-    training: new InMemoryTrainingRepository(store),
+    training: new InMemoryTrainingRepository(store, identity),
   };
 }

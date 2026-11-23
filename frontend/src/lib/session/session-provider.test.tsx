@@ -26,8 +26,10 @@ const me: Me = {
   photoUrl: null,
   locale: "en",
   roles: ["customer", "pandit"],
+  permissions: [],
   phoneVerified: false,
   phoneVerifiedAt: null,
+  mustChangePassword: false,
   createdAt: "2026-11-23T00:00:00Z",
 };
 const notFound = () =>

@@ -25,6 +25,7 @@ import {
 } from "@/lib/firebase/sign-in";
 import { useSession } from "@/lib/session";
 import { EmailLinkSignIn } from "./email-link-sign-in";
+import { EmailPasswordSignIn } from "./email-password-sign-in";
 import { PhoneSignIn } from "./phone-sign-in";
 
 function PageFrame({ children }: { children: ReactNode }) {
@@ -290,6 +291,7 @@ export function SignInView() {
                   </div>
 
                   <EmailLinkSignIn next={next} onSignIn={runSignIn} />
+                  <EmailPasswordSignIn onSignIn={runSignIn} />
                 </>
               )}
             </>

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { INDIA_STATES } from '../../../common/geo/india-states.js';
 import { FAMILY_RELATIONS, LOCALES, ROLES } from '../../../db/schema/enums.js';
+import { PERMISSIONS } from '../../../db/schema/permissions.js';
 
 export const MAX_ADDRESSES = 20;
 export const MAX_FAMILY_MEMBERS = 30;
@@ -139,7 +140,11 @@ export const meResponseSchema = z.object({
   /** True once an OTP-verified phone is on file (required to book). Never reverts to false. */
   phoneVerified: z.boolean(),
   phoneVerifiedAt: isoDate.nullable(),
+  /** True while an admin-issued temporary password is still in use: change it at POST /me/password-changed. */
+  mustChangePassword: z.boolean(),
   roles: z.array(z.enum(ROLES)),
+  /** Feature permissions: all for admin/super_admin, the ticked set for staff, [] otherwise. */
+  permissions: z.array(z.enum(PERMISSIONS)),
   createdAt: isoDate,
 });
 

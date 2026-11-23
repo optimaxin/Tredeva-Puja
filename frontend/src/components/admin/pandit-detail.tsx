@@ -23,6 +23,8 @@ import {
 } from "@/lib/api/admin-pandits";
 import { isIdentityApiError } from "@/lib/api/identity";
 import { CHECKLIST_KEYS, computeMissing } from "@/lib/pandit/application";
+import { canPerformAction, hasPermission } from "@/lib/permissions";
+import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { DocumentViewer } from "./document-viewer";
 import { TransitionPanel } from "./transition-panel";
@@ -78,6 +80,9 @@ function DetailBody({
   const [detail, setDetail] = useState(initial);
   const transition = useApiAction();
   const bank = useApiAction();
+  const { permissions } = useSession();
+  const canSeeDocuments = hasPermission(permissions, "pandits.documents");
+  const canJudgeBank = hasPermission(permissions, "pandits.review");
 
   const missing = computeMissing(detail);
 
@@ -169,6 +174,7 @@ function DetailBody({
           status={detail.status}
           busy={transition.busy}
           error={transition.error}
+          canPerform={(action) => canPerformAction(permissions, action)}
           defaultMeetUrl={detail.interview?.meetUrl ?? ""}
           onSubmit={onTransition}
         />
@@ -225,6 +231,7 @@ function DetailBody({
                 key={doc.id}
                 panditId={detail.id}
                 doc={doc}
+                canView={canSeeDocuments}
                 canReview={detail.status !== "deactivated"}
                 onReviewed={(updated) =>
                   setDetail((d) => ({
@@ -264,7 +271,7 @@ function DetailBody({
               <p className="type-body-sm text-ctx-body">{detail.bank.statusNote}</p>
             ) : null}
             <div className="flex flex-wrap gap-3">
-              {(["verified", "failed"] as const).map((status) => (
+              {(canJudgeBank ? (["verified", "failed"] as const) : []).map((status) => (
                 <Button
                   key={status}
                   size="sm"

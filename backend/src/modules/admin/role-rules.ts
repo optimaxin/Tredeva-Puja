@@ -13,6 +13,8 @@ export type RoleDecision = { allowed: true } | { allowed: false; reason: string 
  * Privilege rules for PUT/DELETE /admin/users/:id/roles/:role:
  * - admin / super_admin: super_admin only.
  * - pandit / temple_admin: admin or super_admin.
+ * - staff: never through this endpoint; staff and their permissions are managed together under
+ *   /admin/staff (so a staff role can never exist without its audited permission set).
  * - customer: everyone has it; granting is a no-op, removing is never allowed.
  * - nobody may remove their own super_admin (prevents locking the platform out).
  */
@@ -26,6 +28,12 @@ export function decideRoleChange(
     return change === 'revoke'
       ? { allowed: false, reason: 'The customer role cannot be removed' }
       : { allowed: true };
+  }
+  if (role === 'staff') {
+    return {
+      allowed: false,
+      reason: 'Staff access is managed from the staff page (/admin/staff), not as a plain role',
+    };
   }
   if (SUPER_ADMIN_ONLY_ROLES.includes(role)) {
     if (!actor.roles.includes('super_admin')) {

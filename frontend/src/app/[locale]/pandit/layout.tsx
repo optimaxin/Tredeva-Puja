@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { hasLocale } from "next-intl";
 import type { ReactNode } from "react";
+import { PanditAccessGate } from "@/components/pandit/pandit-access-gate";
 import { PanditPwa } from "@/components/pandit/pandit-pwa";
-import { PhoneGate } from "@/components/auth/phone-gate";
 import { routing } from "@/i18n/routing";
 
 export async function generateMetadata({
@@ -18,15 +18,15 @@ export async function generateMetadata({
 }
 
 /**
- * The pandit portal. Applicants are ordinary signed-in users (the `pandit` role is granted on
- * approval), so this gates on sign-in plus a verified phone number, not on the role. UX only:
- * the API enforces every call.
+ * The pandit portal. Accounts are created by an admin from a passed hiring application (the
+ * `pandit` role is granted then), so this gates on sign-in and on the first-login password
+ * change, not on the role or a verified phone. UX only: the API enforces every call.
  */
 export default function PanditLayout({ children }: { children: ReactNode }) {
   return (
-    <PhoneGate>
+    <PanditAccessGate>
       <PanditPwa />
       {children}
-    </PhoneGate>
+    </PanditAccessGate>
   );
 }

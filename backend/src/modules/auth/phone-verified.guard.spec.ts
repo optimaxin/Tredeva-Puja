@@ -7,7 +7,9 @@ const user = (phoneVerified: boolean): AuthUser => ({
   id: 'u1',
   firebaseUid: 'fb1',
   roles: ['customer'],
+  permissions: [],
   phoneVerified,
+  mustChangePassword: false,
 });
 
 const denied = (fn: () => unknown) => {

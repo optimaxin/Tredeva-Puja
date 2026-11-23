@@ -1,0 +1,19 @@
+/**
+ * Staff feature permissions (docs/PHASE3_CONTRACT.md, "Permission catalogue"). The SQL check on
+ * staff_permissions.permission in 0006_staff.sql mirrors this list.
+ */
+export const PERMISSIONS = [
+  'pandits.view',
+  'pandits.documents',
+  'pandits.review',
+  'pandits.approve',
+  'pandits.manage',
+  'training.manage',
+  'policies.manage',
+  'users.view',
+  'hiring.view',
+  'hiring.documents',
+  'hiring.review',
+  'hiring.accounts',
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];

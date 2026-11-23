@@ -2,7 +2,7 @@
 
 import { CheckIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ErrorNotice,
   ListSkeleton,
@@ -77,24 +77,22 @@ export function ApplyWizard() {
   );
 }
 
+/**
+ * No profile: self-service applications are retired. Pandits are hired through the public form
+ * (/become-a-pandit) and get their account from an admin, so send the visitor there.
+ */
 function NoApplication() {
   const t = useTranslations("pandit.dashboard");
-  const { busy, error, run } = useApiAction();
-  const [started, setStarted] = useState<PanditApplication | null>(null);
-  if (started) return <Wizard initial={started} />;
+  const router = useRouter();
+  useEffect(() => {
+    router.replace("/become-a-pandit");
+  }, [router]);
   return (
     <Card className="flex flex-col gap-4">
-      <p className="type-body text-ctx-body">{t("startBody")}</p>
-      {error ? <ErrorNotice>{error}</ErrorNotice> : null}
+      <p className="type-body text-ctx-body">{t("noProfileBody")}</p>
       <div>
-        <Button
-          disabled={busy}
-          onClick={async () => {
-            const result = await run(() => panditApi.startApplication());
-            if (result.ok) setStarted(result.value);
-          }}
-        >
-          {busy ? t("starting") : t("start")}
+        <Button asChild>
+          <Link href="/become-a-pandit">{t("noProfileCta")}</Link>
         </Button>
       </div>
     </Card>

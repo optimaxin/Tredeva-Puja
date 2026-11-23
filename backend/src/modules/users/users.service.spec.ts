@@ -285,3 +285,43 @@ describe('UsersService profile', () => {
     expect((await service.getMe(me.id)).email).toBeNull();
   });
 });
+
+describe('UsersService feature permissions in Me', () => {
+  it('a customer has none; staff get exactly their ticked set; admins get all', async () => {
+    const { mem, service } = setup();
+    const customer = mem.users.seedUser('c', ['customer']);
+    const member = mem.users.seedUser('s', ['customer']);
+    mem.users.seedStaff(member.id, ['users.view', 'pandits.view']);
+    const boss = mem.users.seedUser('a', ['customer', 'admin']);
+    const root = mem.users.seedUser('r', ['customer', 'super_admin']);
+
+    expect((await service.getMe(customer.id)).permissions).toEqual([]);
+    expect(await service.getMe(member.id)).toMatchObject({
+      roles: ['customer', 'staff'],
+      permissions: ['pandits.view', 'users.view'],
+    });
+    expect((await service.getMe(boss.id)).permissions).toHaveLength(8);
+    expect((await service.getMe(root.id)).permissions).toHaveLength(8);
+  });
+
+  it('ignores stale permission rows of a user who is no longer staff', async () => {
+    const { mem, service } = setup();
+    const u = mem.users.seedUser('x', ['customer']);
+    mem.store.permissions.push({
+      userId: u.id,
+      permission: 'pandits.approve',
+      grantedBy: null,
+      createdAt: new Date(),
+    });
+    expect((await service.getMe(u.id)).permissions).toEqual([]);
+  });
+
+  it('createSession (POST /auth/session) also reports permissions', async () => {
+    const { mem, service } = setup();
+    const staffUser = mem.users.seedUser('sess', ['customer']);
+    mem.users.seedStaff(staffUser.id, ['training.manage']);
+    const me = await service.createSession({ uid: 'sess', phoneVerified: false, roleClaims: [] });
+    expect(me.permissions).toEqual(['training.manage']);
+    expect(me.roles).toEqual(['customer', 'staff']);
+  });
+});

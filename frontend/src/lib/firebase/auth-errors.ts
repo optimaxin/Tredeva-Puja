@@ -22,6 +22,8 @@ export type AuthErrorKey =
   | "requiresRecentLogin"
   | "notSignedIn"
   | "phoneGeneric"
+  | "invalidCredentials"
+  | "weakPassword"
   | "generic";
 
 const MAP: Record<string, AuthErrorKey> = {
@@ -51,6 +53,13 @@ const MAP: Record<string, AuthErrorKey> = {
   "auth/user-disabled": "unavailable",
   "auth/web-storage-unsupported": "unavailable",
   "auth/internal-error": "generic",
+  // Email + password (accounts an admin created, e.g. pandits).
+  "auth/invalid-credential": "invalidCredentials",
+  "auth/invalid-login-credentials": "invalidCredentials",
+  "auth/wrong-password": "invalidCredentials",
+  "auth/user-not-found": "invalidCredentials",
+  "auth/missing-password": "invalidCredentials",
+  "auth/weak-password": "weakPassword",
   // Linking a phone to the signed-in account.
   "auth/credential-already-in-use": "numberInUse",
   "auth/provider-already-linked": "alreadyLinked",

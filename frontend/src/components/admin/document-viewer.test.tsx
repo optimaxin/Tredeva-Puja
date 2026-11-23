@@ -114,4 +114,26 @@ describe("DocumentViewer", () => {
     );
     expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
   });
+
+  it("without the documents feature: details only, no way to open or judge the file", () => {
+    renderWithIntl(
+      <DocumentViewer
+        panditId="p1"
+        doc={doc}
+        canView={false}
+        canReview
+        onReviewed={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Aadhaar card")).toBeInTheDocument();
+    expect(
+      screen.getByText("You don’t have access to open documents."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "View document" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument();
+    expect(api.documentUrl).not.toHaveBeenCalled();
+  });
 });

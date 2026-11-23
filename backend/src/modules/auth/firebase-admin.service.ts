@@ -134,6 +134,16 @@ export class FirebaseAdminService implements TokenVerifier, ClaimsWriter {
     return getAuth(this.app);
   }
 
+  /**
+   * The Admin SDK Auth, only when it can really act as an admin: a service account or the Auth
+   * Emulator. Null in the dev fallback (project id only) and when nothing is configured.
+   */
+  adminAuth(): Auth | null {
+    if (!this.app) return null;
+    if (!this.checkRevoked && !process.env.FIREBASE_AUTH_EMULATOR_HOST) return null;
+    return getAuth(this.app);
+  }
+
   async verify(idToken: string): Promise<VerifiedToken> {
     const auth = this.auth();
     try {

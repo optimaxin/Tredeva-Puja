@@ -1,10 +1,11 @@
 import type { Role } from "@/lib/api/identity";
+import { isFullAccess, type Permission } from "@/lib/permissions";
 
 /**
  * Client-side route gating. This is UX only (it decides what to render or where to send the
  * user); the API re-reads roles from the database and is the only enforcement.
  */
-export type GateRequirement = "signed-in" | "admin" | "pandit";
+export type GateRequirement = "signed-in" | "admin" | "staff-area" | "pandit";
 
 export type SessionStatus = "loading" | "anonymous" | "authenticated" | "error";
 
@@ -13,13 +14,19 @@ export type GateDecision = "loading" | "sign-in" | "error" | "forbidden" | "allo
 const REQUIRED_ROLES: Record<GateRequirement, readonly Role[] | null> = {
   "signed-in": null,
   admin: ["admin", "super_admin"],
+  "staff-area": null, // handled in hasRequiredRole
   pandit: ["pandit"],
 };
 
 export function hasRequiredRole(
   requirement: GateRequirement,
   roles: readonly Role[],
+  permissions: readonly Permission[] = [],
 ): boolean {
+  // The admin area is open to admin, super_admin, and staff with at least one feature.
+  if (requirement === "staff-area") {
+    return isFullAccess(roles) || (roles.includes("staff") && permissions.length > 0);
+  }
   const required = REQUIRED_ROLES[requirement];
   return required === null || required.some((role) => roles.includes(role));
 }
@@ -33,6 +40,8 @@ export interface GateInput {
   hasUser: boolean;
   sessionStatus: SessionStatus;
   roles: readonly Role[];
+  /** Feature permissions (used by "staff-area"). */
+  permissions?: readonly Permission[];
   /** Sign-out is in progress: stay quiet while the app navigates away. */
   signingOut?: boolean;
 }
@@ -44,6 +53,7 @@ export function decideGate({
   hasUser,
   sessionStatus,
   roles,
+  permissions = [],
   signingOut = false,
 }: GateInput): GateDecision {
   if (signingOut) return "loading";
@@ -52,5 +62,5 @@ export function decideGate({
   if (sessionStatus === "loading") return "loading";
   if (sessionStatus === "error") return "error";
   if (sessionStatus === "anonymous") return "sign-in";
-  return hasRequiredRole(requirement, roles) ? "allow" : "forbidden";
+  return hasRequiredRole(requirement, roles, permissions) ? "allow" : "forbidden";
 }

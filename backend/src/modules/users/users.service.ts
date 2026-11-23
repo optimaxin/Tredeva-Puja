@@ -1,8 +1,10 @@
 import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { PII_CRYPTO, PII_FIELDS, type PiiCrypto } from '../../common/crypto/pii-crypto.js';
 import type { Role } from '../../db/schema/enums.js';
+import type { Permission } from '../../db/schema/permissions.js';
 import type { VerifiedToken } from '../auth/auth.types.js';
 import { ClaimsService } from '../auth/claims.service.js';
+import { effectivePermissions } from '../staff/permissions.js';
 import type { MeResponse, UpdateMeInput } from './dto/schemas.js';
 import type { UserRecord } from './repositories/records.js';
 import {
@@ -62,7 +64,7 @@ export class UsersService {
     if (created) this.logger.log({ userId: user.id }, 'Created user on first session');
     const roles = await this.users.getRoles(user.id);
     await this.claims.mirror(user.firebaseUid, roles, token.roleClaims);
-    return this.toMe(user, roles);
+    return this.meFor(user, roles);
   }
 
   /**
@@ -86,22 +88,29 @@ export class UsersService {
       phoneHash: this.crypto.phoneHash(phone),
     });
     if (!user) throw userNotFound();
-    return this.toMe(user, await this.users.getRoles(userId));
+    return this.meFor(user);
   }
 
   async getMe(userId: string): Promise<MeResponse> {
     const user = await this.users.findById(userId);
     if (!user) throw userNotFound();
-    return this.toMe(user, await this.users.getRoles(userId));
+    return this.meFor(user);
   }
 
   async updateMe(userId: string, input: UpdateMeInput): Promise<MeResponse> {
     const user = await this.users.update(userId, input);
     if (!user) throw userNotFound();
-    return this.toMe(user, await this.users.getRoles(userId));
+    return this.meFor(user);
   }
 
-  private toMe(user: UserRecord, roles: Role[]): MeResponse {
+  /** Roles and effective feature permissions are always read fresh from the database. */
+  private async meFor(user: UserRecord, knownRoles?: Role[]): Promise<MeResponse> {
+    const roles = knownRoles ?? (await this.users.getRoles(user.id));
+    const granted = roles.includes('staff') ? await this.users.getPermissions(user.id) : [];
+    return this.toMe(user, roles, effectivePermissions(roles, granted));
+  }
+
+  private toMe(user: UserRecord, roles: Role[], permissions: Permission[]): MeResponse {
     return {
       id: user.id,
       firebaseUid: user.firebaseUid,
@@ -112,7 +121,9 @@ export class UsersService {
       locale: user.locale,
       phoneVerified: user.phoneVerifiedAt !== null,
       phoneVerifiedAt: user.phoneVerifiedAt?.toISOString() ?? null,
+      mustChangePassword: user.mustChangePassword,
       roles,
+      permissions,
       createdAt: user.createdAt.toISOString(),
     };
   }

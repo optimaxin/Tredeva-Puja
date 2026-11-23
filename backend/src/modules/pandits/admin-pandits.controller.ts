@@ -18,7 +18,7 @@ import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.j
 import { AdminAuditInterceptor } from '../admin/audit/admin-audit.interceptor.js';
 import { Audit, type AuditRecorder } from '../admin/audit/audit-context.js';
 import type { AuthUser } from '../auth/auth.types.js';
-import { CurrentUser, Roles } from '../auth/decorators.js';
+import { CurrentUser, RequirePermissions, Roles } from '../auth/decorators.js';
 import { AdminPanditsService } from './admin-pandits.service.js';
 import {
   adminDocParamsSchema,
@@ -51,13 +51,16 @@ const docParamsPipe = new ZodValidationPipe(adminDocParamsSchema);
  */
 @ApiTags('admin')
 @ApiBearerAuth()
-@Roles('admin', 'super_admin')
+// Staff reach this controller with explicit per-route permissions (every route below declares one;
+// a test enforces it). admin / super_admin hold every permission.
+@Roles('admin', 'super_admin', 'staff')
 @UseInterceptors(NoStoreInterceptor, AdminAuditInterceptor)
 @Controller('admin/pandits')
 export class AdminPanditsController {
   constructor(private readonly admin: AdminPanditsService) {}
 
   @Get()
+  @RequirePermissions('pandits.view')
   @ApiOperation({
     summary:
       'Pandit applications. status=documents_submitted is the review queue (oldest first); otherwise newest first.',
@@ -75,6 +78,7 @@ export class AdminPanditsController {
 
   // Declared before ':id' so "counts" is not parsed as an id.
   @Get('counts')
+  @RequirePermissions('pandits.view')
   @ApiOperation({ summary: 'Applications per status (queue badges)' })
   @ZodOk(panditCountsSchema)
   counts() {
@@ -82,6 +86,7 @@ export class AdminPanditsController {
   }
 
   @Get(':id')
+  @RequirePermissions('pandits.view')
   @ApiOperation({ summary: 'One application with documents, timeline, training and policies' })
   @ZodOk(adminPanditDetailSchema)
   detail(@Param('id', idPipe) id: string): Promise<AdminPanditDetail> {
@@ -89,6 +94,7 @@ export class AdminPanditsController {
   }
 
   @Get(':id/documents/:docId/url')
+  @RequirePermissions('pandits.view', 'pandits.documents')
   @ApiOperation({
     summary: 'A 5-minute signed URL for one KYC document (the view is audited)',
   })
@@ -102,6 +108,7 @@ export class AdminPanditsController {
   }
 
   @Patch(':id/documents/:docId')
+  @RequirePermissions('pandits.view', 'pandits.documents')
   @ApiOperation({ summary: 'Accept or reject a document' })
   @ZodBody(reviewDocumentSchema)
   @ZodOk(documentSummarySchema)
@@ -117,6 +124,7 @@ export class AdminPanditsController {
   }
 
   @Put(':id/bank/status')
+  @RequirePermissions('pandits.view', 'pandits.review')
   @ApiOperation({
     summary: 'Mark the bank account verified or failed (manual, until Razorpay validation)',
   })
@@ -133,7 +141,9 @@ export class AdminPanditsController {
     return bank;
   }
 
+  // The permission for the REQUESTED action (review / approve / manage) is checked in the service.
   @Post(':id/transitions')
+  @RequirePermissions('pandits.view')
   @HttpCode(200)
   @ApiOperation({
     summary: 'Move an application through the verification state machine',

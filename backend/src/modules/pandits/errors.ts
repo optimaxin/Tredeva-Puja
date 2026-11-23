@@ -67,3 +67,9 @@ export const validationError = (path: string, message: string) =>
     { code: 'VALIDATION_ERROR', message: 'Validation failed', details: [{ path, message }] },
     HttpStatus.BAD_REQUEST,
   );
+
+/** 403 FORBIDDEN carrying the permissions the caller lacks (`details.required`). */
+export const forbiddenMissing = (required: readonly string[]) =>
+  err(HttpStatus.FORBIDDEN, 'FORBIDDEN', 'You do not have access to this feature', { required });
+export const slugTaken = () =>
+  err(HttpStatus.CONFLICT, 'SLUG_TAKEN', 'A training module with this slug already exists');

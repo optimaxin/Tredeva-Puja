@@ -14,6 +14,8 @@ export interface ApiOptions extends AuthMiddlewareOptions {
   baseUrl?: string;
   /** Injectable for tests. Defaults to the global fetch (resolved at call time). */
   fetch?: typeof fetch;
+  /** Extra headers resolved per request (the public hiring client sends its access token). */
+  headers?: () => Record<string, string>;
 }
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -22,7 +24,12 @@ export type RequestBody =
   { json: unknown } | { raw: Blob; contentType: string } | undefined;
 
 export function createSender(options: ApiOptions = {}) {
-  const { baseUrl = getApiBaseUrl(), fetch: fetchImpl, ...middlewareOptions } = options;
+  const {
+    baseUrl = getApiBaseUrl(),
+    fetch: fetchImpl,
+    headers: extraHeaders,
+    ...middlewareOptions
+  } = options;
   const middleware = createAuthMiddleware(middlewareOptions);
 
   return async function send<T>(
@@ -30,7 +37,10 @@ export function createSender(options: ApiOptions = {}) {
     path: string,
     body?: RequestBody,
   ): Promise<T> {
-    const headers: Record<string, string> = { Accept: "application/json" };
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      ...extraHeaders?.(),
+    };
     let payload: BodyInit | undefined;
     if (body && "json" in body) {
       headers["Content-Type"] = "application/json";

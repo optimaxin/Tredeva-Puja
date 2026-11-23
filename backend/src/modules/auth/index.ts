@@ -7,3 +7,4 @@ export * from './claims.service.js';
 export * from './auth.module.js';
 export * from './phone-verification.service.js';
 export * from './phone-verified.guard.js';
+export * from './permissions.guard.js';

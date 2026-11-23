@@ -1,7 +1,8 @@
 import type { Request } from 'express';
 import type { Role } from '../../db/schema/enums.js';
+import type { Permission } from '../../db/schema/permissions.js';
 
-export type { Role };
+export type { Role, Permission };
 
 /** The authenticated application user, attached to `req.user` by AuthGuard. */
 export interface AuthUser {
@@ -9,8 +10,15 @@ export interface AuthUser {
   firebaseUid: string;
   /** Always freshly read from the database, never from the token's claims. */
   roles: Role[];
+  /**
+   * EFFECTIVE feature permissions, freshly read from the database: every permission for admin /
+   * super_admin, the ticked set for staff, empty for everyone else. Never taken from token claims.
+   */
+  permissions: Permission[];
   /** Freshly read from `users.phone_verified_at`: true once an OTP-verified phone is on file. */
   phoneVerified: boolean;
+  /** Freshly read from `users.must_change_password`: an admin-issued temporary password is still in use. */
+  mustChangePassword: boolean;
 }
 
 /** What a Firebase ID token proves, independent of whether we have a `users` row yet. */

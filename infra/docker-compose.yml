@@ -32,6 +32,19 @@ x-backend-env: &backend-env
   CORS_ORIGINS: ${CORS_ORIGINS:?set CORS_ORIGINS}
   METRICS_TOKEN: ${METRICS_TOKEN:?set METRICS_TOKEN}
   FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:?set FIREBASE_PROJECT_ID}
+  # Service account JSON (raw or base64). Without it every authenticated route answers 503 AUTH_NOT_CONFIGURED.
+  FIREBASE_SERVICE_ACCOUNT_JSON: ${FIREBASE_SERVICE_ACCOUNT_JSON:-}
+  # PII at rest: AES-256-GCM key (openssl rand -base64 32) and HMAC pepper (>= 32 chars). The API refuses to boot without them.
+  # Changing either makes stored phone/email/address/PAN/bank data unreadable or unfindable: back them up.
+  PII_ENCRYPTION_KEY: ${PII_ENCRYPTION_KEY:?set PII_ENCRYPTION_KEY (openssl rand -base64 32)}
+  PII_HASH_PEPPER: ${PII_HASH_PEPPER:?set PII_HASH_PEPPER (openssl rand -base64 32)}
+  # Private KYC bucket (Supabase Storage REST, service role). Server only: never ship the key to the web image.
+  SUPABASE_URL: ${SUPABASE_URL:?set SUPABASE_URL}
+  SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?set SUPABASE_SERVICE_ROLE_KEY}
+  KYC_BUCKET: ${KYC_BUCKET:-kyc-documents}
+  # Optional: address geocoding. Without a key users place the map pin by hand.
+  AWS_LOCATION_API_KEY: ${AWS_LOCATION_API_KEY:-}
+  AWS_LOCATION_REGION: ${AWS_LOCATION_REGION:-us-east-1}
   APP_VERSION: ${IMAGE_TAG}
   LOG_LEVEL: ${LOG_LEVEL:-info}
   # One trusted hop: Caddy (which only believes Cloudflare for the client IP).

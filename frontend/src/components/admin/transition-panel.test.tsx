@@ -124,4 +124,26 @@ describe("TransitionPanel", () => {
     );
     expect(screen.getByRole("button", { name: "Suspend" })).toBeDisabled();
   });
+
+  it("hides actions the person has no feature for", () => {
+    // A reviewer (pandits.review) can reject but not approve.
+    setup("trial_puja", { canPerform: (a) => a === "reject" });
+    expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+  });
+
+  it("explains when the status has actions but none are allowed", () => {
+    setup("trial_puja", { canPerform: () => false });
+    expect(
+      screen.getByText("You don’t have permission to take actions on this application."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+  });
+
+  it("keeps saying 'no actions' (not 'no permission') for a closed application", () => {
+    setup("deactivated", { canPerform: () => false });
+    expect(
+      screen.getByText("No actions are available at this stage."),
+    ).toBeInTheDocument();
+  });
 });

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { getMapStyle, OPENFREEMAP_STYLE_URL } from "./maps";
+import {
+  circleRing,
+  getMapStyle,
+  OPENFREEMAP_STYLE_URL,
+  ringBounds,
+  serviceAreaGeoJson,
+} from "./maps";
 
 describe("getMapStyle", () => {
   it("uses OpenFreeMap when no AWS maps key is configured", () => {
@@ -71,5 +77,49 @@ describe("getMapStyle", () => {
       // The key must never be sent to a host that merely contains the AWS host in its path.
       expect(transformRequest?.(`https://evil.com/?u=${host}/v2/glyphs`)).toBeUndefined();
     });
+  });
+});
+
+describe("service-area circle", () => {
+  const haversineKm = (a: [number, number], b: [number, number]) => {
+    const rad = Math.PI / 180;
+    const dLat = (b[1] - a[1]) * rad;
+    const dLng = (b[0] - a[0]) * rad;
+    const h =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dLng / 2) ** 2;
+    return 2 * 6371.0088 * Math.asin(Math.sqrt(h));
+  };
+
+  it("every point of the ring is the radius away from the centre", () => {
+    const ring = circleRing(28.6139, 77.209, 25);
+    expect(ring).toHaveLength(65);
+    for (const point of ring) {
+      expect(haversineKm([77.209, 28.6139], point)).toBeCloseTo(25, 1);
+    }
+  });
+
+  it("closes the ring", () => {
+    const ring = circleRing(12.9716, 77.5946, 5, 16);
+    expect(ring[0]).toEqual(ring[ring.length - 1]);
+  });
+
+  it("bounds contain the whole ring and the centre", () => {
+    const ring = circleRing(19.076, 72.8777, 10);
+    const [[west, south], [east, north]] = ringBounds(ring);
+    expect(west).toBeLessThan(72.8777);
+    expect(east).toBeGreaterThan(72.8777);
+    expect(south).toBeLessThan(19.076);
+    expect(north).toBeGreaterThan(19.076);
+  });
+
+  it("is a polygon feature, or empty when the pin or radius is missing", () => {
+    const geo = serviceAreaGeoJson(28.6, 77.2, 10);
+    expect(geo.features).toHaveLength(1);
+    expect(geo.features[0]?.geometry.type).toBe("Polygon");
+    expect(serviceAreaGeoJson(null, 77.2, 10).features).toEqual([]);
+    expect(serviceAreaGeoJson(28.6, 77.2, null).features).toEqual([]);
+    expect(serviceAreaGeoJson(28.6, 77.2, 0).features).toEqual([]);
+    expect(serviceAreaGeoJson(28.6, 77.2, Number.NaN).features).toEqual([]);
   });
 });

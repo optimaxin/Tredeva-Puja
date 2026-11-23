@@ -163,4 +163,10 @@ export interface PolicyRecord {
   required: boolean;
 }
 
+/** A policy row as the admin sees it (every version, with its timestamps). */
+export interface AdminPolicyRecord extends PolicyRecord {
+  effectiveAt: Date;
+  createdAt: Date;
+}
+
 export type { Role };

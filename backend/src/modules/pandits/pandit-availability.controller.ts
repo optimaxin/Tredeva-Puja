@@ -6,7 +6,7 @@ import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.j
 import { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser } from '../auth/decorators.js';
-import { RequirePhoneVerified } from '../auth/phone-verified.guard.js';
+import { RequirePasswordChanged } from '../auth/password-change.guard.js';
 import {
   availabilitySchema,
   blockedDateSchema,
@@ -26,7 +26,9 @@ const onlineResponse = z.object({ isOnline: z.boolean() });
 
 @ApiTags('pandit')
 @ApiBearerAuth()
-@RequirePhoneVerified()
+// Pandits are vetted by the hiring process, so no phone-OTP gate here (that gate is for booking).
+// An admin-issued temporary password must be replaced before anything else works.
+@RequirePasswordChanged()
 @UseInterceptors(NoStoreInterceptor)
 @Controller('pandit/availability')
 export class PanditAvailabilityController {

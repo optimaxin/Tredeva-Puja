@@ -7,6 +7,7 @@
  * know these routes yet. It reuses the shared auth middleware, so every request carries
  * X-Request-Id and `Authorization: Bearer <Firebase ID token>` exactly like the rest of the app.
  */
+import type { Permission } from "@/lib/permissions";
 import {
   createAuthMiddleware,
   getApiBaseUrl,
@@ -23,6 +24,7 @@ export const ROLES = [
   "admin",
   "super_admin",
   "temple_admin",
+  "staff",
 ] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -40,8 +42,18 @@ export interface Me {
   photoUrl: string | null;
   locale: ApiLocale;
   roles: Role[];
+  /**
+   * Feature permissions (Phase 3 addendum): [] for customers, every permission for admin and
+   * super_admin, the ticked ones for staff. A UI hint; the API re-reads them from the database.
+   */
+  permissions: Permission[];
   /** True once the phone number was verified by OTP. Set only by the API; nothing clears it. */
   phoneVerified: boolean;
+  /**
+   * True for an account an admin created with a temporary password, until the owner changes it
+   * (Phase 3 addendum 2). While set, the API answers /pandit/* with 403 PASSWORD_CHANGE_REQUIRED.
+   */
+  mustChangePassword: boolean;
   /** When the phone was first verified, or null. */
   phoneVerifiedAt: string | null;
   createdAt: string;
@@ -190,6 +202,20 @@ export const API_ERROR_CODES = [
   "MODULE_NOT_FOUND",
   "POLICY_NOT_FOUND",
   "DUPLICATE_IDENTITY",
+  "STORAGE_UNAVAILABLE",
+  // Phase 3 addendum: staff access and content management
+  "ALREADY_STAFF",
+  "ALREADY_ADMIN",
+  "STAFF_NOT_FOUND",
+  "SLUG_TAKEN",
+  "INVALID_CURSOR",
+  // Phase 3 addendum 2: public hiring form and admin-issued accounts
+  "HIRING_REQUIRED",
+  "CAPTCHA_FAILED",
+  "DUPLICATE_APPLICATION",
+  "EMAIL_IN_USE",
+  "DOCUMENTS_NOT_ACCEPTED",
+  "PASSWORD_CHANGE_REQUIRED",
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
@@ -395,6 +421,11 @@ export function createIdentityApi(options: IdentityApiOptions = {}) {
      * the ID token. Idempotent. 400 PHONE_TOKEN_MISSING when the token has no OTP-backed phone.
      */
     verifyPhone: () => send<Me>("POST", "/me/phone/verify"),
+    /**
+     * POST /me/password-changed: call right after the Firebase password was changed to clear the
+     * "must change password" flag. Returns the updated Me.
+     */
+    markPasswordChanged: () => send<Me>("POST", "/me/password-changed"),
 
     listAddresses: async () =>
       (await send<{ items: Address[] }>("GET", "/me/addresses")).items,

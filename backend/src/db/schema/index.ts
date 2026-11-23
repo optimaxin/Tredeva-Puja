@@ -8,3 +8,7 @@ export * from './admin-audit-log.js';
 export * from './pincode-cache.js';
 export * from './pandit-enums.js';
 export * from './pandits.js';
+export * from './permissions.js';
+export * from './staff.js';
+export * from './hiring-enums.js';
+export * from './hiring.js';

@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { PERMISSIONS, type Permission } from "@/lib/permissions";
+import type { Role } from "@/lib/api/identity";
+import { ADMIN_NAV, navItemForPath, visibleNavItems } from "./nav";
+
+const keys = (roles: Role[], permissions: Permission[]) =>
+  visibleNavItems({ roles, permissions }).map((i) => i.key);
+
+describe("visibleNavItems", () => {
+  it("admins see every section", () => {
+    expect(keys(["admin"], [...PERMISSIONS])).toEqual([
+      "dashboard",
+      "hiring",
+      "pandits",
+      "training",
+      "policies",
+      "users",
+      "staff",
+    ]);
+    expect(keys(["super_admin"], [...PERMISSIONS])).toContain("staff");
+  });
+
+  it("staff see the dashboard plus only the sections they were given", () => {
+    expect(keys(["staff"], ["pandits.view"])).toEqual(["dashboard", "pandits"]);
+    expect(keys(["staff"], ["training.manage", "users.view"])).toEqual([
+      "dashboard",
+      "training",
+      "users",
+    ]);
+  });
+
+  it("a write permission alone does not open the pandit section", () => {
+    expect(keys(["staff"], ["pandits.review"])).toEqual(["dashboard"]);
+  });
+
+  it("hiring and pandit accounts are separate sections", () => {
+    expect(keys(["staff"], ["hiring.view"])).toEqual(["dashboard", "hiring"]);
+    expect(keys(["staff"], ["pandits.view"])).toEqual(["dashboard", "pandits"]);
+    expect(keys(["staff"], ["hiring.accounts"])).toEqual(["dashboard"]);
+  });
+
+  it("staff never see the Staff and access page, whatever they hold", () => {
+    expect(keys(["staff"], [...PERMISSIONS])).not.toContain("staff");
+  });
+
+  it("is never empty: the dashboard is always there", () => {
+    expect(keys(["staff"], [])).toEqual(["dashboard"]);
+  });
+});
+
+describe("navItemForPath", () => {
+  it("finds the owning section, including nested paths", () => {
+    expect(navItemForPath("/admin/pandits")?.key).toBe("pandits");
+    expect(navItemForPath("/admin/pandits/abc")?.key).toBe("pandits");
+    expect(navItemForPath("/admin/staff")?.key).toBe("staff");
+    expect(navItemForPath("/admin/hiring/abc")?.key).toBe("hiring");
+    expect(navItemForPath("/admin")).toBeUndefined();
+    expect(navItemForPath("/admin/pandits-other")).toBeUndefined();
+  });
+
+  it("every non-dashboard section is gated by something", () => {
+    for (const item of ADMIN_NAV.filter((i) => i.key !== "dashboard")) {
+      expect(Boolean(item.permission) || item.adminOnly === true).toBe(true);
+    }
+  });
+});

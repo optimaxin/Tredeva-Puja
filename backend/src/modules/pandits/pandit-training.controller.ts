@@ -15,7 +15,7 @@ import { ZodBody, ZodOk } from '../../common/validation/zod-openapi.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser } from '../auth/decorators.js';
-import { RequirePhoneVerified } from '../auth/phone-verified.guard.js';
+import { RequirePasswordChanged } from '../auth/password-change.guard.js';
 import {
   idParamSchema,
   policyViewSchema,
@@ -33,7 +33,9 @@ const idPipe = new ZodValidationPipe(idParamSchema);
 
 @ApiTags('pandit')
 @ApiBearerAuth()
-@RequirePhoneVerified()
+// Pandits are vetted by the hiring process, so no phone-OTP gate here (that gate is for booking).
+// An admin-issued temporary password must be replaced before anything else works.
+@RequirePasswordChanged()
 @UseInterceptors(NoStoreInterceptor)
 @Controller('pandit')
 export class PanditTrainingController {

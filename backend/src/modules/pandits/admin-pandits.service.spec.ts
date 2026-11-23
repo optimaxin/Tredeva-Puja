@@ -1,5 +1,5 @@
 import { PANDIT_STATUSES } from '../../db/schema/pandit-enums.js';
-import { codeOf } from './testing/helpers.js';
+import { codeOf, errorOf } from './testing/helpers.js';
 import { createPanditsKit } from './testing/kit.js';
 
 const MEET = 'https://meet.google.com/abc-defg-hij';
@@ -321,6 +321,78 @@ describe('AdminPanditsService', () => {
         bankName: null,
       });
       expect(again.status).toBe('unverified');
+    });
+  });
+
+  describe('per-action permissions (staff)', () => {
+    it.each([
+      ['request_changes', 'pandits.review'],
+      ['schedule_interview', 'pandits.review'],
+      ['pass_interview', 'pandits.review'],
+      ['reject', 'pandits.review'],
+      ['reopen', 'pandits.review'],
+      ['approve', 'pandits.approve'],
+      ['reinstate', 'pandits.approve'],
+      ['suspend', 'pandits.manage'],
+      ['deactivate', 'pandits.manage'],
+    ] as const)('%s needs %s', async (action, needed) => {
+      const kit = createPanditsKit();
+      const p = await kit.submitted(kit.applicant().id);
+      // A staff member with every pandits permission EXCEPT the one needed is refused up front,
+      // before any state or validation rule is looked at (so nothing about the pandit leaks).
+      const others = (
+        [
+          'pandits.view',
+          'pandits.documents',
+          'pandits.review',
+          'pandits.approve',
+          'pandits.manage',
+        ] as const
+      ).filter((x) => x !== needed);
+      const staff = kit.staffUser([...others]);
+      const err = await errorOf(
+        kit.admin.transition(
+          staff,
+          p.id,
+          { action, note: 'n', scheduledAt: when(), meetUrl: MEET },
+          kit.meta,
+        ),
+      );
+      expect(err).toMatchObject({ code: 'FORBIDDEN', details: { required: [needed] } });
+      expect((await kit.mem.pandits.findById(p.id))?.status).toBe('documents_submitted');
+    });
+
+    it('a reviewer can schedule an interview but not approve; admin can do both', async () => {
+      const kit = createPanditsKit();
+      const p = await kit.submitted(kit.applicant().id);
+      const reviewer = kit.staffUser(['pandits.view', 'pandits.review']);
+      const detail = await kit.admin.transition(
+        reviewer,
+        p.id,
+        { action: 'schedule_interview', scheduledAt: when(), meetUrl: MEET },
+        kit.meta,
+      );
+      expect(detail.status).toBe('interview_scheduled');
+      expect(
+        await codeOf(kit.admin.transition(reviewer, p.id, { action: 'approve' }, kit.meta)),
+      ).toBe('FORBIDDEN');
+      const admin = kit.adminUser();
+      expect(await codeOf(kit.admin.transition(admin, p.id, { action: 'approve' }, kit.meta))).toBe(
+        'INVALID_TRANSITION',
+      ); // allowed to try; the state machine refuses (not at trial_puja yet)
+    });
+
+    it('audits the staff member as the actor', async () => {
+      const kit = createPanditsKit();
+      const p = await kit.submitted(kit.applicant().id);
+      const reviewer = kit.staffUser(['pandits.view', 'pandits.review']);
+      await kit.admin.transition(
+        reviewer,
+        p.id,
+        { action: 'request_changes', note: 'photo is blurry' },
+        kit.meta,
+      );
+      expect(kit.identity.store.audit.at(-1)).toMatchObject({ actorUserId: reviewer.id });
     });
   });
 });

@@ -218,8 +218,8 @@ Contract: `docs/PHASE2_CONTRACT.md`. Migration: `infra/supabase/migrations/0001_
 
 - **Auth**: `AuthGuard` is global and default-deny; opt out with `@Public()`. It verifies the
   Firebase ID token with `checkRevoked=true` and attaches `req.firebaseToken` and, once
-  `POST /auth/session` has run, `req.user = { id, firebaseUid, roles }` (roles are re-read from
-  the database on every request). `@Roles(...)` + `RolesGuard` check at least one role.
+  `POST /auth/session` has run, `req.user = { id, firebaseUid, roles, permissions, phoneVerified }` (roles and
+  permissions are re-read from the database on every request). `@Roles(...)` + `RolesGuard` check at least one role.
 - **PII**: `src/common/crypto`. AES-256-GCM envelope `v1:<iv>:<tag>:<ciphertext>` (the column name
   is bound in as AAD), HMAC blind indexes for email/phone, `aadhaarHash()` for Phase 3. Rotate by
   adding a `v2` key to the key ring; old envelopes keep decrypting.
@@ -307,5 +307,44 @@ with `npm run db:apply`; it also creates the private `kyc-documents` bucket on S
 - Tests: `*.spec.ts` (in-memory fakes from `testing/`), `test/pandits.e2e-spec.ts` (full HTTP journey)
   and, opt-in with `TEST_DATABASE_URL`, `test/pandits-db.e2e-spec.ts` (migration) and
   `test/pandits-repos-db.e2e-spec.ts` (the Drizzle repositories on a throwaway schema).
-- Not built yet: admin CRUD for training modules and policies (rows are inserted by SQL for now), real
-  Razorpay bank validation, notifications to the pandit on status changes.
+- Admin CRUD for training modules and policy versions lives here too (`admin-content.*`; see "Staff
+  and feature permissions" below for who may call it).
+- Not built yet: real Razorpay bank validation, notifications to the pandit on status changes.
+
+## Staff and feature permissions (Phase 3 addendum, `src/modules/staff`)
+
+Contract: `docs/PHASE3_CONTRACT.md` ("Phase 3 addendum"). Migration:
+`infra/supabase/migrations/0006_staff.sql` (apply with `npm run db:apply`).
+
+- **Model**: the `staff` role plus rows in `staff_permissions (user_id, permission)`. `admin` and
+  `super_admin` hold EVERY permission implicitly and never need rows; a permission row only counts
+  while the user also holds `staff`. The catalogue (`src/db/schema/permissions.ts`, with plain-language
+  descriptions in `modules/staff/permissions.ts`): `pandits.view`, `pandits.documents`,
+  `pandits.review`, `pandits.approve`, `pandits.manage`, `training.manage`, `policies.manage`,
+  `users.view`. Any other `pandits.*` permission requires `pandits.view` (the API enforces it).
+- **Enforcement**: `AuthGuard` loads the caller's EFFECTIVE permissions from the database on every
+  request (`req.user.permissions`; claims are never trusted), `@Roles('admin','super_admin','staff')`
+  lets staff reach a controller and `@RequirePermissions(...)` + `PermissionsGuard` (all-of) decides
+  per route. Revoking a permission takes effect on the very next request. A denial is
+  `403 FORBIDDEN` with `details.required: Permission[]`. The permission for a verification ACTION
+  (`approve` -> `pandits.approve`, `suspend`/`deactivate` -> `pandits.manage`, the rest ->
+  `pandits.review`) is checked in `AdminPanditsService.transition`, before any state rule runs.
+- **Default-deny for admin routes**: `src/modules/staff/admin-access.spec.ts` lists EVERY `/admin`
+  route with who may call it. A new route that is not in that matrix fails the test.
+- **Not delegable**: roles (`/admin/users/:id/roles/*`, the `staff` role itself cannot even be granted
+  there), `/admin/staff/*` and the audit log are admin / super_admin only. Staff cannot reach them with
+  any permission ticked.
+- **Managing staff** (`/admin/staff`): add by the email of someone who has signed in once (blind-index
+  lookup), edit the feature set (diffed, so unchanged rows keep their timestamps), remove (role and
+  every permission). Every change commits its `admin_audit_log` row in the SAME transaction (the user
+  row is locked `FOR UPDATE`, so concurrent changes serialise); the Firebase claims mirror runs after
+  the commit and a Firebase outage there is logged, not fatal.
+- **Training and policies** (`/admin/training/modules`, `/admin/policies`): `training.manage` /
+  `policies.manage`. Quizzes are validated (2..6 options, `correctIndex` in range, unique question ids,
+  max 30) and returned WITH answers to admins only. Deleting a module is a soft delete (progress kept).
+  Policies are immutable: publishing creates the next version of that kind (serialised with an advisory
+  lock, so versions are gapless); pandits must acknowledge the latest version of every required kind.
+  Editing a quiz does not reset pandits who already passed it.
+- **Tests**: unit specs (`modules/staff`, `admin-content.service.spec.ts`, `permissions.guard.spec.ts`),
+  `test/staff.e2e-spec.ts` (HTTP journeys with fakes) and, opt-in with `TEST_DATABASE_URL`,
+  `test/staff-db.e2e-spec.ts` (migration 0006 + the real repositories on a throwaway schema).

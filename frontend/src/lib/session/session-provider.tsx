@@ -20,6 +20,7 @@ import {
 } from "@/lib/api/identity";
 import type { SessionStatus } from "@/lib/auth/route-gate";
 import { useAuth } from "@/lib/firebase";
+import { effectivePermissions, type Permission } from "@/lib/permissions";
 
 export interface SessionContextValue {
   /** loading: working it out; anonymous: nobody signed in; authenticated: `me` is loaded; error: signed in but the API call failed. */
@@ -28,6 +29,8 @@ export interface SessionContextValue {
   me: Me | null;
   /** `me.roles`, or [] when unknown. UX hint only: the API enforces. */
   roles: Role[];
+  /** Feature permissions: every one for admin/super_admin, the ticked ones for staff, else []. UX hint only. */
+  permissions: Permission[];
   /** Why loading `me` failed (status "error"). */
   error: IdentityApiError | null;
   /** Re-reads GET /me. */
@@ -217,6 +220,10 @@ export function SessionProvider({
       status,
       me: current?.me ?? null,
       roles: current?.me?.roles ?? [],
+      permissions: effectivePermissions(
+        current?.me?.roles ?? [],
+        current?.me?.permissions,
+      ),
       error: current?.error ?? null,
       refresh,
       establishSession,

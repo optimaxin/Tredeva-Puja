@@ -1,21 +1,42 @@
 "use client";
 
-import { LayoutDashboardIcon, UserCheckIcon } from "lucide-react";
+import {
+  ClipboardListIcon,
+  GraduationCapIcon,
+  LayoutDashboardIcon,
+  ScrollTextIcon,
+  ShieldCheckIcon,
+  UserCheckIcon,
+  UsersIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Section } from "@/components/ui/section";
 import { Link, usePathname } from "@/i18n/navigation";
+import { visibleNavItems, type AdminNavKey } from "@/lib/admin/nav";
+import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-const ITEMS = [
-  { href: "/admin", key: "dashboard", exact: true, Icon: LayoutDashboardIcon },
-  { href: "/admin/pandits", key: "pandits", exact: false, Icon: UserCheckIcon },
-] as const;
+const ICONS: Record<AdminNavKey, LucideIcon> = {
+  dashboard: LayoutDashboardIcon,
+  hiring: ClipboardListIcon,
+  pandits: UserCheckIcon,
+  training: GraduationCapIcon,
+  policies: ScrollTextIcon,
+  users: UsersIcon,
+  staff: ShieldCheckIcon,
+};
 
-/** Sidebar layout for /admin (a top scroller on phones). Role gating is done by the layout. */
+/**
+ * Sidebar layout for /admin (a top scroller on phones). The area gate is done by the layout;
+ * the menu shows only the sections this person's role and features allow.
+ */
 export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations("admin");
   const pathname = usePathname();
+  const { roles, permissions } = useSession();
+  const items = visibleNavItems({ roles, permissions });
   return (
     <Section
       variant="ivory"
@@ -28,7 +49,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
         className="lg:sticky lg:top-24 lg:w-56 lg:shrink-0 lg:self-start"
       >
         <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
-          {ITEMS.map(({ href, key, exact, Icon }) => {
+          {items.map(({ href, key, exact }) => {
+            const Icon = ICONS[key];
             const active = exact ? pathname === href : pathname.startsWith(href);
             return (
               <li key={href}>

@@ -53,4 +53,14 @@ describe('decideRoleChange', () => {
     expect(decideRoleChange(actor('super_admin'), 'actor', 'admin', 'revoke').allowed).toBe(true);
     expect(decideRoleChange(actor('admin'), 'actor', 'super_admin', 'grant').allowed).toBe(false);
   });
+
+  it('staff can only be managed from /admin/staff, never as a plain role', () => {
+    for (const a of ['admin', 'super_admin'] as const) {
+      for (const change of ['grant', 'revoke'] as const) {
+        const d = decideRoleChange(actor(a), OTHER, 'staff', change);
+        expect(d.allowed).toBe(false);
+        if (!d.allowed) expect(d.reason).toMatch(/\/admin\/staff/);
+      }
+    }
+  });
 });

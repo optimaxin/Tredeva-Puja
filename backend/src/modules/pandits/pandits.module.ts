@@ -4,6 +4,8 @@ import type { Env } from '../../config/env.schema.js';
 import { AdminAuditInterceptor } from '../admin/audit/admin-audit.interceptor.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { IdentityDataModule } from '../users/identity-data.module.js';
+import { AdminContentService } from './admin-content.service.js';
+import { AdminPoliciesController, AdminTrainingController } from './admin-content.controller.js';
 import { AdminPanditsController } from './admin-pandits.controller.js';
 import { AdminPanditsService } from './admin-pandits.service.js';
 import {
@@ -45,6 +47,8 @@ export function createFileStorage(env: Env): PrivateFileStorage {
     PanditAvailabilityController,
     PanditTrainingController,
     AdminPanditsController,
+    AdminTrainingController,
+    AdminPoliciesController,
   ],
   providers: [
     { provide: PRIVATE_FILE_STORAGE, inject: [ENV], useFactory: createFileStorage },
@@ -56,6 +60,7 @@ export function createFileStorage(env: Env): PrivateFileStorage {
     PanditTrainingService,
     PanditVerificationService,
     AdminPanditsService,
+    AdminContentService,
     AdminAuditInterceptor,
   ],
 })

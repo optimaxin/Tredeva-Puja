@@ -31,6 +31,12 @@ export interface DocumentUploaderProps {
   disabled?: boolean;
   onUploaded: (doc: DocumentSummary) => void;
   onDeleted: (documentId: string) => void;
+  /**
+   * Where the files go. Defaults to the signed-in pandit's application; the public hiring form
+   * passes its own (token-authenticated) functions.
+   */
+  upload?: (kind: DocumentKind, file: File) => Promise<DocumentSummary>;
+  remove?: (documentId: string) => Promise<void>;
 }
 
 /** Upload, replace and remove one kind of KYC document. Files go through the API (never public). */
@@ -40,6 +46,8 @@ export function DocumentUploader({
   disabled,
   onUploaded,
   onDeleted,
+  upload = (k, file) => panditApi.uploadDocument(k, file),
+  remove = (id) => panditApi.deleteDocument(id),
 }: DocumentUploaderProps) {
   const t = useTranslations("pandit.documents");
   const inputId = useId();
@@ -60,7 +68,7 @@ export function DocumentUploader({
       setFileProblem(t(`problem.${problem}`));
       return;
     }
-    const result = await run(() => panditApi.uploadDocument(kind, file));
+    const result = await run(() => upload(kind, file));
     if (result.ok) onUploaded(result.value);
     if (input.current) input.current.value = "";
   }
@@ -106,7 +114,7 @@ export function DocumentUploader({
                     disabled={busy}
                     aria-label={t("remove", { kind: t(`kind.${kind}`) })}
                     onClick={async () => {
-                      const result = await run(() => panditApi.deleteDocument(doc.id));
+                      const result = await run(() => remove(doc.id));
                       if (result.ok) onDeleted(doc.id);
                     }}
                   >

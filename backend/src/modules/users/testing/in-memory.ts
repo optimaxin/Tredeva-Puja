@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { ROLES, type Locale, type Role } from '../../../db/schema/enums.js';
+import type { Permission } from '../../../db/schema/permissions.js';
+import { effectivePermissions } from '../../staff/permissions.js';
 import type { AuthUser } from '../../auth/auth.types.js';
 import type { AddressesRepository, AddressesTx } from '../repositories/addresses.repository.js';
 import type { AuditRepository } from '../repositories/audit.repository.js';
@@ -33,7 +35,13 @@ import type {
  */
 export class InMemoryIdentityStore {
   users: UserRecord[] = [];
-  roles: Array<{ userId: string; role: Role; grantedBy: string | null }> = [];
+  roles: Array<{ userId: string; role: Role; grantedBy: string | null; createdAt?: Date }> = [];
+  permissions: Array<{
+    userId: string;
+    permission: Permission;
+    grantedBy: string | null;
+    createdAt: Date;
+  }> = [];
   addresses: AddressRecord[] = [];
   familyMembers: FamilyMemberRecord[] = [];
   audit: AuditEntry[] = [];
@@ -71,6 +79,8 @@ export class InMemoryUsersRepository implements UsersRepository {
       photoUrl: null,
       locale: 'en',
       phoneVerifiedAt: null,
+      mustChangePassword: false,
+      passwordBaselineAt: null,
       createdAt: this.store.now(),
       ...extra,
     };
@@ -115,6 +125,32 @@ export class InMemoryUsersRepository implements UsersRepository {
     return Promise.resolve(user ? { ...user } : null);
   }
 
+  findByEmailHash(emailHash: string): Promise<UserRecord | null> {
+    const user = this.store.users.find((u) => u.emailHash === emailHash);
+    return Promise.resolve(user ? { ...user } : null);
+  }
+
+  /** Test helper: make a user staff with the given permissions (no audit). */
+  seedStaff(userId: string, permissions: Permission[]): void {
+    if (!this.store.roles.some((r) => r.userId === userId && r.role === 'staff')) {
+      this.store.roles.push({
+        userId,
+        role: 'staff',
+        grantedBy: null,
+        createdAt: this.store.now(),
+      });
+    }
+    this.store.permissions = this.store.permissions.filter((p) => p.userId !== userId);
+    for (const permission of permissions) {
+      this.store.permissions.push({
+        userId,
+        permission,
+        grantedBy: null,
+        createdAt: this.store.now(),
+      });
+    }
+  }
+
   markPhoneVerified(
     id: string,
     phone: { phoneEnc: string; phoneHash: string },
@@ -132,6 +168,13 @@ export class InMemoryUsersRepository implements UsersRepository {
     if (!user) return Promise.resolve(null);
     if (patch.displayName !== undefined) user.displayName = patch.displayName;
     if (patch.locale !== undefined) user.locale = patch.locale;
+    return Promise.resolve({ ...user });
+  }
+
+  clearMustChangePassword(id: string): Promise<UserRecord | null> {
+    const user = this.store.users.find((u) => u.id === id);
+    if (!user) return Promise.resolve(null);
+    user.mustChangePassword = false;
     return Promise.resolve({ ...user });
   }
 
@@ -158,17 +201,31 @@ export class InMemoryUsersRepository implements UsersRepository {
   findAuthUser(firebaseUid: string): Promise<AuthUser | null> {
     const user = this.store.users.find((u) => u.firebaseUid === firebaseUid);
     if (!user) return Promise.resolve(null);
+    const roles = sortRoles(
+      this.store.roles.filter((r) => r.userId === user.id).map((r) => r.role),
+    );
     return Promise.resolve({
       id: user.id,
       firebaseUid,
-      roles: sortRoles(this.store.roles.filter((r) => r.userId === user.id).map((r) => r.role)),
+      roles,
+      permissions: effectivePermissions(
+        roles,
+        this.store.permissions.filter((p) => p.userId === user.id).map((p) => p.permission),
+      ),
       phoneVerified: user.phoneVerifiedAt !== null,
+      mustChangePassword: user.mustChangePassword,
     });
   }
 
   getRoles(userId: string): Promise<Role[]> {
     return Promise.resolve(
       sortRoles(this.store.roles.filter((r) => r.userId === userId).map((r) => r.role)),
+    );
+  }
+
+  getPermissions(userId: string): Promise<Permission[]> {
+    return Promise.resolve(
+      this.store.permissions.filter((p) => p.userId === userId).map((p) => p.permission),
     );
   }
 

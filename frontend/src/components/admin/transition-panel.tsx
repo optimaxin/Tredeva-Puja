@@ -25,6 +25,11 @@ export interface TransitionPanelProps {
   busy?: boolean;
   /** Server error from the last attempt (already translated). */
   error?: string | null;
+  /**
+   * Which actions the signed-in person may use (feature permissions). Actions they may not use
+   * are hidden. Defaults to everything; the API enforces the real permission.
+   */
+  canPerform?: (action: PanditAction) => boolean;
   /** Prefill for rescheduling. */
   defaultMeetUrl?: string;
   /** Injectable clock for tests. */
@@ -37,11 +42,13 @@ export function TransitionPanel({
   onSubmit,
   busy = false,
   error = null,
+  canPerform = () => true,
   defaultMeetUrl = "",
   now = () => new Date(),
 }: TransitionPanelProps) {
   const t = useTranslations("admin.actions");
-  const actions = adminActionsFor(status);
+  const possible = adminActionsFor(status);
+  const actions = possible.filter(canPerform);
   const [selected, setSelected] = useState<PanditAction | null>(null);
   const [note, setNote] = useState("");
   const [scheduledAt, setScheduledAt] = useState("");
@@ -49,7 +56,11 @@ export function TransitionPanel({
   const [errors, setErrors] = useState<TransitionErrors>({});
 
   if (actions.length === 0) {
-    return <p className="type-body-sm text-ctx-muted">{t("none")}</p>;
+    return (
+      <p className="type-body-sm text-ctx-muted">
+        {possible.length > 0 ? t("noPermission") : t("none")}
+      </p>
+    );
   }
 
   const reset = () => {

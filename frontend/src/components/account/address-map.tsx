@@ -8,7 +8,16 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
-import { getMapStyle, openFreeMapStyle, type MapStyleConfig } from "@/lib/maps";
+import {
+  circleRing,
+  getMapStyle,
+  openFreeMapStyle,
+  ringBounds,
+  serviceAreaGeoJson,
+  type MapStyleConfig,
+} from "@/lib/maps";
+
+const AREA_SOURCE = "service-area";
 
 /** Geographic centre of India, used before a pin exists. */
 const INDIA_CENTER: [number, number] = [78.9629, 20.5937];
@@ -42,6 +51,11 @@ export interface AddressMapProps {
   onError: () => void;
   /** Accessible name of the map region. */
   label: string;
+  /**
+   * Draws a service-area circle of this radius (km) around the pin and keeps it in view when the
+   * radius changes. Leave undefined for the plain pin picker.
+   */
+  radiusKm?: number | null;
   /** Fly the camera to a point (for example after an address lookup). Re-fires when `id` changes. */
   focus?: { latitude: number; longitude: number; zoom: number; id: number } | null;
 }
@@ -52,6 +66,7 @@ export default function AddressMap({
   onPick,
   onError,
   label,
+  radiusKm,
   focus = null,
 }: AddressMapProps) {
   const container = useRef<HTMLDivElement>(null);
@@ -64,10 +79,11 @@ export default function AddressMap({
     callbacks.current = { onPick, onError };
   });
   // The latest pin, so a map that is rebuilt (provider fallback) starts where the user's pin is.
-  const latest = useRef({ latitude, longitude });
+  const latest = useRef({ latitude, longitude, radiusKm });
   useEffect(() => {
-    latest.current = { latitude, longitude };
+    latest.current = { latitude, longitude, radiusKm };
   });
+  const drawAreaRef = useRef<(() => void) | null>(null);
   // AWS Maps when a key is configured; if it cannot load (blocked domain, quota) fall back to
   // OpenFreeMap before giving up on the map altogether.
   const [mapStyle, setMapStyle] = useState<MapStyleConfig>(() => getMapStyle());
@@ -131,9 +147,37 @@ export default function AddressMap({
     }
 
     const timer = setTimeout(fail, LOAD_TIMEOUT_MS);
+    // The service-area circle: one GeoJSON source, a soft fill and an outline.
+    const drawArea = () => {
+      if (disposed || !map.isStyleLoaded()) return;
+      const { latitude: lat, longitude: lng, radiusKm: km } = latest.current;
+      if (km === undefined) return; // plain pin picker
+      const data = serviceAreaGeoJson(lat, lng, km) as never;
+      const source = map.getSource(AREA_SOURCE);
+      if (source && "setData" in source) {
+        (source as { setData: (d: never) => void }).setData(data);
+        return;
+      }
+      map.addSource(AREA_SOURCE, { type: "geojson", data });
+      map.addLayer({
+        id: `${AREA_SOURCE}-fill`,
+        type: "fill",
+        source: AREA_SOURCE,
+        paint: { "fill-color": "#c9a84c", "fill-opacity": 0.18 },
+      });
+      map.addLayer({
+        id: `${AREA_SOURCE}-line`,
+        type: "line",
+        source: AREA_SOURCE,
+        paint: { "line-color": "#7a5c0e", "line-width": 2 },
+      });
+    };
+    drawAreaRef.current = drawArea;
+
     map.on("load", () => {
       loaded = true;
       clearTimeout(timer);
+      drawArea();
     });
     map.on("error", fail);
     map.on("click", (event) => {
@@ -147,6 +191,7 @@ export default function AddressMap({
       markerRef.current?.remove();
       markerRef.current = null;
       placeMarkerRef.current = null;
+      drawAreaRef.current = null;
       map.remove();
       mapRef.current = null;
     };
@@ -175,6 +220,33 @@ export default function AddressMap({
     if (!map.getBounds().contains([longitude, latitude])) {
       map.easeTo({ center: [longitude, latitude], zoom: Math.max(map.getZoom(), 12) });
     }
+  }, [latitude, longitude]);
+
+  // Redraw the service-area circle when the pin or radius changes; keep the whole circle in
+  // view when the radius changes.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || radiusKm === undefined) return;
+    drawAreaRef.current?.();
+    if (
+      latitude !== null &&
+      longitude !== null &&
+      radiusKm !== null &&
+      Number.isFinite(radiusKm) &&
+      radiusKm > 0 &&
+      map.isStyleLoaded()
+    ) {
+      map.fitBounds(ringBounds(circleRing(latitude, longitude, radiusKm, 16)), {
+        padding: 32,
+        duration: 300,
+        maxZoom: 15,
+      });
+    }
+    // The camera follows the radius only; moving the pin must not zoom the map.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [radiusKm]);
+  useEffect(() => {
+    drawAreaRef.current?.();
   }, [latitude, longitude]);
 
   // Camera moves requested by the parent (an address lookup found a place).

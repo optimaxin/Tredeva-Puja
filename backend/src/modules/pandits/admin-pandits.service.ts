@@ -18,7 +18,7 @@ import type {
   ReviewDocumentInput,
   TransitionInput,
 } from './dto/schemas.js';
-import { applicationNotFound, documentNotFound } from './errors.js';
+import { applicationNotFound, documentNotFound, forbiddenMissing } from './errors.js';
 import { PanditVerificationService } from './pandit-verification.service.js';
 import { hasQuiz } from './prerequisites.js';
 import { PANDITS_REPOSITORY, type PanditsRepository } from './repositories/pandits.repository.js';
@@ -28,6 +28,7 @@ import {
   type TrainingRepository,
 } from './repositories/training.repository.js';
 import { PRIVATE_FILE_STORAGE, type PrivateFileStorage } from './storage/private-file-storage.js';
+import { ACTION_PERMISSION, hasAll } from '../staff/permissions.js';
 import { availableActions } from './verification-state-machine.js';
 import { PanditViewService, toBankSummary, toDocumentSummary } from './view.service.js';
 
@@ -186,6 +187,9 @@ export class AdminPanditsService {
     body: TransitionInput,
     meta: AuditMeta,
   ): Promise<AdminPanditDetail> {
+    // Per-action feature check: a reviewer cannot approve, an approver cannot suspend, and so on.
+    const needed = ACTION_PERMISSION[body.action];
+    if (!hasAll(actor.permissions, [needed])) throw forbiddenMissing([needed]);
     const record = await this.verification.adminTransition(actor, panditId, body, meta);
     return this.buildDetail(record);
   }

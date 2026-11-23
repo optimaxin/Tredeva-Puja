@@ -1,5 +1,12 @@
 /** Shared domain constants. The SQL check constraints in 0001_identity.sql mirror these lists. */
-export const ROLES = ['customer', 'pandit', 'admin', 'super_admin', 'temple_admin'] as const;
+export const ROLES = [
+  'customer',
+  'pandit',
+  'admin',
+  'super_admin',
+  'temple_admin',
+  'staff',
+] as const;
 export type Role = (typeof ROLES)[number];
 
 export const LOCALES = ['en', 'hi'] as const;

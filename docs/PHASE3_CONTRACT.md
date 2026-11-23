@@ -163,6 +163,19 @@ Error codes added: `APPLICATION_NOT_FOUND` 404, `APPLICATION_INCOMPLETE` 409, `A
 `MODULE_NOT_FOUND`/`POLICY_NOT_FOUND` 404, `DUPLICATE_IDENTITY` 409 (Aadhaar hash or PAN already on another
 application; the response never says whose).
 
+## Implementation notes (backend is authoritative, added 2026-11-23)
+- `checklist.missing` and `APPLICATION_INCOMPLETE.details.missing` use exactly these keys:
+  `fullName, dateOfBirth, photo, aadhaar, pan, education, experience, specializations, languages, serviceArea, bank`.
+  `aadhaar`/`pan` stay missing until both the document and the number are on file.
+- Admin detail `bank` returns `last4` (not `accountNumberLast4`). `aadhaarDuplicateOf` is always `null`:
+  duplicates are rejected at save with 409 `DUPLICATE_IDENTITY`.
+- Audit rows record `hasNote` instead of the note text (the full note is in `pandit_status_events`).
+- A missing required note returns 400 `VALIDATION_ERROR` before any state check.
+- Extra error code `STORAGE_UNAVAILABLE` (502) when Supabase Storage is down.
+- Quiz response `passed` is for that attempt; the module's overall state is in `GET /pandit/training`.
+- Not built yet: admin CRUD for training modules/policies (rows are inserted by SQL), Razorpay fund-account
+  validation, status-change notifications.
+
 ## Data (migration `0005_pandits.sql`; `backend/src/db/schema/pandits.ts` mirrors it)
 
 `pandit_profiles`, `pandit_status_events`, `pandit_documents`, `pandit_bank_accounts`, `pandit_interviews`,
@@ -181,3 +194,225 @@ scoped to `/pandit`, a minimal service worker (app-shell cache only, **never** c
 `/[locale]/admin` sidebar layout (Dashboard, Pandit onboarding, Users), `/admin/pandits` (queue with status tabs
 and counts), `/admin/pandits/[id]` (document viewer, checklist, timeline, action panel with note + interview
 scheduler). Gated by role in the layout; real enforcement is the API. All copy in `en.json` and `hi.json`.
+
+---
+
+# Phase 3 addendum — Staff panel with feature-based access, and completion items
+
+## Decisions
+1. New role `staff` (added to `ROLES`, to the `user_roles` check constraint, to the claims mirror and to the frontend `Role` type).
+   A staff member can use only the features an admin ticked for them. `admin` and `super_admin` implicitly hold every permission.
+2. Permissions are explicit strings stored in `staff_permissions (user_id, permission, granted_by, created_at)`, PK `(user_id, permission)`,
+   check constraint on the list, RLS on / no policies, `on delete cascade` from `users`. Source of truth is the DB, read on every request
+   (never trusted from claims), exactly like roles.
+3. Staff are created from existing users only (they must have signed in once): an admin looks the user up by email (blind index) and adds them.
+   Removing staff removes the role and every permission in one transaction. Staff can never grant roles or permissions to anyone.
+4. Every staff/permission change is written to `admin_audit_log` in the same transaction as the change. Every admin-area mutation done by
+   staff is audited too (the interceptor keys on the `/admin` route prefix, not on the actor's role).
+
+## Permission catalogue (`backend/src/modules/staff/permissions.ts`, mirrored in `frontend/src/lib/permissions.ts`)
+| Permission | Allows |
+|---|---|
+| `pandits.view` | Pandit queue, counts, detail (masked PII), status timeline |
+| `pandits.documents` | Mint signed URLs for KYC documents, accept/reject documents |
+| `pandits.review` | `request_changes`, `schedule_interview`, `pass_interview`, `reject`, `reopen`, bank status verified/failed |
+| `pandits.approve` | `approve`, `reinstate` |
+| `pandits.manage` | `suspend`, `deactivate` |
+| `training.manage` | Training modules and quizzes CRUD |
+| `policies.manage` | Policy versions create/list |
+| `users.view` | `GET /admin/users` (masked list, read only) |
+
+Not delegable (admin / super_admin only): granting roles, `/admin/staff/*`, audit log viewing. `pandits.*` write permissions do NOT imply
+`pandits.view`; the UI forces `pandits.view` on whenever any other `pandits.*` permission is ticked, and the API rejects a set that has one
+without `pandits.view` (400 `VALIDATION_ERROR`, message explains).
+
+## Types and endpoints
+```ts
+type Permission = 'pandits.view' | 'pandits.documents' | 'pandits.review' | 'pandits.approve'
+                | 'pandits.manage' | 'training.manage' | 'policies.manage' | 'users.view';
+// Me (Phase 2) gains:  permissions: Permission[]   // [] for customers; ALL for admin/super_admin; ticked ones for staff
+interface StaffMember { userId: string; displayName: string | null; email: string | null /*masked*/; permissions: Permission[]; createdAt: string; updatedAt: string; }
+```
+| Method + path | Auth | Body → Response |
+|---|---|---|
+| `GET /admin/staff?cursor=&limit=` | admin/super_admin | → `{ items: StaffMember[], nextCursor }` |
+| `POST /admin/staff` | admin/super_admin | `{ email: string, permissions: Permission[] }` → `StaffMember` (201). 404 `USER_NOT_FOUND` (no account with that email: "ask them to sign in once"), 409 `ALREADY_STAFF`, 409 `ALREADY_ADMIN` (admins/super_admins cannot be made staff) |
+| `PUT /admin/staff/:userId/permissions` | admin/super_admin | `{ permissions: Permission[] }` (replaces the set; may be empty) → `StaffMember`. 404 `STAFF_NOT_FOUND` |
+| `DELETE /admin/staff/:userId` | admin/super_admin | → 204. Removes the `staff` role and all permissions |
+| `GET /admin/permissions` | any signed-in staff/admin | → `{ permissions: Permission[] }` for the caller (same as `Me.permissions`) |
+
+Existing admin endpoints switch from `@Roles('admin','super_admin')` to permission checks (admin/super_admin always pass):
+`GET /admin/pandits`, `/counts`, `/:id` → `pandits.view`; document URL + document review → `pandits.documents` (+ view);
+transitions → by action per the table above (`approve`/`reinstate` → `pandits.approve`; `suspend`/`deactivate` → `pandits.manage`; the rest →
+`pandits.review`); bank status → `pandits.review`; `GET /admin/users` → `users.view`. Missing permission → 403 `FORBIDDEN` with
+`details.required: Permission[]`. Role grant/revoke endpoints stay admin-only.
+Implementation: `@RequirePermissions(...perms)` decorator + `PermissionsGuard` (all-of; admin/super_admin bypass), loading permissions from the DB
+alongside roles in the auth guard (`req.user.permissions`). The transition endpoint checks the permission for the *requested action* inside the service.
+
+## Completion items (also in scope)
+- **Admin CRUD for training and policies** (so real content needs no SQL):
+  | Method + path | Permission | Body → Response |
+  |---|---|---|
+  | `GET /admin/training/modules` | `training.manage` | → `{ items: AdminTrainingModule[] }` (includes the quiz WITH correct answers) |
+  | `POST /admin/training/modules` | `training.manage` | `{ slug (/^[a-z0-9-]{3,60}$/), titleEn, titleHi?, descriptionEn?, descriptionHi?, videoUrl (https), required, position, passPercent (1..100), quiz: {id, text:{en,hi?}, options:{en,hi?}[] (2..6), correctIndex}[] \| null (max 30 questions) }` → module (201). 409 `SLUG_TAKEN` |
+  | `PATCH /admin/training/modules/:id` | `training.manage` | partial of the above → module |
+  | `DELETE /admin/training/modules/:id` | `training.manage` | soft delete (`active=false`) → 204. Progress rows are kept. |
+  | `GET /admin/policies` | `policies.manage` | → `{ items: AdminPolicy[] }` (all versions) |
+  | `POST /admin/policies` | `policies.manage` | `{ kind, titleEn, titleHi?, bodyEn, bodyHi?, required }` → policy (201). Version = max(version for kind)+1; policies are immutable once created (a change is a new version). Pandits must acknowledge the latest version of each required kind. |
+- **Users page**: `/admin/users` (read-only masked list with role filter, uses existing `GET /admin/users`, needs `users.view`).
+- **Deploy config**: `infra/docker-compose.yml` passes `PII_ENCRYPTION_KEY`, `PII_HASH_PEPPER`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `KYC_BUCKET`; `express` added to backend `package.json`.
+- **Frontend polish**: radius circle on the service-area map, 192/512 PNG PWA icons (generated from the existing SVG), sidebar built from `Me.permissions`.
+- Still out of scope (later phases): Razorpay fund-account validation (needs Payouts confirmation), email/push notifications on status changes.
+
+## Frontend (staff panel)
+`/[locale]/admin` shell is open to `admin`, `super_admin`, and `staff` with at least one permission. The sidebar shows only the sections the caller may use
+(Dashboard always; Pandit onboarding needs `pandits.view`; Training content `training.manage`; Policies `policies.manage`; Users `users.view`; Staff
+and access only for admin/super_admin). Within pages, action buttons the caller may not use are hidden (the API still enforces). `/admin/staff`:
+list staff with their feature chips; "Add staff" dialog (email + feature checklist grouped as in the catalogue, with plain-language descriptions);
+edit permissions; remove staff with confirmation. A staff member who opens a section they lack sees a clear "no access" state, not an error.
+
+---
+
+# Phase 3 addendum 2 — Public pandit hiring form (the first step) and admin-issued accounts
+
+**Supersedes** the self-service, logged-in application flow. New order of events:
+
+1. **Anyone** (no login) fills the public hiring form at `/become-a-pandit`, uploads documents and a weekly schedule, and submits.
+2. Admin/staff review it, schedule the interview, and mark it **passed** (or reject / request changes).
+3. For a passed application an admin with the right permission **creates the pandit's account**: a login email + a temporary password
+   (Firebase user), the `users` row, the `pandit` role, and a `pandit_profiles` row pre-filled from the application (documents and
+   schedule carried over). The credentials are shown to the admin **once** and handed to the pandit.
+4. The pandit logs in, **must change the password**, then finishes onboarding in the portal (bank details, training, policies,
+   confirm schedule). Admin then runs the existing `approve` transition (prerequisites unchanged).
+
+The created profile starts at status **`trial_puja`** (screening is done on the application; the existing state machine continues from there).
+`POST /pandit/application` (self-service profile creation) is retired: it returns 403 `HIRING_REQUIRED`. The other `/pandit/application*`
+endpoints keep working for profiles that exist. `/pandit/apply` in the web app redirects to `/become-a-pandit` for people without a profile.
+
+## Decisions
+1. **Separate entity.** `hiring_applications` is a lead with no `user_id` until conversion. Public routes are `@Public()`, rate limited per IP,
+   honeypot field, optional Cloudflare Turnstile (verified server-side only when `TURNSTILE_SECRET_KEY` is set; frontend uses
+   `NEXT_PUBLIC_TURNSTILE_SITE_KEY`).
+2. **Draft + tracking token.** `POST /hiring/applications` creates a `draft` and returns `{ id, referenceCode, accessToken }` once. `accessToken`
+   (32 random bytes, base64url) is stored only as `sha256`; the applicant keeps it in `localStorage` and sends `Authorization: Bearer <accessToken>`
+   (or `X-Hiring-Token`) for every later call. It lets them resume, upload, submit, and later check status / answer "changes requested". Lost token =
+   they re-apply (duplicate PAN/Aadhaar detection reports `DUPLICATE_APPLICATION` for the open application, never whose).
+3. **Same safety rules as before:** Aadhaar number never stored (`aadhaarHash`), PAN + phone + email encrypted with blind indexes, documents only via the API into the
+   private `kyc-documents` bucket (path `applications/<applicationId>/<kind>-<uuid>`), 5 MB, magic-byte check, admin views by 5-minute signed URL (audited).
+4. **Statuses:** `draft → submitted → (changes_requested ↔ submitted) → interview_scheduled → passed → account_created`, plus `rejected` (from
+   `submitted|interview_scheduled|passed`; `reopen` returns it to `submitted`). `account_created` is terminal.
+5. **Account creation** needs a Firebase user. Order of implementations: Firebase Admin SDK (`createUser`, when a service account is configured), else in dev only
+   the Identity Toolkit REST `accounts:signUp` with the web API key (`NEXT_PUBLIC_FIREBASE_API_KEY` equivalent `FIREBASE_WEB_API_KEY` in the backend env); staging/prod require the
+   service account. The Firebase phone identity is NOT set (the phone was not OTP-verified), so `users.phone_verified_at` stays null.
+   DB work + Firebase user are made so a failure cannot leave a half-created pandit: create the DB rows in one transaction first with a
+   `pending_firebase_uid`-free design is not possible, so: (a) create the Firebase user, (b) run the transaction, (c) if the transaction fails, delete the
+   Firebase user (compensation) and return 500; (d) a retry after a crash finds the existing Firebase user by email and reuses it only if no `users` row has its uid.
+6. **Temporary password:** admin may type one or let the server generate 14 chars (letters+digits, no ambiguous chars). It is returned once in the response (`Cache-Control: no-store`),
+   never stored or logged, and redacted from the audit row. `users.must_change_password = true` until the pandit changes it.
+   Until then every `/pandit/*` endpoint returns 403 `PASSWORD_CHANGE_REQUIRED`; `/auth/session`, `/me`, `POST /me/password-changed` stay open.
+   `POST /me/password-changed` clears the flag after verifying the Firebase password really changed (admin SDK: `tokensValidAfterTime` newer than the value recorded at creation;
+   dev REST fallback: trusts the call). `Me` gains `mustChangePassword: boolean`.
+7. **Credential delivery** is manual at launch (copy buttons + a share text with login URL, email, temporary password). Email via ZeptoMail comes with the notifications work.
+
+## Types
+```ts
+type HiringStatus = 'draft' | 'submitted' | 'changes_requested' | 'interview_scheduled' | 'passed'
+                  | 'rejected' | 'account_created';
+type HiringDocKind = 'photo' | 'aadhaar' | 'pan' | 'education' | 'experience' | 'other';   // same limits as pandit documents
+
+interface HiringApplication {            // what the applicant sees (needs access token)
+  id: string; referenceCode: string;     // e.g. "TP-7KQ2M9" (unambiguous charset)
+  status: HiringStatus;
+  fullName: string | null;               // 1..100
+  phone: string | null;                  // E.164, required to submit
+  email: string | null;                  // optional
+  city: string | null; state: string | null;   // state from the 36-state list
+  dateOfBirth: string | null; gender: 'male'|'female'|'other' | null; bio: string | null;
+  education: EducationEntry[]; experienceYears: number | null;
+  specializations: string[]; languages: string[];
+  serviceLocation: { latitude: number; longitude: number } | null; serviceRadiusKm: number | null; serviceAddressText: string | null;
+  weeklyAvailability: { weekday: number; start: string; end: string }[];     // same rules as pandit weekly windows
+  panLast4: string | null; aadhaarProvided: boolean;
+  consentAcceptedAt: string | null;      // DPDP consent, required to submit
+  documents: DocumentSummary[];
+  reviewNote: string | null;             // latest admin note (changes_requested / rejected)
+  interview: { scheduledAt: string; meetUrl: string } | null;
+  checklist: { complete: boolean; missing: string[] };   // keys: fullName, phone, dateOfBirth, photo, aadhaar, pan, education, experience, specializations, languages, serviceArea, schedule, consent
+  submittedAt: string | null; createdAt: string;
+}
+```
+
+## Public endpoints (`@Public()`, no-store, per-IP limits)
+| Method + path | Limit | Body → Response |
+|---|---|---|
+| `POST /hiring/applications` | 5/hour | `{ turnstileToken?, website?: "" /*honeypot, must be empty*/ }` → `{ id, referenceCode, accessToken }` (201). 400 `CAPTCHA_FAILED`. |
+| `GET /hiring/applications/me` | 120/hour | token → `HiringApplication` |
+| `PATCH /hiring/applications/me` | 120/hour | partial editable fields + `panNumber?`, `aadhaarNumber?`, `consent?: true` → `HiringApplication`. Only in `draft` or `changes_requested`, else 409 `APPLICATION_LOCKED`. 409 `DUPLICATE_APPLICATION` for an existing PAN/Aadhaar hash on an open application. |
+| `PUT /hiring/applications/me/documents/:kind` | 40/hour | raw body, same rules/limits/errors as pandit documents → `DocumentSummary` |
+| `DELETE /hiring/applications/me/documents/:id` | 40/hour | → 204 (locked states as above) |
+| `POST /hiring/applications/me/submit` | 10/hour | → `HiringApplication` (`submitted`). 409 `APPLICATION_INCOMPLETE` with `details.missing`. |
+| `GET /hiring/status?reference=&token=` | 60/hour | → `{ status, reviewNote, interview }` only (tiny public view; same data as `/me`) — 404 `APPLICATION_NOT_FOUND` for any mismatch |
+
+## Admin endpoints (new permissions below; admin/super_admin always)
+| Method + path | Permission | Body → Response |
+|---|---|---|
+| `GET /admin/hiring?status=&q=&cursor=&limit=` | `hiring.view` | → `{ items: HiringRow[], nextCursor }` (queue: oldest `submittedAt` first for `submitted`). `q` = name prefix or reference code |
+| `GET /admin/hiring/counts` | `hiring.view` | → `{ counts: Record<HiringStatus, number> }` (drafts excluded from the badge total) |
+| `GET /admin/hiring/:id` | `hiring.view` | → `HiringApplication` + `{ phone (masked), email (masked), events, interviews, aadhaarDuplicate: false }` |
+| `GET /admin/hiring/:id/documents/:docId/url` | `hiring.documents` | → `{ url, expiresAt }` (5 min, audited) |
+| `PATCH /admin/hiring/:id/documents/:docId` | `hiring.documents` | `{ review: 'accepted'\|'rejected', note? }` |
+| `POST /admin/hiring/:id/transitions` | `hiring.review` | `{ action: 'request_changes'\|'schedule_interview'\|'pass'\|'reject'\|'reopen', note?, scheduledAt?, meetUrl? }` (`request_changes`, `reject`, `reopen` need a note) |
+| `POST /admin/hiring/:id/create-account` | `hiring.accounts` | `{ loginEmail: email, temporaryPassword?: string(10..64) }` → `{ userId, panditId, loginEmail, temporaryPassword, loginUrl }` (201, shown once). 409 `INVALID_TRANSITION` unless `passed`; 409 `EMAIL_IN_USE` (login email already has a Firebase/Trideva account: the response does NOT say whose); 409 `DOCUMENTS_NOT_ACCEPTED` (photo, aadhaar, pan must be `accepted`); 503 `AUTH_NOT_CONFIGURED` |
+| `POST /admin/hiring/:id/reset-password` | `hiring.accounts` | after conversion: `{ temporaryPassword? }` → `{ temporaryPassword }` once; sets `must_change_password` again |
+
+New permissions (catalogue additions): `hiring.view`, `hiring.documents`, `hiring.review`, `hiring.accounts`. Rule: any other `hiring.*` requires `hiring.view`.
+`POST /admin/hiring/:id/create-account` and `reset-password` hand out credentials, so they are audited with the password redacted and never delegated by default.
+
+Error codes added: `HIRING_REQUIRED` 403, `CAPTCHA_FAILED` 400, `DUPLICATE_APPLICATION` 409, `EMAIL_IN_USE` 409, `DOCUMENTS_NOT_ACCEPTED` 409,
+`PASSWORD_CHANGE_REQUIRED` 403.
+
+## Data (migration `0007_hiring.sql` + `backend/src/db/schema/hiring.ts`)
+`hiring_applications` (all fields above; `phone_enc/phone_hash`, `email_enc/email_hash`, `pan_enc/pan_hash/pan_last4`, `aadhaar_hash`, `access_token_hash` unique,
+`reference_code` unique, `service_location geography(Point)` + GiST, `weekly_availability jsonb`, `status`, `user_id` nullable FK set on conversion, `consent_accepted_at`, `consent_ip`, `submitted_at`),
+`hiring_documents` (like `pandit_documents`, FK to application), `hiring_status_events`, `hiring_interviews`; `users.must_change_password boolean not null default false`;
+unique partial indexes on `aadhaar_hash` / `pan_hash` where status not in (`draft`, `rejected`). RLS on, no policies. On conversion the application's
+documents are copied into `pandit_documents` (same storage path, review `accepted`), weekly windows into `pandit_weekly_availability`.
+Drafts untouched for 14 days are purge candidates (a purge job is NOT built yet; documented as an open item).
+
+## Frontend
+Public (no login, locale-aware, SEO-light, mobile first):
+`/[locale]/become-a-pandit` (why join, steps, requirements, "Start application" and "Resume / check status"),
+`/become-a-pandit/apply` (steps: contact + consent-free basics → personal → documents (photo, Aadhaar + number, PAN + number, certificates) → professional (education, experience, specializations, languages)
+→ service area (map + radius circle) → weekly schedule → consent + review & submit; autosave per step; resumes from the token in `localStorage`; Turnstile widget when the site key is set; honeypot),
+success screen with the reference code and a link/QR-free "save this" notice, `/become-a-pandit/status` (reference + token, or auto from `localStorage`; shows the review note, interview link, and an "Edit your application" button in `changes_requested`).
+Admin: `/admin/hiring` queue (status tabs + counts) and `/admin/hiring/[id]` (documents with signed-URL viewer, checklist, timeline, action panel incl. interview scheduler, and for `passed`: **Create pandit account** dialog (login email prefilled from the application, optional temporary password, result card with copy buttons + share text, shown once)).
+Pandit portal after first login: forced `/pandit/change-password` while `Me.mustChangePassword`; dashboard shows the onboarding checklist (change password, bank, training, policies, schedule confirmed, awaiting admin approval).
+The sidebar section "Pandit onboarding" becomes **Hiring** (applications) and **Pandits** (accounts in training/active), gated by the new permissions.
+All copy in `en.json` + `hi.json`.
+
+## Addendum 2 clarification: the verification state machine does not change
+`backend/src/modules/pandits/verification-state-machine.ts` (actions, transitions, side effects, `approve` prerequisites, suspend/reinstate/deactivate) stays exactly as it is.
+The public hiring application only covers the intake and early screening; it has its own small status set (`draft … passed`) that mirrors the
+first stages (`pending` → `documents_submitted` → `interview_scheduled`). When an admin creates the account for a `passed` application,
+the `pandit_profiles` row is inserted directly at `trial_puja` with a `pandit_status_events` row (`action: 'account_created'`, `from_status: null`), and from there
+`approve` / `reject` / `suspend` / `reinstate` / `deactivate` work through the same single transition function as today. No new transition is added to the machine.
+
+## Addendum implementation notes (backend is authoritative, added 2026-11-23)
+- Migration `0006_staff.sql` (adds `staff` to the `user_roles` check in one `ALTER TABLE`, creates `staff_permissions`) is validated in a
+  throwaway schema (`test/staff-db.e2e-spec.ts`) but NOT applied to the live `public` schema.
+- `Me.permissions` is returned by `GET /me`, `PATCH /me` and `POST /auth/session` (all 8 for admin/super_admin, the ticked set for staff, `[]` otherwise).
+- 403 for a missing feature is `{ code: 'FORBIDDEN', details: { required: Permission[] } }`. On a route the list is everything the route needs
+  (document URL / review: `['pandits.view','pandits.documents']`; bank status: `['pandits.view','pandits.review']`); on `POST .../transitions` it is
+  the single permission of the requested action, and it is checked before any validation or state rule.
+- `PUT|DELETE /admin/users/:id/roles/staff` is always 403 (the message points to `/admin/staff`): the `staff` role only exists together with its audited
+  permission set. Granting/revoking `pandit` / `temple_admin` / `admin` / `super_admin` is unchanged and stays admin-only (staff get 403 even with `users.view`).
+- `GET /admin/staff` returns `StaffMember.email` masked; `userId` is the `users.id`. `POST /admin/staff` matches the email case-insensitively.
+  `StaffMember.updatedAt` is the latest of the role grant and the newest permission row (unchanged permissions keep their timestamp on a replace).
+- `DELETE /admin/staff/:userId` and `PUT .../permissions` on a user who is not staff (or does not exist) are 404 `STAFF_NOT_FOUND`.
+- Firebase claims mirroring after a staff add/remove is best-effort (logged on failure): authorization reads the DB, claims are only a UI hint.
+- Training admin: `GET /admin/training/modules` lists ACTIVE modules ordered by `position`; `DELETE` is a soft delete and the slug stays reserved
+  (a retired module's slug still returns 409 `SLUG_TAKEN`). `PATCH` accepts `quiz: null` (video-only) and nullable `titleHi` / `descriptionEn` / `descriptionHi`
+  (empty string -> null). Quiz questions: `{ id, text:{en,hi?}, options:{en,hi?}[2..6], correctIndex }`, 1..30 questions, unique ids.
+- Policy admin: `POST /admin/policies` assigns `version = max(kind) + 1` under an advisory lock; there is no update or delete.
+- Audit actions written: `staff.add`, `staff.permissions.set`, `staff.remove`, `training.module.create|update|delete`, `policy.create`
+  (module/policy audit rows hold a summary only, never the quiz answers or policy body).

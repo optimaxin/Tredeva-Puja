@@ -5,14 +5,14 @@ import { ErrorNotice, ListSkeleton } from "@/components/account/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Link, useRouter } from "@/i18n/navigation";
-import { panditApi, type PanditApplication } from "@/lib/api/pandit";
+import { Link } from "@/i18n/navigation";
+import type { PanditApplication } from "@/lib/api/pandit";
 import { computeMissing, CHECKLIST_KEYS } from "@/lib/pandit/application";
 import { formatDateTime } from "./format";
 import { PanditShell } from "./pandit-shell";
 import { StatusBadge } from "./status";
 import { StatusStepper } from "./status-stepper";
-import { useApiAction } from "./use-api-action";
+import { OnboardingChecklist } from "./onboarding-checklist";
 import { useApplication } from "./use-application";
 import { useIdentityErrorMessage } from "@/components/account/feedback";
 
@@ -39,24 +39,19 @@ export function PanditDashboard() {
   );
 }
 
+/** No profile yet: pandit accounts come from the public hiring form, not from here. */
 function StartCard() {
   const t = useTranslations("pandit.dashboard");
-  const router = useRouter();
-  const { busy, error, run } = useApiAction();
   return (
-    <Card className="flex flex-col gap-4">
-      <h2 className="type-h3 text-ctx-heading">{t("startTitle")}</h2>
-      <p className="type-body text-ctx-body">{t("startBody")}</p>
-      {error ? <ErrorNotice>{error}</ErrorNotice> : null}
-      <div>
-        <Button
-          disabled={busy}
-          onClick={async () => {
-            const result = await run(() => panditApi.startApplication());
-            if (result.ok) router.push("/pandit/apply");
-          }}
-        >
-          {busy ? t("starting") : t("start")}
+    <Card className="flex flex-col gap-4" data-testid="no-profile">
+      <h2 className="type-h3 text-ctx-heading">{t("noProfileTitle")}</h2>
+      <p className="type-body text-ctx-body">{t("noProfileBody")}</p>
+      <div className="flex flex-wrap gap-3">
+        <Button asChild>
+          <Link href="/become-a-pandit">{t("noProfileCta")}</Link>
+        </Button>
+        <Button asChild variant="secondary-light">
+          <Link href="/become-a-pandit/status">{t("noProfileStatus")}</Link>
         </Button>
       </div>
     </Card>
@@ -107,6 +102,8 @@ function ApplicationOverview({ app }: { app: PanditApplication }) {
           </div>
         ) : null}
       </Card>
+
+      {app.status === "trial_puja" ? <OnboardingChecklist app={app} /> : null}
 
       {app.status === "pending" ? (
         <Card className="flex flex-col gap-4">

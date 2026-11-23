@@ -50,6 +50,8 @@ export interface StepProps {
     uploaded: (doc: DocumentSummary) => void;
     deleted: (id: string) => void;
   };
+  /** Overrides the "Next" label of the submit button (the standalone bank page uses "Save"). */
+  nextLabel?: string;
 }
 
 function StepForm({
@@ -622,6 +624,7 @@ export function AreaStep({ app, onSaved, onBack }: StepProps) {
           latitude={v.latitude}
           longitude={v.longitude}
           label={t("area.mapLabel")}
+          radiusKm={Number(v.radiusKm) > 0 ? Number(v.radiusKm) : null}
           onPick={(lat, lng) =>
             setV((s) => ({ ...s, latitude: round(lat), longitude: round(lng) }))
           }
@@ -688,7 +691,7 @@ export function AreaStep({ app, onSaved, onBack }: StepProps) {
 // ---------------------------------------------------------------------------------------
 // 6. Bank
 // ---------------------------------------------------------------------------------------
-export function BankStep({ app, onSaved, onBack }: StepProps) {
+export function BankStep({ app, onSaved, onBack, nextLabel }: StepProps) {
   const t = useTranslations("pandit.apply");
   const err = useErr();
   const [v, setV] = useState<BankValues>(() => bankFromApp(app));
@@ -701,6 +704,7 @@ export function BankStep({ app, onSaved, onBack }: StepProps) {
   return (
     <StepForm
       title={t("steps.bank")}
+      nextLabel={nextLabel}
       busy={busy}
       error={error}
       onBack={onBack}

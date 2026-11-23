@@ -43,6 +43,7 @@ export function RouteGate({
     hasUser: user !== null,
     sessionStatus: session.status,
     roles: session.roles,
+    permissions: session.permissions,
     signingOut: session.signingOut,
   });
 

@@ -3,6 +3,9 @@ import { and, desc, eq, exists, inArray, sql } from 'drizzle-orm';
 import { DbService } from '../../../db/db.module.js';
 import { ROLES, type Locale, type Role } from '../../../db/schema/enums.js';
 import { userRoles, users } from '../../../db/schema/users.js';
+import { staffPermissions } from '../../../db/schema/staff.js';
+import type { Permission } from '../../../db/schema/permissions.js';
+import { effectivePermissions } from '../../staff/permissions.js';
 import { adminAuditLog } from '../../../db/schema/admin-audit-log.js';
 import type { AuthUser } from '../../auth/auth.types.js';
 import { redactPii } from '../../admin/pii-mask.js';
@@ -26,6 +29,8 @@ const userColumns = {
   photoUrl: users.photoUrl,
   locale: users.locale,
   phoneVerifiedAt: users.phoneVerifiedAt,
+  mustChangePassword: users.mustChangePassword,
+  passwordBaselineAt: users.passwordBaselineAt,
   createdAt: users.createdAt,
 };
 
@@ -83,6 +88,16 @@ export class DrizzleUsersRepository implements UsersRepository {
     return row ?? null;
   }
 
+  async findByEmailHash(emailHash: string): Promise<UserRecord | null> {
+    const [row] = await this.db
+      .select(userColumns)
+      .from(users)
+      .where(eq(users.emailHash, emailHash))
+      .orderBy(users.createdAt)
+      .limit(1);
+    return row ?? null;
+  }
+
   async markPhoneVerified(
     id: string,
     phone: { phoneEnc: string; phoneHash: string },
@@ -110,6 +125,15 @@ export class DrizzleUsersRepository implements UsersRepository {
         ...(patch.displayName !== undefined && { displayName: patch.displayName }),
         ...(patch.locale !== undefined && { locale: patch.locale }),
       })
+      .where(eq(users.id, id))
+      .returning(userColumns);
+    return row ?? null;
+  }
+
+  async clearMustChangePassword(id: string): Promise<UserRecord | null> {
+    const [row] = await this.db
+      .update(users)
+      .set({ mustChangePassword: false })
       .where(eq(users.id, id))
       .returning(userColumns);
     return row ?? null;
@@ -148,6 +172,7 @@ export class DrizzleUsersRepository implements UsersRepository {
         id: users.id,
         firebaseUid: users.firebaseUid,
         phoneVerifiedAt: users.phoneVerifiedAt,
+        mustChangePassword: users.mustChangePassword,
         role: userRoles.role,
       })
       .from(users)
@@ -155,12 +180,16 @@ export class DrizzleUsersRepository implements UsersRepository {
       .where(eq(users.firebaseUid, firebaseUid));
     const first = rows[0];
     if (!first) return null;
-    const roles = rows.flatMap((r) => (r.role ? [r.role] : []));
+    const roles = sortRoles(rows.flatMap((r) => (r.role ? [r.role] : [])));
+    // Only staff need a permission lookup (admins hold everything, customers nothing).
+    const granted = roles.includes('staff') ? await this.getPermissions(first.id) : [];
     return {
       id: first.id,
       firebaseUid: first.firebaseUid,
-      roles: sortRoles(roles),
+      roles,
+      permissions: effectivePermissions(roles, granted),
       phoneVerified: first.phoneVerifiedAt !== null,
+      mustChangePassword: first.mustChangePassword,
     };
   }
 
@@ -170,6 +199,14 @@ export class DrizzleUsersRepository implements UsersRepository {
       .from(userRoles)
       .where(eq(userRoles.userId, userId));
     return sortRoles(rows.map((r) => r.role));
+  }
+
+  async getPermissions(userId: string): Promise<Permission[]> {
+    const rows = await this.db
+      .select({ permission: staffPermissions.permission })
+      .from(staffPermissions)
+      .where(eq(staffPermissions.userId, userId));
+    return rows.map((r) => r.permission);
   }
 
   async getRolesForUsers(userIds: string[]): Promise<Map<string, Role[]>> {

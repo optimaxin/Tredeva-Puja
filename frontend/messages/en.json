@@ -71,6 +71,50 @@
     "adminPandit": {
       "title": "Pandit application",
       "description": "Review one pandit application."
+    },
+    "adminStaff": {
+      "title": "Staff and access",
+      "description": "Choose which features each staff member can use."
+    },
+    "adminTraining": {
+      "title": "Training content",
+      "description": "Manage training videos and quizzes for pandits."
+    },
+    "adminPolicies": {
+      "title": "Policies",
+      "description": "Publish new versions of pandit policies."
+    },
+    "adminUsers": {
+      "title": "Users",
+      "description": "A read-only list of users."
+    },
+    "becomePandit": {
+      "title": "Become a pandit",
+      "description": "Join Tredeva Puja as a pandit. Apply online in about 15 minutes, no account needed."
+    },
+    "becomePanditApply": {
+      "title": "Pandit application",
+      "description": "Apply to become a Tredeva Puja pandit."
+    },
+    "becomePanditStatus": {
+      "title": "Application status",
+      "description": "Check where your pandit application stands."
+    },
+    "adminHiring": {
+      "title": "Hiring",
+      "description": "Review pandit hiring applications."
+    },
+    "adminHiringDetail": {
+      "title": "Hiring application",
+      "description": "Review a pandit hiring application."
+    },
+    "panditChangePassword": {
+      "title": "Change password",
+      "description": "Set a new password for your pandit account."
+    },
+    "panditBank": {
+      "title": "Bank details",
+      "description": "Add the bank account for your payouts."
     }
   },
   "common": {
@@ -177,6 +221,14 @@
         "confirmTitle": "Confirm your email",
         "confirmBody": "To finish signing in, enter the email address the link was sent to.",
         "confirm": "Finish signing in"
+      },
+      "password": {
+        "toggle": "Sign in with email and password",
+        "title": "Email and password",
+        "hint": "For pandits and team members who were given a login by Tredeva Puja.",
+        "label": "Password",
+        "required": "Enter your password.",
+        "submit": "Sign in"
       }
     },
     "errors": {
@@ -203,7 +255,9 @@
       "alreadyLinked": "A phone number is already linked to your account. If it isn’t the one you entered, please contact the Tredeva Puja team.",
       "requiresRecentLogin": "For your security, please sign out, sign in again and then verify your phone.",
       "notSignedIn": "You’re signed out. Please sign in again to verify your phone.",
-      "phoneGeneric": "We couldn’t verify your phone number. Please try again."
+      "phoneGeneric": "We couldn’t verify your phone number. Please try again.",
+      "invalidCredentials": "That email or password is not correct. Check it and try again.",
+      "weakPassword": "That password is too weak. Choose a longer one."
     },
     "phoneVerification": {
       "heading": "Verify your phone number",
@@ -403,7 +457,8 @@
       "careers": "Careers",
       "blog": "Blog",
       "press": "Press",
-      "contact": "Contact"
+      "contact": "Contact",
+      "becomePandit": "Become a pandit"
     },
     "legal": {
       "heading": "Legal",
@@ -892,7 +947,20 @@
     "QUIZ_ATTEMPTS_EXHAUSTED": "You have used all attempts for this quiz. Please contact the Tredeva Puja team.",
     "MODULE_NOT_FOUND": "That training module no longer exists.",
     "POLICY_NOT_FOUND": "That policy no longer exists.",
-    "DUPLICATE_IDENTITY": "These identity details are already used on another application. If this is a mistake, please contact the Tredeva Puja team."
+    "DUPLICATE_IDENTITY": "These identity details are already used on another application. If this is a mistake, please contact the Tredeva Puja team.",
+    "STORAGE_UNAVAILABLE": "File storage is temporarily unavailable. Please try again in a moment.",
+    "ALREADY_STAFF": "That person is already on the staff.",
+    "ALREADY_ADMIN": "Admins already have every feature, so they can’t be added as staff.",
+    "STAFF_NOT_FOUND": "That staff member no longer exists.",
+    "SLUG_TAKEN": "That short name is already used by another module.",
+    "INVALID_CURSOR": "The list expired. Please reload it.",
+    "FORBIDDEN_NEEDS": "You don’t have access to this. It needs: {features}.",
+    "HIRING_REQUIRED": "Pandit accounts are created after you apply through the hiring form. Please apply there first.",
+    "CAPTCHA_FAILED": "We couldn’t confirm you are a person. Please try the check again.",
+    "DUPLICATE_APPLICATION": "An application with these ID details already exists. If it is yours, check its status instead of applying again.",
+    "EMAIL_IN_USE": "That login email is already used by another account. Use a different email.",
+    "DOCUMENTS_NOT_ACCEPTED": "The photo, Aadhaar and PAN documents must all be accepted before an account can be created.",
+    "PASSWORD_CHANGE_REQUIRED": "Please set a new password first."
   },
   "account": {
     "title": "Your account",
@@ -943,7 +1011,8 @@
         "admin": "Admin",
         "super_admin": "Super admin",
         "temple_admin": "Temple admin",
-        "signOut": "Sign out"
+        "signOut": "Sign out",
+        "staff": "Staff"
       },
       "phoneVerified": "Phone verified",
       "phoneNotVerifiedNote": "Your phone number isn’t verified yet. You need a verified number to book a puja.",
@@ -1102,7 +1171,8 @@
       "dashboard": "Dashboard",
       "apply": "Application",
       "training": "Training",
-      "availability": "Availability"
+      "availability": "Availability",
+      "bank": "Bank"
     },
     "status": {
       "pending": "Application in progress",
@@ -1147,7 +1217,11 @@
       "goTraining": "Training and policies",
       "goAvailability": "Availability",
       "online": "Online",
-      "offline": "Offline"
+      "offline": "Offline",
+      "noProfileTitle": "You don’t have a pandit account yet",
+      "noProfileBody": "Pandits join through our hiring form, which anyone can fill without signing in. After you pass, we create your account and give you a login.",
+      "noProfileCta": "Apply to become a pandit",
+      "noProfileStatus": "Check my application status"
     },
     "apply": {
       "title": "Pandit application",
@@ -1442,6 +1516,53 @@
         "as": "Assamese",
         "ne": "Nepali"
       }
+    },
+    "onboarding": {
+      "title": "Finish setting up",
+      "lead": "You passed the screening. Complete these steps, and the review team will approve you.",
+      "loading": "Loading your checklist…",
+      "retry": "Try again",
+      "open": "Do it now",
+      "done": "Done",
+      "todo": "To do",
+      "progress": "{done} of {total}",
+      "items": {
+        "password": "Change your temporary password",
+        "bank": "Add your bank account",
+        "training": "Complete the training videos and quizzes",
+        "policies": "Read and accept the policies",
+        "schedule": "Confirm your weekly schedule",
+        "approval": "Approval by the review team"
+      },
+      "awaiting": "You have done everything on your side. The review team will approve you soon."
+    },
+    "password": {
+      "title": "Change your password",
+      "lead": "Choose a new password for your account.",
+      "forcedLead": "You signed in with a temporary password. Choose your own password to continue.",
+      "current": "Current password",
+      "currentHint": "The temporary password you were given.",
+      "new": "New password",
+      "newHint": "At least 10 characters, with letters and numbers.",
+      "confirm": "Confirm new password",
+      "submit": "Change password",
+      "saving": "Saving…",
+      "updatedFinishing": "Your password was changed. We are finishing setting up your account.",
+      "retryFinish": "Finish setup",
+      "errors": {
+        "required": "This field is required.",
+        "short": "Use at least 10 characters.",
+        "long": "That password is too long.",
+        "weak": "Use both letters and numbers.",
+        "same": "Choose a password different from the temporary one.",
+        "mismatch": "The passwords don’t match."
+      }
+    },
+    "bankPage": {
+      "title": "Bank details",
+      "lead": "Where we send your earnings. We verify the account before the first payout.",
+      "save": "Save bank details",
+      "saved": "Bank details saved."
     }
   },
   "admin": {
@@ -1450,7 +1571,12 @@
     "nav": {
       "label": "Admin sections",
       "dashboard": "Dashboard",
-      "pandits": "Pandit onboarding"
+      "pandits": "Pandits",
+      "training": "Training content",
+      "policies": "Policies",
+      "users": "Users",
+      "staff": "Staff and access",
+      "hiring": "Hiring"
     },
     "status": {
       "pending": "Application in progress",
@@ -1465,7 +1591,10 @@
     "overview": {
       "title": "Admin",
       "lead": "Where pandit onboarding stands right now.",
-      "countsLabel": "Applications by status"
+      "countsLabel": "Applications by status",
+      "leadSections": "Pick a section to get started.",
+      "sections": "Your sections",
+      "noSections": "No sections are turned on for your account yet. Ask an admin for access."
     },
     "queue": {
       "title": "Pandit onboarding",
@@ -1556,7 +1685,8 @@
       "accept": "Accept",
       "reject": "Reject",
       "confirmReject": "Confirm rejection",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "noAccess": "You don’t have access to open documents."
     },
     "actions": {
       "none": "No actions are available at this stage.",
@@ -1609,6 +1739,658 @@
           "required": "Add the meeting link.",
           "invalid": "Enter a link that starts with https://"
         }
+      },
+      "noPermission": "You don’t have permission to take actions on this application."
+    },
+    "access": {
+      "title": "You don’t have access to this section",
+      "body": "Ask an admin to turn this feature on for your account.",
+      "adminOnly": "Only admins can open this section.",
+      "needs": "Needs: {features}",
+      "back": "Back to the dashboard"
+    },
+    "staff": {
+      "title": "Staff and access",
+      "lead": "Give your team access to exactly the features they need. A person must have signed in to Tredeva Puja once before you can add them.",
+      "add": "Add staff",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "empty": "No staff yet. Add someone to share the work.",
+      "listLabel": "Staff members",
+      "unnamed": "Unnamed",
+      "since": "On the team since {date}",
+      "edit": "Edit access",
+      "remove": "Remove",
+      "features": "Features",
+      "noFeatures": "No features turned on yet.",
+      "removeTitle": "Remove {name} from staff?",
+      "removeBody": "They lose all access to the admin area straight away. Their account stays.",
+      "removing": "Removing…",
+      "confirmRemove": "Yes, remove",
+      "cancel": "Cancel",
+      "loadMore": "Load more",
+      "added": "{name} was added to the staff.",
+      "updated": "Access updated for {name}.",
+      "removed": "{name} was removed from the staff.",
+      "close": "Close",
+      "sheetAddTitle": "Add staff",
+      "sheetAddLead": "Enter the email they signed in with, then tick what they may do.",
+      "sheetEditTitle": "Access for {name}",
+      "sheetEditLead": "Changes apply the next time they open a page.",
+      "email": "Email address",
+      "emailHint": "The email they used to sign in to Tredeva Puja.",
+      "saving": "Saving…",
+      "addSubmit": "Add to staff",
+      "save": "Save access",
+      "errors": {
+        "userNotFound": "There is no account with that email yet. Ask them to sign in to Tredeva Puja once, then try again.",
+        "alreadyStaff": "That person is already on the staff. Use Edit access instead.",
+        "alreadyAdmin": "Admins already have every feature, so they can’t be added as staff.",
+        "email": {
+          "required": "Enter their email address.",
+          "invalid": "Enter a valid email address."
+        },
+        "permissions": {
+          "none": "Tick at least one feature."
+        }
+      }
+    },
+    "training": {
+      "title": "Training content",
+      "lead": "The videos and quizzes pandits complete before they can be approved.",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "newModule": "New module",
+      "empty": "No training modules yet. Add the first one.",
+      "listLabel": "Training modules",
+      "positionLabel": "position {n}",
+      "edit": "Edit",
+      "delete": "Delete",
+      "required": "Required",
+      "optional": "Optional",
+      "questions": "{count, plural, one {# question} other {# questions}}",
+      "noQuiz": "Video only",
+      "passAt": "Pass at {percent}%",
+      "inactive": "Deleted",
+      "deleteTitle": "Delete “{title}”?",
+      "deleteBody": "Pandits will no longer see it. Progress already recorded is kept.",
+      "deleting": "Deleting…",
+      "confirmDelete": "Yes, delete",
+      "cancel": "Cancel",
+      "deleted": "“{title}” was deleted.",
+      "created": "“{title}” was created.",
+      "saved": "“{title}” was saved.",
+      "editTitle": "Edit “{title}”",
+      "newTitle": "New training module",
+      "formLead": "Hindi text is optional. Pandits who use Hindi see it when it is filled in.",
+      "slug": "Short name",
+      "slugHint": "Lowercase letters, numbers and hyphens, 3 to 60 characters. It can’t be changed later.",
+      "slugLocked": "The short name can’t be changed.",
+      "titleEn": "Title (English)",
+      "titleHi": "Title (Hindi)",
+      "descriptionEn": "Description (English)",
+      "descriptionHi": "Description (Hindi)",
+      "videoUrl": "Video link",
+      "videoUrlHint": "A secure (https) link to the video file or page.",
+      "position": "Order",
+      "positionHint": "Lower numbers come first.",
+      "passPercent": "Pass mark (%)",
+      "passPercentHint": "The score a pandit needs on the quiz, from 1 to 100.",
+      "requiredLabel": "Pandits must finish this before approval",
+      "fixErrors": "Please fix the highlighted fields.",
+      "saving": "Saving…",
+      "save": "Save changes",
+      "create": "Create module",
+      "errors": {
+        "slug": {
+          "required": "Enter a short name.",
+          "invalid": "Use 3 to 60 lowercase letters, numbers or hyphens."
+        },
+        "titleEn": {
+          "required": "Enter an English title."
+        },
+        "videoUrl": {
+          "required": "Enter the video link.",
+          "invalid": "The link must start with https://."
+        },
+        "position": {
+          "invalid": "Enter a whole number, 0 or more."
+        },
+        "passPercent": {
+          "invalid": "Enter a whole number from 1 to 100."
+        },
+        "slugTaken": "Another module already uses this short name."
+      },
+      "quiz": {
+        "title": "Quiz",
+        "enable": "This module has a quiz",
+        "help": "Up to {max} questions. Pick the correct answer for each one. Pandits never see which answer is correct.",
+        "disabledHelp": "Without a quiz, pandits only need to watch the video.",
+        "question": "Question {n}",
+        "removeQuestion": "Remove question",
+        "textEn": "Question {n} (English)",
+        "textHi": "Question {n} (Hindi)",
+        "options": "Answers for question {n}",
+        "correct": "Correct",
+        "markCorrect": "Answer {n} is correct for question {q}",
+        "optionEn": "Answer {n} (English)",
+        "optionHi": "Answer {n} (Hindi)",
+        "removeOption": "Remove answer {n} of question {q}",
+        "addOption": "Add answer",
+        "addQuestion": "Add question",
+        "errors": {
+          "empty": "Add at least one question, or turn the quiz off.",
+          "tooMany": "A quiz can have at most {max} questions.",
+          "textRequired": "Enter the question in English.",
+          "optionCount": "A question needs between {min} and {max} answers.",
+          "optionRequired": "Enter this answer in English.",
+          "correctRequired": "Choose the correct answer.",
+          "id": {
+            "duplicate": "Two questions share the same id.",
+            "required": "The question needs an id."
+          }
+        }
+      }
+    },
+    "policies": {
+      "title": "Policies",
+      "lead": "Every change is a new version. Pandits must acknowledge the latest version of each required policy.",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "newVersion": "New version",
+      "empty": "No policies yet. Publish the first one.",
+      "kinds": {
+        "pandit_agreement": "Pandit agreement",
+        "code_of_conduct": "Code of conduct",
+        "privacy": "Privacy policy"
+      },
+      "version": "Version {n}",
+      "latest": "Latest",
+      "required": "Required",
+      "optional": "Optional",
+      "publishedOn": "Published {date}",
+      "hasHindi": "Hindi text included",
+      "noHindi": "English only",
+      "read": "Read this version",
+      "newTitle": "Publish a new policy version",
+      "immutable": "A published version can’t be edited. Publishing creates the next version, and pandits will be asked to acknowledge it.",
+      "kind": "Policy",
+      "titleEn": "Title (English)",
+      "titleHi": "Title (Hindi)",
+      "bodyEn": "Text (English)",
+      "bodyHi": "Text (Hindi)",
+      "bodyHint": "Formatting: # headings, - bullet lists, **bold**, *italic*.",
+      "bodyHiHint": "Optional. Same formatting.",
+      "requiredLabel": "Pandits must acknowledge this policy before approval",
+      "preview": "Preview",
+      "previewEn": "English",
+      "previewHi": "Hindi",
+      "previewEmpty": "Nothing to preview yet.",
+      "confirm": "This will publish version {version} of the {kind}. It can’t be edited afterwards. Select the button again to confirm.",
+      "publishing": "Publishing…",
+      "confirmPublish": "Confirm: publish version {version}",
+      "publish": "Publish version {version}",
+      "cancel": "Cancel",
+      "published": "{kind}: version {version} is published.",
+      "errors": {
+        "titleEn": {
+          "required": "Enter an English title.",
+          "tooLong": "The title is too long."
+        },
+        "titleHi": {
+          "tooLong": "The title is too long."
+        },
+        "bodyEn": {
+          "required": "Enter the English text.",
+          "tooLong": "The text is too long."
+        },
+        "bodyHi": {
+          "tooLong": "The text is too long."
+        }
+      }
+    },
+    "users": {
+      "title": "Users",
+      "lead": "A read-only list. Phone numbers and emails are masked.",
+      "filter": "Filter by role",
+      "allRoles": "All roles",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "empty": "No users match.",
+      "listLabel": "Users",
+      "unnamed": "No name yet",
+      "roles": "Roles",
+      "joined": "Joined {date}",
+      "loadMore": "Load more"
+    },
+    "hiring": {
+      "title": "Hiring",
+      "lead": "Applications from the public hiring form. Review documents, hold the interview, then create the pandit’s account.",
+      "tabsLabel": "Filter by status",
+      "all": "All",
+      "search": "Search by name or reference",
+      "searchPlaceholder": "Name or TP-…",
+      "searchButton": "Search",
+      "empty": "No applications match.",
+      "unnamed": "Unnamed applicant",
+      "documents": "{accepted} of {total} documents accepted",
+      "submitted": "Submitted {date}",
+      "notSubmitted": "Not submitted yet",
+      "loadMore": "Load more",
+      "loading": "Loading…",
+      "retry": "Try again"
+    },
+    "hiringActions": {
+      "none": "No actions are available at this stage.",
+      "label": "Available actions",
+      "noPermission": "You don’t have permission to take actions on applications.",
+      "names": {
+        "request_changes": "Request changes",
+        "schedule_interview": "Schedule interview",
+        "pass": "Mark passed",
+        "reject": "Reject",
+        "reopen": "Reopen"
+      },
+      "help": {
+        "request_changes": "Sends the application back to the applicant with your note. They can edit it and submit again.",
+        "schedule_interview": "Sets the video interview. The applicant sees the time and meeting link on the status page.",
+        "pass": "Records that the applicant passed. You can then create their pandit account.",
+        "reject": "Rejects the application. The applicant sees your note.",
+        "reopen": "Puts a rejected application back in review."
+      },
+      "scheduledAt": "Interview date and time",
+      "meetUrl": "Meeting link",
+      "meetUrlHint": "A Google Meet link starting with https://",
+      "note": "Note",
+      "noteOptional": "Note (optional)",
+      "noteHint": {
+        "required": "Required. Recorded in the timeline and shown to the applicant where relevant.",
+        "optional": "Recorded in the timeline."
+      },
+      "confirm": "Confirm",
+      "working": "Working…",
+      "cancel": "Cancel",
+      "errors": {
+        "note": {
+          "required": "Add a note for this action.",
+          "tooLong": "The note is too long (1000 characters at most)."
+        },
+        "scheduledAt": {
+          "required": "Choose the interview date and time.",
+          "past": "Choose a time in the future."
+        },
+        "meetUrl": {
+          "https": "Enter a link that starts with https://"
+        }
+      }
+    },
+    "hiringDetail": {
+      "back": "Back to hiring",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "unnamed": "Unnamed applicant",
+      "reference": "Reference",
+      "duplicateAadhaar": "This Aadhaar fingerprint is already on another application. Check carefully before going further.",
+      "contact": "Contact (masked)",
+      "location": "City and state",
+      "dateOfBirth": "Date of birth",
+      "experience": "Experience",
+      "years": "{count, plural, one {# year} other {# years}}",
+      "pan": "PAN",
+      "aadhaar": "Aadhaar",
+      "provided": "Provided",
+      "serviceArea": "Service area",
+      "radius": "{km} km around {text}",
+      "submitted": "Submitted",
+      "scheduleSummary": "{count, plural, one {# weekly time window} other {# weekly time windows}} given.",
+      "actionsTitle": "Actions",
+      "checklistTitle": "Checklist",
+      "items": {
+        "fullName": "Full name",
+        "phone": "Phone number",
+        "dateOfBirth": "Date of birth",
+        "photo": "Photo",
+        "aadhaar": "Aadhaar number and document",
+        "pan": "PAN number and document",
+        "education": "Education",
+        "experience": "Years of experience",
+        "specializations": "Specializations",
+        "languages": "Languages",
+        "serviceArea": "Service area",
+        "schedule": "Weekly schedule",
+        "consent": "Consent given"
+      },
+      "done": "Complete",
+      "missing": "Missing",
+      "documentsTitle": "Documents",
+      "noDocuments": "No documents uploaded.",
+      "interviewsTitle": "Interviews",
+      "outcome": {
+        "scheduled": "Scheduled",
+        "passed": "Passed",
+        "failed": "Failed",
+        "no_show": "No show"
+      },
+      "meetLink": "Meeting link",
+      "timelineTitle": "Timeline",
+      "byAdmin": "By the review team",
+      "byApplicant": "By the applicant",
+      "account": {
+        "title": "Create the pandit’s account",
+        "passedHelp": "This applicant passed. Create their login now: you give them an email and a temporary password, and they set their own password on first sign-in.",
+        "create": "Create pandit account",
+        "noPermission": "You don’t have permission to create accounts.",
+        "createdTitle": "Account created",
+        "createdHelp": "The pandit’s account exists. If they lost their temporary password, issue a new one.",
+        "reset": "Issue a new temporary password"
+      }
+    },
+    "createAccount": {
+      "title": "Create pandit account",
+      "body": "Create the login for {name}. Their documents and weekly schedule are carried over to their pandit profile.",
+      "loginEmail": "Login email",
+      "loginEmailHint": "The email the pandit will sign in with.",
+      "loginEmailHintMasked": "The applicant gave {email}. Type the full address to use.",
+      "generate": "Generate a temporary password for me",
+      "password": "Temporary password",
+      "passwordHint": "{min} to {max} characters. They must change it on first sign-in.",
+      "create": "Create account",
+      "creating": "Creating…",
+      "cancel": "Cancel",
+      "close": "Close",
+      "errors": {
+        "email": "Enter a valid email address.",
+        "password": "The password must be {min} to {max} characters."
+      },
+      "doneTitle": "Account created",
+      "doneBody": "Give these details to the pandit now. The password won’t be shown again.",
+      "saved": "I have saved these details"
+    },
+    "resetPassword": {
+      "title": "Issue a new temporary password",
+      "body": "{name} will be asked to set a new password the next time they sign in. Their old password stops working now.",
+      "confirm": "Issue new password",
+      "working": "Working…",
+      "cancel": "Cancel",
+      "close": "Close",
+      "doneBody": "Give this password to the pandit now. It won’t be shown again.",
+      "saved": "I have saved this password"
+    },
+    "credentials": {
+      "onlyOnce": "This is the only time the password is shown. Copy it now.",
+      "email": "Login email",
+      "password": "Temporary password",
+      "show": "Show",
+      "hide": "Hide",
+      "copyEmail": "Copy email",
+      "copyPassword": "Copy password",
+      "copyMessage": "Copy message",
+      "copied": "Copied",
+      "shareLanguage": "Message language"
+    }
+  },
+  "permissions": {
+    "groups": {
+      "pandits": "Pandit onboarding",
+      "content": "Content",
+      "people": "People",
+      "hiring": "Pandit hiring"
+    },
+    "lockedHint": "Needed by the other pandit features you chose.",
+    "items": {
+      "pandits_view": {
+        "label": "See pandit applications",
+        "description": "Open the onboarding queue and read an applicant’s details and history. Phone and email stay masked."
+      },
+      "pandits_documents": {
+        "label": "Open and review documents",
+        "description": "View Aadhaar, PAN and other uploaded documents, and accept or reject them. Every document opened is recorded."
+      },
+      "pandits_review": {
+        "label": "Review applications",
+        "description": "Ask for changes, schedule interviews, record interview results, reject or reopen applications, and mark bank details verified or failed."
+      },
+      "pandits_approve": {
+        "label": "Approve pandits",
+        "description": "Approve a pandit after the trial puja, and reinstate a suspended pandit."
+      },
+      "pandits_manage": {
+        "label": "Suspend and deactivate pandits",
+        "description": "Suspend an approved pandit, or end their account for good."
+      },
+      "training_manage": {
+        "label": "Manage training content",
+        "description": "Add and edit the training videos and quizzes that pandits must complete."
+      },
+      "policies_manage": {
+        "label": "Manage policies",
+        "description": "Publish new versions of the pandit agreement, code of conduct and privacy policy."
+      },
+      "users_view": {
+        "label": "See the user list",
+        "description": "A read-only list of users with masked phone and email, and their roles."
+      },
+      "hiring_view": {
+        "label": "See hiring applications",
+        "description": "Open the hiring queue and read an applicant’s details and history. Phone and email stay masked."
+      },
+      "hiring_documents": {
+        "label": "Open and review hiring documents",
+        "description": "View an applicant’s Aadhaar, PAN and other documents, and accept or reject them. Every document opened is recorded."
+      },
+      "hiring_review": {
+        "label": "Review hiring applications",
+        "description": "Ask applicants for changes, schedule interviews, pass, reject or reopen applications."
+      },
+      "hiring_accounts": {
+        "label": "Create pandit accounts",
+        "description": "Create the login for a passed applicant and issue temporary passwords. This hands out credentials, so give it carefully."
+      }
+    }
+  },
+  "hiring": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "statusNames": {
+      "draft": "Draft",
+      "submitted": "Submitted",
+      "changes_requested": "Changes requested",
+      "interview_scheduled": "Interview scheduled",
+      "passed": "Passed",
+      "rejected": "Not selected",
+      "account_created": "Account created"
+    },
+    "landing": {
+      "title": "Become a Tredeva Puja pandit",
+      "lead": "Apply online in about 15 minutes. You don’t need an account. We review your documents, meet you on a short video interview, and then create your pandit login for you.",
+      "cta": "Start your application",
+      "statusCta": "Check my application",
+      "stepsTitle": "How hiring works",
+      "steps": {
+        "apply": {
+          "title": "Fill in the form",
+          "body": "Your details, documents, service area and weekly schedule. You can save and continue later on the same phone or computer."
+        },
+        "review": {
+          "title": "We review",
+          "body": "Our team checks your documents. If something needs fixing, we tell you and you can correct it."
+        },
+        "interview": {
+          "title": "Video interview",
+          "body": "A short call on Google Meet. We share the time and link on your status page."
+        },
+        "account": {
+          "title": "We create your account",
+          "body": "If you pass, we create your login and give you an email and a temporary password. You choose your own password the first time you sign in."
+        }
+      },
+      "readyTitle": "Keep these ready",
+      "ready": {
+        "photo": "A clear photo of your face",
+        "aadhaar": "Your Aadhaar card (photo or PDF) and number",
+        "pan": "Your PAN card (photo or PDF) and number",
+        "certificates": "Education or experience certificates, if you have them",
+        "schedule": "The days and hours you can do pujas"
+      },
+      "privacy": "Your documents are stored privately and only our review team can open them. We never store your full Aadhaar number."
+    },
+    "apply": {
+      "title": "Pandit application",
+      "lead": "Fill this in at your own pace. Each step is saved when you press Next."
+    },
+    "start": {
+      "title": "Start your application",
+      "body": "We will give this browser a private code so you can come back and continue. You don’t need to sign in.",
+      "needs": {
+        "documents": "Photo, Aadhaar and PAN (photos or PDFs, up to 5 MB each)",
+        "schedule": "Your weekly schedule and service area",
+        "time": "About 15 minutes"
+      },
+      "start": "Start application",
+      "starting": "Starting…",
+      "haveCode": "I already applied"
+    },
+    "form": {
+      "stepsLabel": "Application steps",
+      "stepCount": "Step {n} of {total}",
+      "stepDone": "Complete",
+      "autosave": "Your progress is saved on our server each time you press Next. Come back to this browser to continue.",
+      "steps": {
+        "contact": "Contact",
+        "personal": "About you",
+        "documents": "Documents",
+        "professional": "Experience",
+        "area": "Service area",
+        "schedule": "Schedule",
+        "review": "Review"
+      },
+      "back": "Back",
+      "next": "Next",
+      "saving": "Saving…",
+      "changesRequested": "The review team asked for changes",
+      "contact": {
+        "intro": "How can we reach you? We call or message this number about your interview.",
+        "phone": "Mobile number",
+        "phoneHint": "10 digits. We never share it.",
+        "email": "Email (optional)",
+        "emailHint": "We use it to suggest your login. You can leave it blank.",
+        "city": "City or town",
+        "state": "State",
+        "stateNone": "Choose your state"
+      },
+      "documents": {
+        "privacy": "Your documents are private. Only our review team can open them, and we never store your full Aadhaar number."
+      },
+      "schedule": {
+        "intro": "Add the days and hours you can do pujas. You can change this later from your pandit portal.",
+        "empty": "Add at least one time window."
+      },
+      "review": {
+        "title": "Review and submit",
+        "intro": "Check that every section is complete. After you submit, you can’t edit unless our team asks for changes.",
+        "items": {
+          "fullName": "Name",
+          "phone": "Mobile number",
+          "dateOfBirth": "Date of birth",
+          "photo": "Photo",
+          "aadhaar": "Aadhaar number and document",
+          "pan": "PAN number and document",
+          "education": "Education",
+          "experience": "Years of experience",
+          "specializations": "Specializations",
+          "languages": "Languages",
+          "serviceArea": "Service area",
+          "schedule": "Weekly schedule",
+          "consent": "Consent"
+        },
+        "done": "Complete",
+        "missing": "Missing",
+        "fix": "Fix",
+        "consent": "I confirm the details and documents are mine and true. I agree that Tredeva Puja may store and process them to assess my application, under its Privacy Policy.",
+        "consentRequired": "Please tick the box to continue.",
+        "serverMissing": "The server also reported: {items}.",
+        "serverDisagrees": "The server says something is still missing. Go back and check each step, then try again.",
+        "lockNotice": "After you submit you can’t edit the application unless the review team asks for changes.",
+        "submit": "Submit application",
+        "submitting": "Submitting…"
+      },
+      "locked": {
+        "title": "This application can’t be edited",
+        "cta": "See my application status",
+        "body": {
+          "draft": "This application is still a draft.",
+          "submitted": "We have your application and are reviewing it.",
+          "changes_requested": "Our team asked for changes.",
+          "interview_scheduled": "Your interview is scheduled. See the time on your status page.",
+          "passed": "You passed. We will create your pandit account soon.",
+          "rejected": "This application was not selected.",
+          "account_created": "Your pandit account has been created. Sign in to continue."
+        }
+      }
+    },
+    "errors": {
+      "required": "This field is required.",
+      "tooLong": "This is too long.",
+      "invalidDate": "Enter a valid date.",
+      "ageRange": "You must be between 18 and 90 years old.",
+      "aadhaar": "Enter the 12 digits of your Aadhaar number.",
+      "pan": "Enter a valid PAN, like ABCDE1234F.",
+      "atLeastOne": "Choose at least one.",
+      "tooMany": "You chose too many.",
+      "year": "Enter a four-digit year from 1950 to this year.",
+      "experience": "Enter whole years, from 0 to 80.",
+      "radius": "Enter a whole number from 1 to 100.",
+      "pinRequired": "Tap the map to place your pin.",
+      "ifsc": "Enter a valid IFSC, like SBIN0001234.",
+      "accountNumber": "Enter 9 to 18 digits.",
+      "mismatch": "The account numbers don’t match.",
+      "reenter": "To change the holder name or IFSC, enter the account number again.",
+      "phone": "Enter a 10-digit Indian mobile number.",
+      "email": "Enter a valid email address.",
+      "uploadRequired": "Upload this document to continue."
+    },
+    "success": {
+      "title": "Application submitted",
+      "body": "Thank you. Our team will review your documents and get in touch about the interview.",
+      "referenceLabel": "Your reference code",
+      "copy": "Copy code",
+      "copied": "Copied",
+      "keepBrowser": "Keep using this browser to check your status, or write down the code above. Don’t clear this site’s data until we reply.",
+      "storageBlocked": "This browser can’t save your private code. Write down the reference code above; you will need it with the access code to check your status.",
+      "checkStatus": "Check my status",
+      "home": "Back to home"
+    },
+    "status": {
+      "title": "Application status",
+      "lead": "See where your pandit application stands.",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "statusHeading": "Status",
+      "reference": "Reference",
+      "reviewNote": "Note from the review team",
+      "interviewTitle": "Your interview",
+      "joinMeet": "Join video interview",
+      "continue": "Continue your application",
+      "edit": "Edit your application",
+      "help": {
+        "draft": "You haven’t submitted yet. Finish the form and submit it.",
+        "submitted": "We have your application and will review it soon.",
+        "changes_requested": "Our team asked for changes. Read the note below, fix those parts and submit again.",
+        "interview_scheduled": "Your video interview is scheduled. Join with the link at the time shown.",
+        "passed": "You passed. We will create your pandit account and share your login with you.",
+        "rejected": "Your application was not selected. See the note below.",
+        "account_created": "Your pandit account is ready. Sign in with the email and temporary password we gave you."
+      },
+      "lookup": {
+        "title": "Find your application",
+        "body": "Enter the reference code from your confirmation and your private access code.",
+        "reference": "Reference code",
+        "token": "Access code",
+        "tokenHint": "The private code saved in the browser you applied from.",
+        "required": "Enter both the reference code and the access code.",
+        "check": "Check status",
+        "checking": "Checking…",
+        "apply": "Start a new application"
       }
     }
   }

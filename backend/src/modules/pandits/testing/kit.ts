@@ -1,4 +1,6 @@
+import type { Permission } from '../../../db/schema/permissions.js';
 import type { AuthUser } from '../../auth/auth.types.js';
+import { effectivePermissions, PERMISSIONS } from '../../staff/permissions.js';
 import { ClaimsService } from '../../auth/claims.service.js';
 import { FakeTokenVerifier } from '../../auth/testing/fake-token-verifier.js';
 import { createInMemoryIdentity } from '../../users/testing/in-memory.js';
@@ -83,11 +85,41 @@ export function createPanditsKit() {
     /** A signed-in customer (phone verified). */
     applicant(uid = `u-${Math.random().toString(36).slice(2, 8)}`): AuthUser {
       const u = identity.users.seedUser(uid, ['customer'], { phoneVerifiedAt: new Date() });
-      return { id: u.id, firebaseUid: uid, roles: ['customer'], phoneVerified: true };
+      return {
+        id: u.id,
+        firebaseUid: uid,
+        roles: ['customer'],
+        permissions: [],
+        phoneVerified: true,
+        mustChangePassword: false,
+      };
     },
     adminUser(uid = `admin-${Math.random().toString(36).slice(2, 8)}`): AuthUser {
       const u = identity.users.seedUser(uid, ['customer', 'admin']);
-      return { id: u.id, firebaseUid: uid, roles: ['customer', 'admin'], phoneVerified: false };
+      return {
+        id: u.id,
+        firebaseUid: uid,
+        roles: ['customer', 'admin'],
+        permissions: [...PERMISSIONS],
+        phoneVerified: false,
+        mustChangePassword: false,
+      };
+    },
+    /** A staff member holding exactly `permissions` (seeded role + rows, as the DB would have them). */
+    staffUser(
+      permissions: Permission[],
+      uid = `staff-${Math.random().toString(36).slice(2, 8)}`,
+    ): AuthUser {
+      const u = identity.users.seedUser(uid, ['customer']);
+      identity.users.seedStaff(u.id, permissions);
+      return {
+        id: u.id,
+        firebaseUid: uid,
+        roles: ['customer', 'staff'],
+        permissions: effectivePermissions(['customer', 'staff'], permissions),
+        phoneVerified: false,
+        mustChangePassword: false,
+      };
     },
     /** Fills every required part of the application (but does not submit it). */
     async fillApplication(userId: string, overrides: { aadhaar?: string; pan?: string } = {}) {

@@ -22,6 +22,7 @@ import {
   type TrainingOverview,
 } from "@/lib/api/pandit";
 import { isDirectVideo, toAnswers, unansweredCount } from "@/lib/pandit/training";
+import { MarkdownLite } from "@/components/ui/markdown-lite";
 import { formatDateTime } from "./format";
 import { PanditShell } from "./pandit-shell";
 import { useApiAction } from "./use-api-action";
@@ -294,9 +295,10 @@ function PolicyCard({
         <summary className="cursor-pointer type-label text-ctx-heading">
           {t("readPolicy")}
         </summary>
-        <div className="mt-3 max-h-80 overflow-y-auto type-body-sm whitespace-pre-wrap text-ctx-body">
-          {policy.bodyMarkdown}
-        </div>
+        <MarkdownLite
+          source={policy.bodyMarkdown}
+          className="mt-3 max-h-80 overflow-y-auto"
+        />
       </details>
       {!policy.acknowledgedAt ? (
         <div className="flex flex-col gap-2">

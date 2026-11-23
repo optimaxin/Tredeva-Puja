@@ -4,14 +4,29 @@ import { useTranslations } from "next-intl";
 import { useCallback, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { isIdentityApiError } from "@/lib/api/identity";
+import { permissionMessageKey, requiredPermissionsFromDetails } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
 /** Translates any thrown value into a user-facing message (messages `identityErrors.*`). */
 export function useIdentityErrorMessage(): (error: unknown) => string {
   const t = useTranslations("identityErrors");
+  const features = useTranslations("permissions.items");
   return useCallback(
     (error: unknown) => {
-      const text = t(isIdentityApiError(error) ? error.code : "UNKNOWN");
+      let text = t(isIdentityApiError(error) ? error.code : "UNKNOWN");
+      // A 403 from a feature check says which feature is missing: name it.
+      if (isIdentityApiError(error) && error.code === "FORBIDDEN") {
+        const needed = requiredPermissionsFromDetails(error.details);
+        if (needed.length > 0) {
+          text = t("FORBIDDEN_NEEDS", {
+            features: needed
+              .map((p) =>
+                features(`${permissionMessageKey(p)}.label` as "pandits_view.label"),
+              )
+              .join(", "),
+          });
+        }
+      }
       // Development only: the API says why it rejected a token. Never shown in production builds.
       const reason =
         process.env.NODE_ENV !== "production" && isIdentityApiError(error)
@@ -19,7 +34,7 @@ export function useIdentityErrorMessage(): (error: unknown) => string {
           : undefined;
       return typeof reason === "string" ? `${text} [dev: ${reason}]` : text;
     },
-    [t],
+    [t, features],
   );
 }
 

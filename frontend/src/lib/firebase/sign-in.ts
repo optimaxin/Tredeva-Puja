@@ -190,3 +190,43 @@ export async function completeEmailSignIn(email: string, url: string): Promise<v
     // ignore
   }
 }
+
+/**
+ * Email + password sign-in, for accounts an admin created (pandits get a login and a temporary
+ * password from us). There is no public sign-up: the account must already exist.
+ */
+export async function signInWithEmailPassword(
+  email: string,
+  password: string,
+): Promise<void> {
+  const auth = await requireAuth();
+  const { signInWithEmailAndPassword } = await import("firebase/auth");
+  await signInWithEmailAndPassword(auth, email, password);
+}
+
+/**
+ * Changes the signed-in user's password: re-authenticates with the current one first (the
+ * temporary password), then sets the new one. Rejects with Firebase errors; `NOT_SIGNED_IN`
+ * when nobody is signed in.
+ */
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  const auth = await requireAuth();
+  const user = auth.currentUser;
+  if (!user || !user.email) throw new Error(NOT_SIGNED_IN);
+  const { EmailAuthProvider, reauthenticateWithCredential, updatePassword } =
+    await import("firebase/auth");
+  await reauthenticateWithCredential(
+    user,
+    EmailAuthProvider.credential(user.email, currentPassword),
+  );
+  await updatePassword(user, newPassword);
+  // The password change revokes older tokens: pick up a fresh one for the API.
+  try {
+    await user.getIdToken(true);
+  } catch {
+    // The next API call refreshes it.
+  }
+}

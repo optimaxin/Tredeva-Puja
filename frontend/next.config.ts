@@ -28,6 +28,13 @@ function awsMapsOrigin(): string | undefined {
     : undefined;
 }
 
+/** Cloudflare Turnstile (public hiring form), only when a site key is configured. */
+function turnstileOrigin(): string | undefined {
+  return process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim()
+    ? "https://challenges.cloudflare.com"
+    : undefined;
+}
+
 function contentSecurityPolicy(): string {
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
@@ -39,7 +46,8 @@ function contentSecurityPolicy(): string {
       "https://www.gstatic.com",
       // Firebase phone sign-in loads reCAPTCHA (invisible).
       "https://www.google.com",
-    ],
+      turnstileOrigin(),
+    ].filter((v): v is string => Boolean(v)),
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": [
       "'self'",
@@ -67,7 +75,8 @@ function contentSecurityPolicy(): string {
       "https://*.firebaseapp.com",
       "https://accounts.google.com",
       "https://www.google.com", // reCAPTCHA frame
-    ],
+      turnstileOrigin(),
+    ].filter((v): v is string => Boolean(v)),
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     "form-action": ["'self'"],

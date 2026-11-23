@@ -17,6 +17,7 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiConsumes,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiOperation,
   ApiTags,
@@ -29,7 +30,7 @@ import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.j
 import type { DocumentKind } from '../../db/schema/pandit-enums.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser } from '../auth/decorators.js';
-import { RequirePhoneVerified } from '../auth/phone-verified.guard.js';
+import { RequirePasswordChanged } from '../auth/password-change.guard.js';
 import {
   bankSummarySchema,
   documentKindParamSchema,
@@ -46,6 +47,7 @@ import {
   type SaveBankInput,
 } from './dto/schemas.js';
 import { unsupportedFileType } from './errors.js';
+import { hiringRequired } from '../hiring/errors.js';
 import { ALLOWED_MIME_TYPES } from './files.js';
 import { PanditApplicationService } from './pandit-application.service.js';
 import { PanditVerificationService } from './pandit-verification.service.js';
@@ -56,7 +58,9 @@ const idPipe = new ZodValidationPipe(idParamSchema);
 
 @ApiTags('pandit')
 @ApiBearerAuth()
-@RequirePhoneVerified()
+// Pandits are vetted by the hiring process, so no phone-OTP gate here (that gate is for booking).
+// An admin-issued temporary password must be replaced before anything else works.
+@RequirePasswordChanged()
 @UseInterceptors(NoStoreInterceptor)
 @Controller('pandit/application')
 export class PanditApplicationController {
@@ -76,15 +80,14 @@ export class PanditApplicationController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Start an application (201), or return the existing one (200)' })
-  @ZodCreated(panditApplicationSchema)
-  async start(
-    @CurrentUser() user: AuthUser,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<PanditApplication> {
-    const { application, created } = await this.application.start(user.id);
-    res.status(created ? 201 : 200);
-    return application;
+  @ApiOperation({
+    summary: 'Retired: pandit accounts are created from a hiring application (403 HIRING_REQUIRED)',
+    description:
+      'Self-service profile creation was replaced by the public hiring form (POST /hiring/applications). After an admin creates the account the profile already exists: use GET.',
+  })
+  @ApiForbiddenResponse({ description: '403 HIRING_REQUIRED' })
+  start(): never {
+    throw hiringRequired();
   }
 
   @Patch()

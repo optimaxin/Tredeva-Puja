@@ -12,6 +12,10 @@ export interface UserRecord {
   photoUrl: string | null;
   locale: Locale;
   phoneVerifiedAt: Date | null;
+  /** An admin issued a temporary password that has not been changed yet. */
+  mustChangePassword: boolean;
+  /** Firebase tokensValidAfterTime when that password was issued (null = unknown). */
+  passwordBaselineAt: Date | null;
   createdAt: Date;
 }
 

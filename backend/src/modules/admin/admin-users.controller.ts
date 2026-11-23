@@ -6,7 +6,7 @@ import { ZodOk } from '../../common/validation/zod-openapi.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import type { Role } from '../../db/schema/enums.js';
 import type { AuthUser } from '../auth/auth.types.js';
-import { CurrentUser, Roles } from '../auth/decorators.js';
+import { CurrentUser, RequirePermissions, Roles } from '../auth/decorators.js';
 import { AdminUsersService } from './admin-users.service.js';
 import { Audit, type AuditRecorder } from './audit/audit-context.js';
 import { AdminAuditInterceptor } from './audit/admin-audit.interceptor.js';
@@ -29,13 +29,15 @@ const rolePipe = new ZodValidationPipe(roleParamSchema);
  */
 @ApiTags('admin')
 @ApiBearerAuth()
-@Roles('admin', 'super_admin')
+// Class-level: staff may reach the controller; each route below states exactly what it needs.
+@Roles('admin', 'super_admin', 'staff')
 @UseInterceptors(NoStoreInterceptor, AdminAuditInterceptor)
 @Controller('admin')
 export class AdminUsersController {
   constructor(private readonly admin: AdminUsersService) {}
 
   @Get('users')
+  @RequirePermissions('users.view')
   @ApiOperation({ summary: 'List users (newest first, cursor pagination). PII is masked.' })
   @ApiQuery({ name: 'cursor', required: false })
   @ApiQuery({ name: 'limit', required: false, description: '1..100, default 20' })
@@ -47,7 +49,9 @@ export class AdminUsersController {
     return this.admin.list(query);
   }
 
+  // Roles are never delegable: admin / super_admin only (staff get 403 even with users.view).
   @Put('users/:id/roles/:role')
+  @Roles('admin', 'super_admin')
   @ApiOperation({
     summary:
       'Grant a role. admin/super_admin need a super_admin; pandit/temple_admin need an admin.',
@@ -66,6 +70,7 @@ export class AdminUsersController {
   }
 
   @Delete('users/:id/roles/:role')
+  @Roles('admin', 'super_admin')
   @ApiOperation({
     summary:
       'Revoke a role (same privilege rules). customer cannot be removed; nobody removes their own super_admin.',

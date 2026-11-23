@@ -1,4 +1,5 @@
 import type { Locale, Role } from '../../../db/schema/enums.js';
+import type { Permission } from '../../../db/schema/permissions.js';
 import type { AuthUser } from '../../auth/auth.types.js';
 import type { UserRecord } from './records.js';
 
@@ -56,6 +57,8 @@ export interface UsersRepository {
   /** Atomically creates the user and its `customer` role if missing, otherwise refreshes the token fields. */
   upsertFromSession(input: SessionUpsert): Promise<{ user: UserRecord; created: boolean }>;
   findById(id: string): Promise<UserRecord | null>;
+  /** Lookup by the HMAC blind index of the (normalised) email. Null when nobody has that email. */
+  findByEmailHash(emailHash: string): Promise<UserRecord | null>;
   /**
    * Stores the (OTP-verified) phone and sets `phone_verified_at` if it is still null, keeping the
    * earliest value. Idempotent. Returns null when the user does not exist.
@@ -65,12 +68,16 @@ export interface UsersRepository {
     phone: { phoneEnc: string; phoneHash: string },
   ): Promise<UserRecord | null>;
   update(id: string, patch: { displayName?: string; locale?: Locale }): Promise<UserRecord | null>;
+  /** Clears `must_change_password` (the user replaced the temporary password). Null when the user is missing. */
+  clearMustChangePassword(id: string): Promise<UserRecord | null>;
   /** Newest first, stable on (createdAt desc, id desc). Returns up to `limit` rows. */
   list(query: UserListQuery): Promise<UserListRow[]>;
 
   /** Used by AuthGuard on every request. */
   findAuthUser(firebaseUid: string): Promise<AuthUser | null>;
   getRoles(userId: string): Promise<Role[]>;
+  /** The staff permission rows granted to the user (raw: callers apply `effectivePermissions`). */
+  getPermissions(userId: string): Promise<Permission[]>;
   getRolesForUsers(userIds: string[]): Promise<Map<string, Role[]>>;
   /** Returns true if the role was newly added. */
   grantRole(userId: string, role: Role, grantedBy: string): Promise<boolean>;

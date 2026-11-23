@@ -28,6 +28,10 @@ test.describe("gated routes redirect signed-out visitors to sign-in", () => {
     ["/hi/pandit/training", /\/hi\/sign-in\?next=%2Fpandit%2Ftraining$/],
     ["/en/pandit/availability", /\/en\/sign-in\?next=%2Fpandit%2Favailability$/],
     ["/en/admin/pandits", /\/en\/sign-in\?next=%2Fadmin%2Fpandits$/],
+    ["/en/admin/staff", /\/en\/sign-in\?next=%2Fadmin%2Fstaff$/],
+    ["/en/admin/training", /\/en\/sign-in\?next=%2Fadmin%2Ftraining$/],
+    ["/hi/admin/policies", /\/hi\/sign-in\?next=%2Fadmin%2Fpolicies$/],
+    ["/en/admin/users", /\/en\/sign-in\?next=%2Fadmin%2Fusers$/],
     [
       "/en/admin/pandits/00000000-0000-4000-8000-000000000000",
       /\/en\/sign-in\?next=%2Fadmin%2Fpandits%2F00000000-0000-4000-8000-000000000000$/,
@@ -125,6 +129,16 @@ test.describe("pandit portal PWA files", () => {
       expect(manifest.scope).toBe(`/${locale}/pandit/`);
       expect(manifest.start_url.startsWith(manifest.scope.slice(0, -1))).toBe(true);
       expect(manifest.display).toBe("standalone");
+      // Installable on Android: 192 + 512 PNG, and a maskable one.
+      const icons = manifest.icons as { src: string; sizes: string; purpose: string }[];
+      expect(icons.some((i) => i.sizes === "192x192" && i.src.endsWith(".png"))).toBe(
+        true,
+      );
+      expect(icons.some((i) => i.sizes === "512x512" && i.purpose === "any")).toBe(true);
+      expect(icons.some((i) => i.purpose === "maskable")).toBe(true);
+      for (const icon of icons) {
+        expect((await request.get(icon.src)).status()).toBe(200);
+      }
     });
   }
 

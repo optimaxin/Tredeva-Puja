@@ -33,6 +33,7 @@ export function SiteFooter() {
       heading: t("company.heading"),
       links: [
         { label: t("company.about"), href: "/about" },
+        { label: t("company.becomePandit"), href: "/become-a-pandit" },
         { label: t("company.careers") },
         { label: t("company.blog") },
         { label: t("company.press") },

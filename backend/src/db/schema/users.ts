@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   pgTable,
@@ -25,6 +26,10 @@ export const users = pgTable(
     photoUrl: text('photo_url'),
     /** Set once by the API from an OTP-backed Firebase phone claim; never cleared or edited. */
     phoneVerifiedAt: timestamp('phone_verified_at', { withTimezone: true }),
+    /** True after an admin issued a temporary password; cleared by POST /me/password-changed. */
+    mustChangePassword: boolean('must_change_password').notNull().default(false),
+    /** Firebase tokensValidAfterTime when the temporary password was issued (null = unknown). */
+    passwordBaselineAt: timestamp('password_baseline_at', { withTimezone: true }),
     locale: text('locale').$type<Locale>().notNull().default('en'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

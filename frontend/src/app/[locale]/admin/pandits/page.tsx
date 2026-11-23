@@ -3,6 +3,7 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { PanditQueue } from "@/components/admin/pandit-queue";
+import { RequireAccess } from "@/components/admin/require-access";
 import { routing } from "@/i18n/routing";
 import { noIndex } from "@/lib/seo";
 
@@ -19,5 +20,9 @@ export default async function Page({ params }: PageProps<"/[locale]/admin/pandit
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  return <PanditQueue />;
+  return (
+    <RequireAccess permission="pandits.view">
+      <PanditQueue />
+    </RequireAccess>
+  );
 }

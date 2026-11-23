@@ -102,6 +102,16 @@ export const envSchema = z
         .optional(),
     ),
 
+    /**
+     * DEV ONLY. The Firebase web API key, used by the dev fallback to create pandit logins through
+     * the public Identity Toolkit sign-up endpoint when there is no service account. Rejected
+     * outside APP_ENV=dev: staging/prod create logins with the Admin SDK.
+     */
+    FIREBASE_WEB_API_KEY: optionalString,
+
+    /** Cloudflare Turnstile secret for the public hiring form. Without it the bot check is skipped. */
+    TURNSTILE_SECRET_KEY: optionalString,
+
     /** AWS Location Service (Places v2) API key for address geocoding. Optional: without it users place the pin by hand. */
     AWS_LOCATION_API_KEY: optionalString,
     AWS_LOCATION_REGION: z.preprocess(
@@ -158,6 +168,17 @@ export const envSchema = z
           message: 'required when FIREBASE_AUTH_EMULATOR_HOST is set',
         });
       }
+    }
+    if (
+      env.FIREBASE_WEB_API_KEY !== undefined &&
+      (env.APP_ENV !== 'dev' || env.NODE_ENV === 'production')
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['FIREBASE_WEB_API_KEY'],
+        message:
+          'dev only: staging and prod create pandit logins with FIREBASE_SERVICE_ACCOUNT_JSON, never with the web API key',
+      });
     }
     if (env.APP_ENV === 'dev') return;
     const required: Array<[keyof typeof env, string]> = [
