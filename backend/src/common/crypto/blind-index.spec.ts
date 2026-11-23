@@ -48,3 +48,16 @@ describe('aadhaarHash', () => {
     expect(() => aadhaarHash(pepper, bad)).toThrow(CryptoError);
   });
 });
+
+describe('blindIndex (pan)', () => {
+  it('ignores case and surrounding spaces and differs from the other kinds', () => {
+    expect(blindIndex(pepper, 'pan', ' abcde1234f ')).toBe(blindIndex(pepper, 'pan', 'ABCDE1234F'));
+    expect(blindIndex(pepper, 'pan', 'ABCDE1234F')).not.toBe(
+      blindIndex(pepper, 'email', 'ABCDE1234F'),
+    );
+    expect(blindIndex(pepper, 'pan', 'ABCDE1234F')).toMatch(/^[0-9a-f]{64}$/);
+    expect(blindIndex(pepper, 'pan', 'ABCDE1234F')).not.toBe(
+      blindIndex('other', 'pan', 'ABCDE1234F'),
+    );
+  });
+});

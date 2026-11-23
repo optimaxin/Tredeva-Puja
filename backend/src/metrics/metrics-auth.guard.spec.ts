@@ -16,6 +16,8 @@ const prodEnv = validateEnv({
   METRICS_TOKEN: 'super-secret-token-123',
   PII_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
   PII_HASH_PEPPER: 'p'.repeat(32),
+  SUPABASE_URL: 'https://abc.supabase.co',
+  SUPABASE_SERVICE_ROLE_KEY: 's'.repeat(40),
 });
 
 describe('MetricsAuthGuard', () => {

@@ -11,6 +11,8 @@ export const PII_FIELDS = {
   addressLine1: 'addresses.line1',
   addressLine2: 'addresses.line2',
   addressLandmark: 'addresses.landmark',
+  panditPan: 'pandit_profiles.pan',
+  panditBankAccount: 'pandit_bank_accounts.account_number',
 } as const;
 
 export type PiiField = (typeof PII_FIELDS)[keyof typeof PII_FIELDS];
@@ -44,6 +46,11 @@ export class PiiCrypto {
 
   phoneHash(phone: string): string {
     return blindIndex(this.pepper, 'phone', phone);
+  }
+
+  /** Blind index for a PAN (uppercase, trimmed): duplicate detection only, never reversible. */
+  panHash(pan: string): string {
+    return blindIndex(this.pepper, 'pan', pan);
   }
 
   aadhaarHash(aadhaarNumber: string): string {

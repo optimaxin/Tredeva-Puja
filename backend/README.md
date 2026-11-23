@@ -72,31 +72,34 @@ per-dependency status on both 200 and 503.
 Validated with zod at startup. A bad config exits with code 1 and lists every problem.
 "Required in staging/prod" means `APP_ENV` is `staging` or `prod`; in `dev` they are optional.
 
-| Variable                        | Default       | Notes                                                                                                                |
-| ------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                      | `development` | `development` / `test` / `production`. `development` enables pretty logs.                                            |
-| `PORT`                          | `4000`        |                                                                                                                      |
-| `APP_ENV`                       | `dev`         | `dev` / `staging` / `prod`                                                                                           |
-| `APP_DOMAIN`                    | -             | Required in staging/prod. Never hardcode the domain elsewhere.                                                       |
-| `APP_VERSION`                   | package.json  | Overrides the version shown by `/api/v1/meta` and Sentry (e.g. a git sha).                                           |
-| `LOG_LEVEL`                     | `info`        | `fatal` ... `trace`, `silent`                                                                                        |
-| `DATABASE_URL`                  | -             | Required in staging/prod. Supabase pooler (transaction mode, port 6543).                                             |
-| `DB_POOL_MAX`                   | `20`          | Pool size per process (plan section 2).                                                                              |
-| `DB_SSL`                        | on unless dev | Force TLS on/off.                                                                                                    |
-| `REDIS_URL`                     | -             | Required in staging/prod. `redis://` or `rediss://`.                                                                 |
-| `SENTRY_DSN`                    | -             | Optional. Sentry is a no-op when empty.                                                                              |
-| `SENTRY_TRACES_SAMPLE_RATE`     | `0`           | 0 to 1.                                                                                                              |
-| `CORS_ORIGINS`                  | -             | Comma-separated origins. Required in staging/prod, `*` is rejected there. Dev falls back to `http://localhost:3000`. |
-| `TRUST_PROXY`                   | `1`           | Reverse-proxy hops in front of the API (Caddy = 1), so the rate limiter sees the real client IP.                     |
-| `FIREBASE_PROJECT_ID`           | -             | Optional. Defaults to the service account's `project_id`.                                                            |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | -             | Service account JSON, raw or base64. Without it protected routes answer `503 AUTH_NOT_CONFIGURED`.                   |
-| `PII_ENCRYPTION_KEY`            | -             | Required in staging/prod. 32 random bytes, base64 (`openssl rand -base64 32`). Ephemeral (with a warning) in dev.    |
-| `PII_HASH_PEPPER`               | -             | Required in staging/prod. >= 32 chars; HMAC pepper for blind indexes and Aadhaar hashes. Ephemeral in dev.           |
-| `RATE_LIMIT_TTL_SECONDS`        | `60`          | Rate-limit window.                                                                                                   |
-| `RATE_LIMIT_MAX`                | `120`         | Max requests per client IP per window.                                                                               |
-| `AWS_LOCATION_API_KEY`          | -             | Optional. AWS Location (Places v2) key for `POST /geo/geocode` and the PIN lookup fallback. Never logged.            |
-| `AWS_LOCATION_REGION`           | `us-east-1`   | Region of the Places endpoint (`places.geo.<region>.amazonaws.com`).                                                 |
-| `METRICS_TOKEN`                 | -             | Required in staging/prod (>= 16 chars). Scrapers send `Authorization: Bearer <token>`.                               |
+| Variable                        | Default         | Notes                                                                                                                            |
+| ------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                      | `development`   | `development` / `test` / `production`. `development` enables pretty logs.                                                        |
+| `PORT`                          | `4000`          |                                                                                                                                  |
+| `APP_ENV`                       | `dev`           | `dev` / `staging` / `prod`                                                                                                       |
+| `APP_DOMAIN`                    | -               | Required in staging/prod. Never hardcode the domain elsewhere.                                                                   |
+| `APP_VERSION`                   | package.json    | Overrides the version shown by `/api/v1/meta` and Sentry (e.g. a git sha).                                                       |
+| `LOG_LEVEL`                     | `info`          | `fatal` ... `trace`, `silent`                                                                                                    |
+| `DATABASE_URL`                  | -               | Required in staging/prod. Supabase pooler (transaction mode, port 6543).                                                         |
+| `DB_POOL_MAX`                   | `20`            | Pool size per process (plan section 2).                                                                                          |
+| `DB_SSL`                        | on unless dev   | Force TLS on/off.                                                                                                                |
+| `REDIS_URL`                     | -               | Required in staging/prod. `redis://` or `rediss://`.                                                                             |
+| `SENTRY_DSN`                    | -               | Optional. Sentry is a no-op when empty.                                                                                          |
+| `SENTRY_TRACES_SAMPLE_RATE`     | `0`             | 0 to 1.                                                                                                                          |
+| `CORS_ORIGINS`                  | -               | Comma-separated origins. Required in staging/prod, `*` is rejected there. Dev falls back to `http://localhost:3000`.             |
+| `TRUST_PROXY`                   | `1`             | Reverse-proxy hops in front of the API (Caddy = 1), so the rate limiter sees the real client IP.                                 |
+| `FIREBASE_PROJECT_ID`           | -               | Optional. Defaults to the service account's `project_id`.                                                                        |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | -               | Service account JSON, raw or base64. Without it protected routes answer `503 AUTH_NOT_CONFIGURED`.                               |
+| `PII_ENCRYPTION_KEY`            | -               | Required in staging/prod. 32 random bytes, base64 (`openssl rand -base64 32`). Ephemeral (with a warning) in dev.                |
+| `PII_HASH_PEPPER`               | -               | Required in staging/prod. >= 32 chars; HMAC pepper for blind indexes and Aadhaar hashes. Ephemeral in dev.                       |
+| `RATE_LIMIT_TTL_SECONDS`        | `60`            | Rate-limit window.                                                                                                               |
+| `RATE_LIMIT_MAX`                | `120`           | Max requests per client IP per window.                                                                                           |
+| `AWS_LOCATION_API_KEY`          | -               | Optional. AWS Location (Places v2) key for `POST /geo/geocode` and the PIN lookup fallback. Never logged.                        |
+| `AWS_LOCATION_REGION`           | `us-east-1`     | Region of the Places endpoint (`places.geo.<region>.amazonaws.com`).                                                             |
+| `SUPABASE_URL`                  | -               | Required in staging/prod. Project URL, used server-side only for the private KYC bucket.                                         |
+| `SUPABASE_SERVICE_ROLE_KEY`     | -               | Required in staging/prod. Server only, never sent to a client or logged. Without it uploads answer `503 STORAGE_NOT_CONFIGURED`. |
+| `KYC_BUCKET`                    | `kyc-documents` | Private Storage bucket for pandit KYC files (created by migration 0005).                                                         |
+| `METRICS_TOKEN`                 | -               | Required in staging/prod (>= 16 chars). Scrapers send `Authorization: Bearer <token>`.                                           |
 
 `.env` is read only outside `NODE_ENV=production` and never overrides variables already set.
 
@@ -226,6 +229,31 @@ Contract: `docs/PHASE2_CONTRACT.md`. Migration: `infra/supabase/migrations/0001_
   verifier. `test/identity-db.e2e-spec.ts` runs the migration and the real repositories only when
   `TEST_DATABASE_URL` is set (needs PostGIS; it uses a throwaway schema).
 
+## Verified phone: required to book (`src/modules/auth`)
+
+Contract: `docs/PHASE2_CONTRACT.md` (section "Verified phone number: required to book"). Migration:
+`infra/supabase/migrations/0004_phone_verified.sql` (apply with `npm run db:apply`).
+
+- `users.phone_verified_at` is the single source of truth. It is set only by the API, from a
+  Firebase ID token whose `phone_number` is backed by `firebase.identities.phone`
+  (`VerifiedToken.phoneVerified`), via `POST /auth/session` or `POST /me/phone/verify`. It is set
+  once (earliest value kept) and no path clears or edits it (`PATCH /me` is strict and ignores it).
+- `Me` carries `phoneVerified` and `phoneVerifiedAt`. `req.user.phoneVerified` is re-read from the
+  database on every request.
+- **Every endpoint that creates a booking MUST use `@RequirePhoneVerified()`** (from
+  `modules/auth`, backed by `PhoneVerifiedGuard`): unverified callers get 403 `PHONE_NOT_VERIFIED`.
+  Booking services should also call `PhoneVerificationService.assertVerified(userId)`
+  (`isVerified(userId)` for a boolean); `AuthModule` exports the service.
+
+```ts
+@Post()
+@RequirePhoneVerified()
+createBooking(@CurrentUser() user: AuthUser, @Body() body: CreateBookingInput) { ... }
+```
+
+- Opt-in DB test: `test/phone-verified-db.e2e-spec.ts` (migration 0004 backfill and repository in a
+  throwaway schema; needs `TEST_DATABASE_URL`).
+
 ## Geo: address dropdowns (`src/modules/geo`)
 
 Contract: `docs/PHASE2_CONTRACT.md` (last section). Migration:
@@ -246,3 +274,38 @@ Contract: `docs/PHASE2_CONTRACT.md` (last section). Migration:
   `AWS_LOCATION_API_KEY`, e.g. `node --env-file=.env node_modules/vitest/vitest.mjs run --config
 ./vitest.config.e2e.ts test/pincode-live.e2e-spec.ts`) and `test/pincode-db.e2e-spec.ts`
   (migration 0003 in a throwaway schema; needs `TEST_DATABASE_URL`).
+
+## Pandit onboarding (Phase 3, `src/modules/pandits`)
+
+Contract: `docs/PHASE3_CONTRACT.md`. Migration: `infra/supabase/migrations/0005_pandits.sql` (apply
+with `npm run db:apply`; it also creates the private `kyc-documents` bucket on Supabase).
+
+- **State machine** (`verification-state-machine.ts`): a pure table of legal transitions. The ONLY code
+  that changes `pandit_profiles.status` is `PanditVerificationService` (pandit `submit` and every admin
+  action). One repository transaction does `UPDATE ... WHERE status = <from>` (0 rows -> 409
+  `STATE_CHANGED`), the `pandit_status_events` row, the interview change, the `pandit` role grant/revoke
+  (+ `is_online = false` in the same UPDATE) and the `admin_audit_log` row. Firebase claims are mirrored
+  after the commit; a Firebase outage there is logged, not fatal (claims are only a UI hint).
+- **Approval prerequisites** (`prerequisites.ts`): every required training module watched (and its quiz
+  passed) and the newest version of every required policy acknowledged. Bank `failed` blocks approval;
+  `unverified` does not (launch: an admin marks it by hand; `FundAccountValidator` is the seam for
+  Razorpay fund-account validation).
+- **KYC documents** go through the API as a raw body (`PUT /pandit/application/documents/:kind`,
+  5 MB, JPEG/PNG/WebP/PDF). `raw-upload.middleware.ts` is mounted in `app.setup.ts`, skips requests
+  without an `Authorization` header and answers 413 `FILE_TOO_LARGE` itself. The service checks the
+  magic bytes against the declared type, then writes to the private bucket
+  (`<panditId>/<kind>/<uuid>.<ext>`). Admins only ever get a 5-minute signed URL, and the view is audited
+  BEFORE the URL is minted. Storage is behind `PrivateFileStorage` (Supabase REST implementation +
+  `NotConfiguredFileStorage` for dev without keys).
+- **PII**: PAN is AES-GCM encrypted + HMAC blind index (`pan_hash`), only the last 4 are returned. The
+  Aadhaar number is hashed (`sha256(pepper + number)`) and discarded. The bank account number is
+  encrypted, only `last4` is returned. Free-text admin notes are kept out of the audit log (they live in
+  `pandit_status_events`); the audit row only records `hasNote`.
+- **Online** is separate from approval: approval leaves `is_online = false`; the view `available_pandits`
+  (approved, online, not blocked today in IST) is what Phase 6 matching reads.
+- **Every booking-creating endpoint still needs `@RequirePhoneVerified()`**; so do all `/pandit/*` routes.
+- Tests: `*.spec.ts` (in-memory fakes from `testing/`), `test/pandits.e2e-spec.ts` (full HTTP journey)
+  and, opt-in with `TEST_DATABASE_URL`, `test/pandits-db.e2e-spec.ts` (migration) and
+  `test/pandits-repos-db.e2e-spec.ts` (the Drizzle repositories on a throwaway schema).
+- Not built yet: admin CRUD for training modules and policies (rows are inserted by SQL for now), real
+  Razorpay bank validation, notifications to the pandit on status changes.

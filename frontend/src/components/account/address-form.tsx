@@ -16,6 +16,7 @@ import {
   type PincodeInfo,
 } from "@/lib/api/identity";
 import { INDIA_STATES } from "@/lib/india-states";
+import { getMapStyle } from "@/lib/maps";
 import {
   parseCoordinate,
   roundCoordinate,
@@ -629,7 +630,11 @@ export function AddressForm({
                 fallback={mapPlaceholder}
               />
               <p className="type-body-sm text-ctx-muted">
-                {t("addresses.map.attribution")}
+                {t(
+                  getMapStyle().provider === "aws"
+                    ? "addresses.map.attributionAws"
+                    : "addresses.map.attribution",
+                )}
               </p>
             </>
           )}

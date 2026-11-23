@@ -7,9 +7,9 @@
  */
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { getMapStyle, openFreeMapStyle, type MapStyleConfig } from "@/lib/maps";
 
-export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 /** Geographic centre of India, used before a pin exists. */
 const INDIA_CENTER: [number, number] = [78.9629, 20.5937];
 const PIN_ZOOM = 15;
@@ -63,7 +63,14 @@ export default function AddressMap({
   useEffect(() => {
     callbacks.current = { onPick, onError };
   });
-  const initial = useRef({ latitude, longitude });
+  // The latest pin, so a map that is rebuilt (provider fallback) starts where the user's pin is.
+  const latest = useRef({ latitude, longitude });
+  useEffect(() => {
+    latest.current = { latitude, longitude };
+  });
+  // AWS Maps when a key is configured; if it cannot load (blocked domain, quota) fall back to
+  // OpenFreeMap before giving up on the map altogether.
+  const [mapStyle, setMapStyle] = useState<MapStyleConfig>(() => getMapStyle());
 
   useEffect(() => {
     const el = container.current;
@@ -73,18 +80,22 @@ export default function AddressMap({
     let map: MapLibreMap;
 
     const fail = () => {
-      if (!disposed && !loaded) {
-        callbacks.current.onError();
+      if (disposed || loaded) return;
+      if (mapStyle.provider === "aws") {
+        setMapStyle(openFreeMapStyle());
+        return;
       }
+      callbacks.current.onError();
     };
 
     try {
       configureWorker();
-      const { latitude: lat, longitude: lng } = initial.current;
+      const { latitude: lat, longitude: lng } = latest.current;
       const hasPin = lat !== null && lng !== null;
       map = new MapLibreMap({
         container: el,
-        style: MAP_STYLE_URL,
+        style: mapStyle.styleUrl,
+        transformRequest: mapStyle.transformRequest,
         center: hasPin ? [lng, lat] : INDIA_CENTER,
         zoom: hasPin ? PIN_ZOOM : 4,
         attributionControl: { compact: true },
@@ -115,8 +126,8 @@ export default function AddressMap({
     };
 
     placeMarkerRef.current = placeMarker;
-    if (initial.current.latitude !== null && initial.current.longitude !== null) {
-      placeMarker(initial.current.longitude, initial.current.latitude);
+    if (latest.current.latitude !== null && latest.current.longitude !== null) {
+      placeMarker(latest.current.longitude, latest.current.latitude);
     }
 
     const timer = setTimeout(fail, LOAD_TIMEOUT_MS);
@@ -139,7 +150,7 @@ export default function AddressMap({
       map.remove();
       mapRef.current = null;
     };
-  }, []);
+  }, [mapStyle]);
 
   // Keep the marker in step with the coordinate fields.
   useEffect(() => {

@@ -24,6 +24,8 @@ const me: Me = {
   photoUrl: null,
   locale: "hi",
   roles: ["customer"],
+  phoneVerified: false,
+  phoneVerifiedAt: null,
   createdAt: "2026-11-23T00:00:00.000Z",
 };
 
@@ -67,6 +69,30 @@ describe("requests", () => {
       displayName: "Asha K",
       locale: "en",
     });
+  });
+
+  it("POST /me/phone/verify has no body and returns Me", async () => {
+    const verified: Me = {
+      ...me,
+      phoneVerified: true,
+      phoneVerifiedAt: "2026-11-23T01:00:00.000Z",
+    };
+    const { api, calls } = setup(() => json(verified));
+    await expect(api.verifyPhone()).resolves.toEqual(verified);
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].url).toBe("https://api.example.test/api/v1/me/phone/verify");
+    expect(calls[0].headers.get("Authorization")).toBe("Bearer tok-123");
+    expect(await calls[0].text()).toBe("");
+  });
+
+  it("surfaces PHONE_TOKEN_MISSING (400) and PHONE_NOT_VERIFIED (403) as typed errors", async () => {
+    for (const [status, code] of [
+      [400, "PHONE_TOKEN_MISSING"],
+      [403, "PHONE_NOT_VERIFIED"],
+    ] as const) {
+      const { api } = setup(() => json({ error: { code, message: "m" } }, status));
+      await expect(api.verifyPhone()).rejects.toMatchObject({ status, code });
+    }
   });
 
   it("lists addresses and family members, unwrapping { items }", async () => {

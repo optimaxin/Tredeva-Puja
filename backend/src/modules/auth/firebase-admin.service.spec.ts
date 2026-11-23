@@ -46,6 +46,7 @@ describe('toVerifiedToken', () => {
       uid: 'u1',
       email: 'a@b.in',
       phoneNumber: '+919876543210',
+      phoneVerified: false,
       name: 'Asha',
       picture: 'https://x/y.png',
       roleClaims: ['customer', 'admin'],
@@ -53,6 +54,69 @@ describe('toVerifiedToken', () => {
     expect(
       toVerifiedToken({ uid: 'u2', roles: 'admin' } as unknown as DecodedIdToken).roleClaims,
     ).toEqual([]);
+  });
+});
+
+describe('toVerifiedToken phoneVerified', () => {
+  const PHONE = '+919876543210';
+  const map = (extra: Record<string, unknown>) =>
+    toVerifiedToken({ uid: 'u', ...extra } as unknown as DecodedIdToken);
+
+  it('true for an OTP phone sign-in token', () => {
+    const t = map({
+      phone_number: PHONE,
+      firebase: { sign_in_provider: 'phone', identities: { phone: [PHONE] } },
+    });
+    expect(t.phoneVerified).toBe(true);
+    expect(t.phoneNumber).toBe(PHONE);
+  });
+
+  it('true for a google token with a phone linked afterwards', () => {
+    const t = map({
+      email: 'a@b.in',
+      phone_number: PHONE,
+      firebase: {
+        sign_in_provider: 'google.com',
+        identities: { 'google.com': ['123'], email: ['a@b.in'], phone: [PHONE] },
+      },
+    });
+    expect(t.phoneVerified).toBe(true);
+  });
+
+  it('false for a google token without a phone', () => {
+    const t = map({
+      email: 'a@b.in',
+      firebase: { sign_in_provider: 'google.com', identities: { 'google.com': ['123'] } },
+    });
+    expect(t.phoneVerified).toBe(false);
+    expect(t.phoneNumber).toBeUndefined();
+  });
+
+  it('false when phone_number is present but not backed by identities.phone', () => {
+    expect(
+      map({
+        phone_number: PHONE,
+        firebase: { sign_in_provider: 'google.com', identities: { 'google.com': ['123'] } },
+      }).phoneVerified,
+    ).toBe(false);
+    expect(map({ phone_number: PHONE }).phoneVerified).toBe(false);
+    expect(map({ phone_number: PHONE, firebase: { identities: null } }).phoneVerified).toBe(false);
+  });
+
+  it('false when identities.phone lists a different number, is not an array, or the claim is empty', () => {
+    expect(
+      map({ phone_number: PHONE, firebase: { identities: { phone: ['+911111111111'] } } })
+        .phoneVerified,
+    ).toBe(false);
+    expect(
+      map({ phone_number: PHONE, firebase: { identities: { phone: PHONE } } }).phoneVerified,
+    ).toBe(false);
+    expect(map({ phone_number: '', firebase: { identities: { phone: [''] } } }).phoneVerified).toBe(
+      false,
+    );
+    expect(map({ phone_number: 5, firebase: { identities: { phone: [5] } } }).phoneVerified).toBe(
+      false,
+    );
   });
 });
 
@@ -108,6 +172,8 @@ describe('FirebaseAdminService dev fallback (project id, no credentials)', () =>
       METRICS_TOKEN: 'x'.repeat(24),
       PII_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
       PII_HASH_PEPPER: 'p'.repeat(40),
+      SUPABASE_URL: 'https://abc.supabase.co',
+      SUPABASE_SERVICE_ROLE_KEY: 's'.repeat(40),
       FIREBASE_PROJECT_ID: 'demo-fallback-project',
     });
     expect(new FirebaseAdminService(env).isConfigured()).toBe(false);

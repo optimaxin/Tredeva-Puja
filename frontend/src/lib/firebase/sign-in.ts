@@ -5,6 +5,7 @@
  * ./auth-errors) and throws a plain Error("auth-unavailable") when auth is not configured.
  */
 import type { Auth, ConfirmationResult, RecaptchaVerifier } from "firebase/auth";
+import { NOT_SIGNED_IN } from "./auth-errors";
 import { getFirebaseAuth } from "./client";
 
 const EMAIL_STORAGE_KEY = "tredeva.emailForSignIn";
@@ -23,23 +24,26 @@ export function isAppleSignInEnabled(
 }
 
 export interface PhoneChallenge {
-  /** Confirms the SMS code. Resolves once the user is signed in to Firebase. */
+  /**
+   * Confirms the SMS code. For startPhoneSignIn it resolves once the user is signed in to
+   * Firebase; for startPhoneLink once the phone is linked and the ID token was refreshed.
+   */
   confirm: (code: string) => Promise<void>;
   /** Releases the reCAPTCHA widget. Call before starting a new challenge and on unmount. */
   dispose: () => void;
 }
 
 /**
- * Sends an SMS code to an E.164 number using an invisible reCAPTCHA rendered inside
- * `container`. A fresh child element is created for every call so resend works.
+ * Renders an invisible reCAPTCHA in a fresh child of `container` (so resend works), runs
+ * `send` with it and returns the confirmation plus the dispose function. Disposes on failure.
  */
-export async function startPhoneSignIn(
-  e164: string,
+async function sendPhoneCode(
+  auth: Auth,
   container: HTMLElement,
-  languageCode?: string,
-): Promise<PhoneChallenge> {
-  const auth = await requireAuth();
-  const { RecaptchaVerifier, signInWithPhoneNumber } = await import("firebase/auth");
+  languageCode: string | undefined,
+  send: (verifier: RecaptchaVerifier) => Promise<ConfirmationResult>,
+): Promise<{ confirmation: ConfirmationResult; dispose: () => void }> {
+  const { RecaptchaVerifier } = await import("firebase/auth");
   if (languageCode) auth.languageCode = languageCode;
 
   container.replaceChildren();
@@ -58,16 +62,71 @@ export async function startPhoneSignIn(
     verifier = null;
   };
 
-  let confirmation: ConfirmationResult;
   try {
-    confirmation = await signInWithPhoneNumber(auth, e164, verifier);
+    return { confirmation: await send(verifier), dispose };
   } catch (error) {
     dispose();
     throw error;
   }
+}
+
+/**
+ * Sends an SMS code to an E.164 number using an invisible reCAPTCHA rendered inside
+ * `container`. A fresh child element is created for every call so resend works.
+ */
+export async function startPhoneSignIn(
+  e164: string,
+  container: HTMLElement,
+  languageCode?: string,
+): Promise<PhoneChallenge> {
+  const auth = await requireAuth();
+  const { signInWithPhoneNumber } = await import("firebase/auth");
+  const { confirmation, dispose } = await sendPhoneCode(
+    auth,
+    container,
+    languageCode,
+    (verifier) => signInWithPhoneNumber(auth, e164, verifier),
+  );
   return {
     confirm: async (code) => {
       await confirmation.confirm(code);
+    },
+    dispose,
+  };
+}
+
+/**
+ * Like startPhoneSignIn, but links the phone number to the account that is already signed in
+ * (Google, email link, ...) instead of signing in with it. Throws Error(NOT_SIGNED_IN) when
+ * nobody is signed in. `confirm(code)` completes the link and then force-refreshes the ID
+ * token so the next API call carries the `phone_number` claim. A failed refresh is swallowed
+ * on purpose: the link already succeeded and rejecting would make the user retry a used code;
+ * the session's verifyPhone force-refreshes again if the API reports PHONE_TOKEN_MISSING.
+ * Linking rejects with auth/credential-already-in-use when the number belongs to another account.
+ */
+export async function startPhoneLink(
+  e164: string,
+  container: HTMLElement,
+  languageCode?: string,
+): Promise<PhoneChallenge> {
+  const auth = await requireAuth();
+  const user = auth.currentUser;
+  if (!user) throw new Error(NOT_SIGNED_IN);
+  const { linkWithPhoneNumber } = await import("firebase/auth");
+  const { confirmation, dispose } = await sendPhoneCode(
+    auth,
+    container,
+    languageCode,
+    (verifier) => linkWithPhoneNumber(user, e164, verifier),
+  );
+  return {
+    confirm: async (code) => {
+      await confirmation.confirm(code);
+      try {
+        await user.getIdToken(true);
+      } catch {
+        // See above.
+      }
     },
     dispose,
   };

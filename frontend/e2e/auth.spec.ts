@@ -24,6 +24,14 @@ test.describe("gated routes redirect signed-out visitors to sign-in", () => {
     ["/en/account/bookings", /\/en\/sign-in\?next=%2Faccount%2Fbookings$/],
     ["/en/admin", /\/en\/sign-in\?next=%2Fadmin$/],
     ["/en/pandit", /\/en\/sign-in\?next=%2Fpandit$/],
+    ["/en/pandit/apply", /\/en\/sign-in\?next=%2Fpandit%2Fapply$/],
+    ["/hi/pandit/training", /\/hi\/sign-in\?next=%2Fpandit%2Ftraining$/],
+    ["/en/pandit/availability", /\/en\/sign-in\?next=%2Fpandit%2Favailability$/],
+    ["/en/admin/pandits", /\/en\/sign-in\?next=%2Fadmin%2Fpandits$/],
+    [
+      "/en/admin/pandits/00000000-0000-4000-8000-000000000000",
+      /\/en\/sign-in\?next=%2Fadmin%2Fpandits%2F00000000-0000-4000-8000-000000000000$/,
+    ],
   ];
   for (const [path, target] of cases) {
     test(`${path}`, async ({ page }) => {
@@ -103,5 +111,31 @@ test.describe("header", () => {
     await page.goto("/en/about");
     const link = page.getByRole("banner").getByRole("link", { name: "Sign in" });
     await expect(link).toHaveAttribute("href", "/en/sign-in?next=%2Fabout");
+  });
+});
+
+test.describe("pandit portal PWA files", () => {
+  for (const locale of ["en", "hi"]) {
+    test(`manifest for ${locale} is scoped to /${locale}/pandit/`, async ({
+      request,
+    }) => {
+      const res = await request.get(`/pandit-${locale}.webmanifest`);
+      expect(res.status()).toBe(200);
+      const manifest = await res.json();
+      expect(manifest.scope).toBe(`/${locale}/pandit/`);
+      expect(manifest.start_url.startsWith(manifest.scope.slice(0, -1))).toBe(true);
+      expect(manifest.display).toBe("standalone");
+    });
+  }
+
+  test("the service worker caches build assets only, never the API", async ({
+    request,
+  }) => {
+    const res = await request.get("/sw-pandit.js");
+    expect(res.status()).toBe(200);
+    expect(res.headers()["cache-control"]).toContain("no-cache");
+    const source = await res.text();
+    expect(source).toContain('startsWith("/_next/static/")');
+    expect(source).not.toMatch(/\/api\//);
   });
 });

@@ -11,6 +11,7 @@ export interface UserRecord {
   phoneHash: string | null;
   photoUrl: string | null;
   locale: Locale;
+  phoneVerifiedAt: Date | null;
   createdAt: Date;
 }
 

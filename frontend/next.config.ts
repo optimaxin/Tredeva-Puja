@@ -19,6 +19,15 @@ function apiOrigin(): string {
  * we can tighten it (nonces, no 'unsafe-inline') before enforcing.
  * Set CSP_REPORT_URI at build time to collect reports.
  */
+/** Amazon Location Service Maps origin, only when a browser maps key is configured. */
+function awsMapsOrigin(): string | undefined {
+  if (!process.env.NEXT_PUBLIC_AWS_MAPS_API_KEY?.trim()) return undefined;
+  const region = process.env.NEXT_PUBLIC_AWS_MAPS_REGION?.trim() || "us-east-1";
+  return /^[a-z]{2}(-[a-z]+)+-\d$/.test(region)
+    ? `https://maps.geo.${region}.amazonaws.com`
+    : undefined;
+}
+
 function contentSecurityPolicy(): string {
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
@@ -39,7 +48,8 @@ function contentSecurityPolicy(): string {
       "https://*.googleusercontent.com",
       // Address map (MapLibre): OpenFreeMap sprites and tiles.
       "https://tiles.openfreemap.org",
-    ],
+      awsMapsOrigin(),
+    ].filter((v): v is string => Boolean(v)),
     // MapLibre runs its tile worker from a same-origin file or a blob.
     "worker-src": ["'self'", "blob:"],
     "font-src": ["'self'", "data:"],
@@ -49,8 +59,9 @@ function contentSecurityPolicy(): string {
       "https://*.googleapis.com",
       "https://*.firebaseio.com",
       "https://tiles.openfreemap.org",
+      awsMapsOrigin(),
       ...(isDev ? ["ws:", "http://localhost:*"] : []),
-    ].filter(Boolean),
+    ].filter((v): v is string => Boolean(v)),
     "frame-src": [
       "'self'",
       "https://*.firebaseapp.com",
@@ -97,7 +108,17 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // The pandit service worker must always be revalidated so a fix reaches installed apps.
+      {
+        source: "/sw-pandit.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+    ];
   },
 };
 

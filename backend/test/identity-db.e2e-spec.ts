@@ -18,7 +18,7 @@ import { createTestCrypto } from '../src/modules/users/testing/test-crypto.js';
 /**
  * Opt-in: runs only when TEST_DATABASE_URL points at a disposable Postgres with PostGIS
  * available (e.g. `postgis/postgis` in Docker). It creates a throwaway schema, applies
- * infra/supabase/migrations/0001_identity.sql into it, exercises the REAL Drizzle repositories,
+ * infra/supabase/migrations/0001_identity.sql and 0004_phone_verified.sql into it, exercises the REAL Drizzle repositories,
  * and drops the schema afterwards. Never point it at a database you care about.
  *
  *   TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres npm run test:e2e
@@ -52,6 +52,12 @@ describe.skipIf(!url)('Identity persistence (real Postgres)', { timeout: 60_000 
       'utf8',
     );
     await sql.unsafe(migration);
+    await sql.unsafe(
+      readFileSync(
+        resolve(import.meta.dirname, '../../infra/supabase/migrations/0004_phone_verified.sql'),
+        'utf8',
+      ),
+    );
 
     // The repositories only need `.client`.
     const db = { client: drizzle(sql, { schema }) } as unknown as DbService;
@@ -155,7 +161,12 @@ describe.skipIf(!url)('Identity persistence (real Postgres)', { timeout: 60_000 
       expect(new Set(results.map((r) => r.user.id)).size).toBe(1);
       const id = results[0]!.user.id;
       expect(await users.getRoles(id)).toEqual(['customer']);
-      expect(await users.findAuthUser(uid)).toEqual({ id, firebaseUid: uid, roles: ['customer'] });
+      expect(await users.findAuthUser(uid)).toEqual({
+        id,
+        firebaseUid: uid,
+        roles: ['customer'],
+        phoneVerified: false,
+      });
       expect(await users.findAuthUser('nobody')).toBeNull();
     });
 

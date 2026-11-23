@@ -25,6 +25,7 @@ const userColumns = {
   phoneHash: users.phoneHash,
   photoUrl: users.photoUrl,
   locale: users.locale,
+  phoneVerifiedAt: users.phoneVerifiedAt,
   createdAt: users.createdAt,
 };
 
@@ -48,17 +49,25 @@ export class DrizzleUsersRepository implements UsersRepository {
         ...(input.phoneHash !== undefined && { phoneHash: input.phoneHash }),
         ...(input.photoUrl !== undefined && { photoUrl: input.photoUrl }),
       };
+      // Set-if-null: the earliest verification time is kept and nothing ever resets it.
+      const verifiedAt = input.phoneVerified
+        ? { phoneVerifiedAt: sql`coalesce(${users.phoneVerifiedAt}, now())` }
+        : {};
       const [row] = await tx
         .insert(users)
         .values({
           firebaseUid: input.firebaseUid,
           displayName: input.displayName,
           ...refreshed,
+          ...(input.phoneVerified && { phoneVerifiedAt: sql`now()` }),
         })
         .onConflictDoUpdate({
           target: users.firebaseUid,
           // An empty SET is invalid SQL; re-assigning the key is a harmless no-op that still RETURNs the row.
-          set: Object.keys(refreshed).length > 0 ? refreshed : { firebaseUid: input.firebaseUid },
+          set:
+            Object.keys(refreshed).length + Object.keys(verifiedAt).length > 0
+              ? { ...refreshed, ...verifiedAt }
+              : { firebaseUid: input.firebaseUid },
         })
         // xmax = 0 only for freshly inserted rows (not for the ON CONFLICT update path).
         .returning({ ...userColumns, inserted: sql<boolean>`(xmax = 0)` });
@@ -71,6 +80,22 @@ export class DrizzleUsersRepository implements UsersRepository {
 
   async findById(id: string): Promise<UserRecord | null> {
     const [row] = await this.db.select(userColumns).from(users).where(eq(users.id, id)).limit(1);
+    return row ?? null;
+  }
+
+  async markPhoneVerified(
+    id: string,
+    phone: { phoneEnc: string; phoneHash: string },
+  ): Promise<UserRecord | null> {
+    const [row] = await this.db
+      .update(users)
+      .set({
+        phoneEnc: phone.phoneEnc,
+        phoneHash: phone.phoneHash,
+        phoneVerifiedAt: sql`coalesce(${users.phoneVerifiedAt}, now())`,
+      })
+      .where(eq(users.id, id))
+      .returning(userColumns);
     return row ?? null;
   }
 
@@ -119,14 +144,24 @@ export class DrizzleUsersRepository implements UsersRepository {
 
   async findAuthUser(firebaseUid: string): Promise<AuthUser | null> {
     const rows = await this.db
-      .select({ id: users.id, firebaseUid: users.firebaseUid, role: userRoles.role })
+      .select({
+        id: users.id,
+        firebaseUid: users.firebaseUid,
+        phoneVerifiedAt: users.phoneVerifiedAt,
+        role: userRoles.role,
+      })
       .from(users)
       .leftJoin(userRoles, eq(userRoles.userId, users.id))
       .where(eq(users.firebaseUid, firebaseUid));
     const first = rows[0];
     if (!first) return null;
     const roles = rows.flatMap((r) => (r.role ? [r.role] : []));
-    return { id: first.id, firebaseUid: first.firebaseUid, roles: sortRoles(roles) };
+    return {
+      id: first.id,
+      firebaseUid: first.firebaseUid,
+      roles: sortRoles(roles),
+      phoneVerified: first.phoneVerifiedAt !== null,
+    };
   }
 
   async getRoles(userId: string): Promise<Role[]> {

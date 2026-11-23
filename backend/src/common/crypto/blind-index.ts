@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 
-export type BlindIndexKind = 'email' | 'phone';
+export type BlindIndexKind = 'email' | 'phone' | 'pan';
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -18,6 +18,11 @@ export function normalizePhone(phone: string): string {
  * plaintext. The kind is mixed in so the same string can never collide across indexes.
  */
 export function blindIndex(pepper: string, kind: BlindIndexKind, value: string): string {
-  const normalized = kind === 'email' ? normalizeEmail(value) : normalizePhone(value);
+  const normalized =
+    kind === 'email'
+      ? normalizeEmail(value)
+      : kind === 'pan'
+        ? value.trim().toUpperCase()
+        : normalizePhone(value);
   return createHmac('sha256', pepper).update(`${kind}:${normalized}`).digest('hex');
 }

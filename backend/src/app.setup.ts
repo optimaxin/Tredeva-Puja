@@ -10,6 +10,10 @@ import { buildErrorBody } from './common/filters/error-response.js';
 import type { Env } from './config/env.schema.js';
 import { createHttpMetricsMiddleware } from './metrics/http-metrics.middleware.js';
 import { MetricsService } from './metrics/metrics.service.js';
+import {
+  createDocumentUploadParser,
+  DOCUMENT_UPLOAD_PATH,
+} from './modules/pandits/raw-upload.middleware.js';
 
 export const API_PREFIX = 'api/v1';
 /** Served at the root, outside the /api/v1 prefix. */
@@ -57,6 +61,10 @@ export async function configureApp(app: INestApplication, env: Env): Promise<voi
     exposedHeaders: ['X-Request-Id', 'Idempotent-Replayed', 'Retry-After'],
     maxAge: 600,
   });
+
+  // After CORS so a 413 still carries the CORS headers. Raw (binary) body for KYC uploads only;
+  // everything else keeps Nest's JSON parser.
+  express.use(DOCUMENT_UPLOAD_PATH, createDocumentUploadParser());
 
   express.setGlobalPrefix(API_PREFIX, { exclude: UNPREFIXED_ROUTES });
   express.enableShutdownHooks();

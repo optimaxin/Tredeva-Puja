@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { IdentityDataModule } from '../users/identity-data.module.js';
 import { AuthGuard } from './auth.guard.js';
 import { ClaimsService } from './claims.service.js';
+import { PhoneVerificationService } from './phone-verification.service.js';
 import { FirebaseAdminService } from './firebase-admin.service.js';
 import { RolesGuard } from './roles.guard.js';
 import { CLAIMS_WRITER, TOKEN_VERIFIER } from './token-verifier.js';
@@ -19,9 +20,10 @@ import { CLAIMS_WRITER, TOKEN_VERIFIER } from './token-verifier.js';
     { provide: TOKEN_VERIFIER, useExisting: FirebaseAdminService },
     { provide: CLAIMS_WRITER, useExisting: FirebaseAdminService },
     ClaimsService,
+    PhoneVerificationService,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
-  exports: [ClaimsService, TOKEN_VERIFIER, CLAIMS_WRITER],
+  exports: [ClaimsService, PhoneVerificationService, TOKEN_VERIFIER, CLAIMS_WRITER],
 })
 export class AuthModule {}

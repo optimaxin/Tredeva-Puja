@@ -43,10 +43,16 @@ export class UsersService {
       upsert.emailEnc = this.crypto.encrypt(PII_FIELDS.userEmail, email);
       upsert.emailHash = this.crypto.emailHash(email);
     }
-    const phone = token.phoneNumber?.trim();
+    // Only an OTP-backed phone (token.phoneVerified) is ever stored or marked verified. A bare
+    // `phone_number` claim without a matching `firebase.identities.phone` entry is not proof the
+    // number was OTP-checked, and storing it would let an unverified number masquerade as the
+    // user's phone. Safest option: ignore it entirely (nothing new is stored). A phone already on
+    // file, and `phone_verified_at`, are never cleared by a later token that lacks a phone.
+    const phone = token.phoneVerified ? token.phoneNumber?.trim() : undefined;
     if (phone) {
       upsert.phoneEnc = this.crypto.encrypt(PII_FIELDS.userPhone, phone);
       upsert.phoneHash = this.crypto.phoneHash(phone);
+      upsert.phoneVerified = true;
     }
     if (token.picture && token.picture.length <= PHOTO_MAX && /^https?:\/\//i.test(token.picture)) {
       upsert.photoUrl = token.picture;
@@ -57,6 +63,30 @@ export class UsersService {
     const roles = await this.users.getRoles(user.id);
     await this.claims.mirror(user.firebaseUid, roles, token.roleClaims);
     return this.toMe(user, roles);
+  }
+
+  /**
+   * POST /me/phone/verify: the client linked a phone to the Firebase account and refreshed its ID
+   * token. Requires that token to carry an OTP-backed phone. Idempotent; keeps the earliest
+   * `phone_verified_at`. A missing user row is 404 USER_NOT_FOUND, same as GET /me.
+   */
+  async verifyPhone(userId: string, token: VerifiedToken): Promise<MeResponse> {
+    const phone = token.phoneVerified ? token.phoneNumber?.trim() : undefined;
+    if (!phone) {
+      throw new HttpException(
+        {
+          code: 'PHONE_TOKEN_MISSING',
+          message: 'Finish verifying your phone number and try again.',
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const user = await this.users.markPhoneVerified(userId, {
+      phoneEnc: this.crypto.encrypt(PII_FIELDS.userPhone, phone),
+      phoneHash: this.crypto.phoneHash(phone),
+    });
+    if (!user) throw userNotFound();
+    return this.toMe(user, await this.users.getRoles(userId));
   }
 
   async getMe(userId: string): Promise<MeResponse> {
@@ -80,6 +110,8 @@ export class UsersService {
       phone: this.safeDecrypt(PII_FIELDS.userPhone, user.phoneEnc, user.id),
       photoUrl: user.photoUrl,
       locale: user.locale,
+      phoneVerified: user.phoneVerifiedAt !== null,
+      phoneVerifiedAt: user.phoneVerifiedAt?.toISOString() ?? null,
       roles,
       createdAt: user.createdAt.toISOString(),
     };

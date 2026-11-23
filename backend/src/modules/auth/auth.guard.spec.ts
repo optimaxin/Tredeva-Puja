@@ -19,7 +19,7 @@ class OpenClass {
   handler() {}
 }
 
-const user: AuthUser = { id: 'u1', firebaseUid: 'fb1', roles: ['customer'] };
+const user: AuthUser = { id: 'u1', firebaseUid: 'fb1', roles: ['customer'], phoneVerified: false };
 
 function setup() {
   const verifier = new FakeTokenVerifier();

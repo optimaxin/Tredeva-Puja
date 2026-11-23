@@ -23,12 +23,29 @@ export function mapFirebaseError(err: unknown): TokenVerificationError {
   return new TokenVerificationError('unavailable', 'Could not reach the identity provider');
 }
 
+/**
+ * A phone is OTP-verified only when Firebase lists it under `firebase.identities.phone`, which
+ * exists after phone sign-in or after a phone credential was linked to the account.
+ */
+function isPhoneOtpBacked(decoded: DecodedIdToken): boolean {
+  const phone: unknown = decoded.phone_number;
+  if (typeof phone !== 'string' || phone.length === 0) return false;
+  const identities: unknown = (decoded.firebase as { identities?: unknown } | undefined)
+    ?.identities;
+  const phones: unknown =
+    identities && typeof identities === 'object'
+      ? (identities as { phone?: unknown }).phone
+      : undefined;
+  return Array.isArray(phones) && phones.includes(phone);
+}
+
 export function toVerifiedToken(decoded: DecodedIdToken): VerifiedToken {
   const roles: unknown = decoded.roles;
   return {
     uid: decoded.uid,
     email: typeof decoded.email === 'string' ? decoded.email : undefined,
     phoneNumber: typeof decoded.phone_number === 'string' ? decoded.phone_number : undefined,
+    phoneVerified: isPhoneOtpBacked(decoded),
     name: typeof decoded.name === 'string' ? decoded.name : undefined,
     picture: typeof decoded.picture === 'string' ? decoded.picture : undefined,
     roleClaims: Array.isArray(roles) ? roles.filter((r): r is string => typeof r === 'string') : [],

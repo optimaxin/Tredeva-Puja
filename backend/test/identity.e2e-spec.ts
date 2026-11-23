@@ -1,10 +1,12 @@
-import type { INestApplication } from '@nestjs/common';
+import { Controller, type INestApplication, Post } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { ENV } from '../src/config/config.module.js';
 import { validateEnv } from '../src/config/env.js';
+import type { VerifiedToken } from '../src/modules/auth/auth.types.js';
+import { RequirePhoneVerified } from '../src/modules/auth/phone-verified.guard.js';
 import { FakeTokenVerifier } from '../src/modules/auth/testing/fake-token-verifier.js';
 import { CLAIMS_WRITER, TOKEN_VERIFIER } from '../src/modules/auth/token-verifier.js';
 import { ADDRESSES_REPOSITORY } from '../src/modules/users/repositories/addresses.repository.js';
@@ -25,6 +27,16 @@ interface Harness {
   mem: ReturnType<typeof createInMemoryIdentity>;
 }
 
+/** Stand-in for a future booking endpoint: only the gate matters here. Registered by this test only. */
+@Controller('test-bookings')
+class StubBookingController {
+  @Post()
+  @RequirePhoneVerified()
+  create() {
+    return { booked: true };
+  }
+}
+
 async function boot(rateLimitMax = '1000'): Promise<Harness> {
   const env = validateEnv({
     APP_ENV: 'dev',
@@ -34,7 +46,10 @@ async function boot(rateLimitMax = '1000'): Promise<Harness> {
   });
   const verifier = new FakeTokenVerifier();
   const mem = createInMemoryIdentity();
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+  const moduleRef = await Test.createTestingModule({
+    imports: [AppModule],
+    controllers: [StubBookingController],
+  })
     .overrideProvider(ENV)
     .useValue(env)
     .overrideProvider(TOKEN_VERIFIER)
@@ -69,7 +84,7 @@ describe('Identity API (e2e)', () => {
   afterAll(() => h.app.close());
 
   /** Signs in as a brand new Firebase user via POST /auth/session. */
-  async function signUp(uid: string, claims: Record<string, string> = {}) {
+  async function signUp(uid: string, claims: Partial<VerifiedToken> = {}) {
     h.verifier.issue(`tok-${uid}`, { uid, ...claims });
     const res = await request(h.server)
       .post(`${API}/auth/session`)
@@ -159,6 +174,7 @@ describe('Identity API (e2e)', () => {
         uid: 'fb-asha',
         email: 'Asha@Example.com',
         phoneNumber: '+919876543210',
+        phoneVerified: true,
         name: 'Asha Rao',
       });
       const ip = freshIp();
@@ -445,6 +461,7 @@ describe('Identity API (e2e)', () => {
         uid: 'fb-pii',
         email: 'secret.person@example.com',
         phoneNumber: '+919812345678',
+        phoneVerified: true,
       });
       await request(h.server)
         .post(`${API}/auth/session`)
@@ -686,5 +703,158 @@ describe('Identity API (e2e)', () => {
     expect(res.body.components.securitySchemes.bearer).toBeDefined();
     const post = res.body.paths[`${API}/me/addresses`].post;
     expect(post.requestBody.content['application/json'].schema.properties.pincode).toBeDefined();
+  });
+});
+
+describe('Verified phone gate (e2e)', () => {
+  let h: Harness;
+  const PHONE = '+919876543210';
+
+  beforeAll(async () => {
+    h = await boot();
+  });
+  afterAll(() => h.app.close());
+
+  const post = (path: string, token?: string) => {
+    const req = request(h.server).post(`${API}${path}`).set('X-Forwarded-For', freshIp());
+    return token ? req.set(bearer(token)) : req;
+  };
+  const signUp = async (uid: string, claims: Record<string, unknown> = {}) => {
+    h.verifier.issue(`tok-${uid}`, { uid, ...claims });
+    const res = await post('/auth/session', `tok-${uid}`).expect(200);
+    return { token: `tok-${uid}`, me: res.body as Record<string, unknown> };
+  };
+  const getMe = async (token: string) =>
+    (await request(h.server).get(`${API}/me`).set(bearer(token)).expect(200)).body as Record<
+      string,
+      unknown
+    >;
+
+  it('google user: Me shows unverified, the gated route answers 403 PHONE_NOT_VERIFIED', async () => {
+    const { token, me } = await signUp('g-1', { email: 'g1@b.in' });
+    expect(me).toMatchObject({ phoneVerified: false, phoneVerifiedAt: null, phone: null });
+    const res = await post('/test-bookings', token).expect(403);
+    expect(res.body.error).toMatchObject({
+      code: 'PHONE_NOT_VERIFIED',
+      message: 'Verify your phone number to book a puja',
+    });
+    expect(res.headers['cache-control']).toBeUndefined();
+  });
+
+  it('verify with a linked-phone token unlocks the gate; later calls need nothing more', async () => {
+    const { token } = await signUp('g-2', { email: 'g2@b.in' });
+    await post('/test-bookings', token).expect(403);
+
+    // Client links a phone, refreshes its ID token: the same uid now arrives with an OTP-backed phone.
+    h.verifier.issue('tok-g-2-linked', {
+      uid: 'g-2',
+      email: 'g2@b.in',
+      phoneNumber: PHONE,
+      phoneVerified: true,
+    });
+    const verified = await post('/me/phone/verify', 'tok-g-2-linked').expect(200);
+    expect(verified.headers['cache-control']).toMatch(/no-store/);
+    expect(verified.body).toMatchObject({ phoneVerified: true, phone: PHONE });
+    expect(new Date(verified.body.phoneVerifiedAt as string).toISOString()).toBe(
+      verified.body.phoneVerifiedAt,
+    );
+
+    // Even with the OLD token (no phone claim) the stored fact is what counts.
+    await post('/test-bookings', token).expect(201);
+    await post('/test-bookings', token).expect(201);
+    expect(await getMe(token)).toMatchObject({
+      phoneVerified: true,
+      phoneVerifiedAt: verified.body.phoneVerifiedAt,
+    });
+
+    // Idempotent: repeating keeps the earliest timestamp.
+    const again = await post('/me/phone/verify', 'tok-g-2-linked').expect(200);
+    expect(again.body.phoneVerifiedAt).toBe(verified.body.phoneVerifiedAt);
+  });
+
+  it('phone sign-up user is verified straight away and passes the gate', async () => {
+    const { token, me } = await signUp('p-1', { phoneNumber: PHONE, phoneVerified: true });
+    expect(me).toMatchObject({ phoneVerified: true, phone: PHONE });
+    await post('/test-bookings', token).expect(201);
+  });
+
+  it('a phone claim that is not OTP-backed does not verify (session or verify endpoint)', async () => {
+    const { token, me } = await signUp('g-3', { phoneNumber: PHONE, phoneVerified: false });
+    expect(me).toMatchObject({ phoneVerified: false, phone: null });
+    const res = await post('/me/phone/verify', token).expect(400);
+    expect(res.body.error.code).toBe('PHONE_TOKEN_MISSING');
+    await post('/test-bookings', token).expect(403);
+  });
+
+  it('401 without a token, 404 USER_NOT_FOUND before /auth/session', async () => {
+    await post('/me/phone/verify').expect(401);
+    await post('/test-bookings').expect(401);
+    h.verifier.issue('tok-nosession', {
+      uid: 'nosession',
+      phoneNumber: PHONE,
+      phoneVerified: true,
+    });
+    const res = await post('/me/phone/verify', 'tok-nosession').expect(404);
+    expect(res.body.error.code).toBe('USER_NOT_FOUND');
+    // A valid token with no profile yet is "not verified" for the gate, never a 500.
+    const gated = await post('/test-bookings', 'tok-nosession').expect(403);
+    expect(gated.body.error.code).toBe('PHONE_NOT_VERIFIED');
+  });
+
+  it('POST /me/phone/verify is rate limited to 10/min per IP', async () => {
+    const { token } = await signUp('g-rl');
+    const ip = freshIp();
+    const call = () =>
+      request(h.server)
+        .post(`${API}/me/phone/verify`)
+        .set(bearer(token))
+        .set('X-Forwarded-For', ip);
+    for (let i = 0; i < 10; i++) await call().expect(400);
+    await call().expect(429);
+  });
+
+  it('nothing edits phone_verified_at: PATCH /me rejects it, other updates and admin role changes keep it', async () => {
+    const { token, me } = await signUp('p-2', { phoneNumber: PHONE, phoneVerified: true });
+    const stamp = me.phoneVerifiedAt;
+    for (const body of [
+      { phoneVerifiedAt: null },
+      { phoneVerified: false },
+      { phone: '+911111111111' },
+    ]) {
+      await request(h.server).patch(`${API}/me`).set(bearer(token)).send(body).expect(400);
+    }
+    await request(h.server)
+      .patch(`${API}/me`)
+      .set(bearer(token))
+      .send({ displayName: 'Renamed' })
+      .expect(200);
+
+    const root = h.mem.users.seedUser('fb-root-phone', ['customer', 'super_admin']);
+    h.verifier.issue('tok-root-phone', { uid: 'fb-root-phone' });
+    await request(h.server)
+      .put(`${API}/admin/users/${me.id as string}/roles/pandit`)
+      .set(bearer('tok-root-phone'))
+      .expect(200);
+    await request(h.server)
+      .delete(`${API}/admin/users/${me.id as string}/roles/pandit`)
+      .set(bearer('tok-root-phone'))
+      .expect(200);
+    expect(root.id).toBeDefined();
+
+    expect(await getMe(token)).toMatchObject({ phoneVerified: true, phoneVerifiedAt: stamp });
+    // A later session whose token lost the phone does not clear it either.
+    h.verifier.issue('tok-p-2-nophone', { uid: 'p-2' });
+    const later = await post('/auth/session', 'tok-p-2-nophone').expect(200);
+    expect(later.body).toMatchObject({ phoneVerified: true, phoneVerifiedAt: stamp });
+  });
+
+  it('documents POST /me/phone/verify and the new Me fields in OpenAPI', async () => {
+    const res = await request(h.server).get('/api/docs-json').expect(200);
+    const op = res.body.paths[`${API}/me/phone/verify`].post;
+    const schema = op.responses['200'].content['application/json'].schema;
+    expect(schema.properties.phoneVerified).toMatchObject({ type: 'boolean' });
+    expect(schema.properties.phoneVerifiedAt).toBeDefined();
+    expect(schema.required).toEqual(expect.arrayContaining(['phoneVerified', 'phoneVerifiedAt']));
+    expect(op.responses['400']).toBeDefined();
   });
 });

@@ -23,6 +23,8 @@ export const users = pgTable(
     phoneEnc: text('phone_enc'),
     phoneHash: text('phone_hash'),
     photoUrl: text('photo_url'),
+    /** Set once by the API from an OTP-backed Firebase phone claim; never cleared or edited. */
+    phoneVerifiedAt: timestamp('phone_verified_at', { withTimezone: true }),
     locale: text('locale').$type<Locale>().notNull().default('en'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

@@ -27,7 +27,7 @@
     },
     "pandit": {
       "title": "Pandit portal",
-      "description": "The Tredeva Puja pandit portal is coming soon."
+      "description": "Apply, train and manage your availability as a Tredeva Puja pandit."
     },
     "admin": {
       "title": "Admin",
@@ -51,6 +51,26 @@
     "family": {
       "title": "Your family",
       "description": "Keep your family members’ details ready for pujas."
+    },
+    "panditApply": {
+      "title": "Pandit application",
+      "description": "Apply to become a verified Tredeva Puja pandit."
+    },
+    "panditTraining": {
+      "title": "Pandit training",
+      "description": "Training videos, quizzes and policies for Tredeva Puja pandits."
+    },
+    "panditAvailability": {
+      "title": "Availability",
+      "description": "Set when you are available for pujas."
+    },
+    "adminPandits": {
+      "title": "Pandit onboarding",
+      "description": "Review and approve pandit applications."
+    },
+    "adminPandit": {
+      "title": "Pandit application",
+      "description": "Review one pandit application."
     }
   },
   "common": {
@@ -178,7 +198,26 @@
       "invalidEmail": "That email address is not valid.",
       "linkInvalid": "This sign-in link is invalid or has expired. Please request a new one.",
       "unavailable": "Sign-in isn’t available right now. Please try again later.",
-      "generic": "Something went wrong while signing in. Please try again."
+      "generic": "Something went wrong while signing in. Please try again.",
+      "numberInUse": "This phone number belongs to another account. Use a different number, or sign in with the account that already uses it.",
+      "alreadyLinked": "A phone number is already linked to your account. If it isn’t the one you entered, please contact the Tredeva Puja team.",
+      "requiresRecentLogin": "For your security, please sign out, sign in again and then verify your phone.",
+      "notSignedIn": "You’re signed out. Please sign in again to verify your phone.",
+      "phoneGeneric": "We couldn’t verify your phone number. Please try again."
+    },
+    "phoneVerification": {
+      "heading": "Verify your phone number",
+      "description": "We’ll text you a 6-digit code to confirm this number is yours.",
+      "submit": "Verify number",
+      "savePending": "Your code was accepted, but we couldn’t save the result yet.",
+      "saveRetry": "Try saving again",
+      "saving": "Saving…",
+      "cancel": "Cancel"
+    },
+    "phoneGate": {
+      "badge": "One-time step",
+      "title": "Verify your phone number to book",
+      "description": "Your pandit or our team may call you to coordinate the puja: the date, the time and any change on the day. A verified number means we can always reach you. You only do this once."
     }
   },
   "home": {
@@ -833,7 +872,27 @@
     "NETWORK_ERROR": "We couldn’t reach the server. Check your connection and try again.",
     "RATE_LIMITED": "Too many requests. Please wait a moment and try again.",
     "SERVER_ERROR": "Something went wrong on our side. Please try again.",
-    "UNKNOWN": "Something went wrong. Please try again."
+    "UNKNOWN": "Something went wrong. Please try again.",
+    "PHONE_NOT_VERIFIED": "Please verify your phone number first.",
+    "PHONE_TOKEN_MISSING": "We couldn’t confirm your phone number yet. Finish verifying your phone and try again.",
+    "APPLICATION_NOT_FOUND": "You haven’t started an application yet.",
+    "APPLICATION_INCOMPLETE": "Some required details are still missing. Please check the list and try again.",
+    "APPLICATION_LOCKED": "This application can’t be edited right now. Open your dashboard to see where it stands.",
+    "INVALID_TRANSITION": "That action isn’t possible at this stage.",
+    "STATE_CHANGED": "This application was just changed by someone else. The latest version has been loaded.",
+    "APPROVAL_PREREQUISITES_UNMET": "The pandit hasn’t finished training or acknowledging the required policies yet.",
+    "NOT_APPROVED": "You can go online only after your application is approved.",
+    "NO_SCHEDULE": "Add at least one weekly time window before going online.",
+    "ALREADY_PANDIT_OR_CLOSED": "This application is closed and can’t be restarted.",
+    "DOCUMENT_NOT_FOUND": "That document no longer exists.",
+    "DOCUMENT_LIMIT": "You have reached the maximum number of files for this document type.",
+    "UNSUPPORTED_FILE_TYPE": "This file type isn’t supported. Please upload a JPEG, PNG, WebP or PDF file.",
+    "FILE_TOO_LARGE": "This file is too large. The limit is 5 MB.",
+    "STORAGE_NOT_CONFIGURED": "Document upload isn’t available on the server right now. Please try again later.",
+    "QUIZ_ATTEMPTS_EXHAUSTED": "You have used all attempts for this quiz. Please contact the Tredeva Puja team.",
+    "MODULE_NOT_FOUND": "That training module no longer exists.",
+    "POLICY_NOT_FOUND": "That policy no longer exists.",
+    "DUPLICATE_IDENTITY": "These identity details are already used on another application. If this is a mistake, please contact the Tredeva Puja team."
   },
   "account": {
     "title": "Your account",
@@ -885,7 +944,11 @@
         "super_admin": "Super admin",
         "temple_admin": "Temple admin",
         "signOut": "Sign out"
-      }
+      },
+      "phoneVerified": "Phone verified",
+      "phoneNotVerifiedNote": "Your phone number isn’t verified yet. You need a verified number to book a puja.",
+      "verifyPhone": "Verify phone number",
+      "phoneVerifiedNow": "Your phone number is now verified."
     },
     "addresses": {
       "title": "Your addresses",
@@ -974,7 +1037,8 @@
         "notFound": "We couldn’t find this address on the map. Click the map to place the pin.",
         "lookupUnavailable": "Address lookup isn’t available right now. Click the map to place the pin.",
         "needMore": "Fill in the address, city, state and PIN code and we’ll place the pin for you.",
-        "attribution": "Map data from OpenStreetMap, tiles by OpenFreeMap"
+        "attribution": "Map data from OpenStreetMap, tiles by OpenFreeMap",
+        "attributionAws": "Maps by Amazon Location Service"
       }
     },
     "family": {
@@ -1026,6 +1090,524 @@
           "tooLong": "This is too long.",
           "dateInvalid": "Enter a valid date.",
           "dateFuture": "Date of birth can’t be in the future."
+        }
+      }
+    }
+  },
+  "pandit": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "nav": {
+      "label": "Pandit portal sections",
+      "dashboard": "Dashboard",
+      "apply": "Application",
+      "training": "Training",
+      "availability": "Availability"
+    },
+    "status": {
+      "pending": "Application in progress",
+      "documents_submitted": "Documents submitted",
+      "interview_scheduled": "Interview scheduled",
+      "trial_puja": "Trial puja",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "suspended": "Suspended",
+      "deactivated": "Deactivated",
+      "stepperLabel": "Verification progress",
+      "done": "Completed",
+      "current": "Current step",
+      "upcoming": "Upcoming"
+    },
+    "dashboard": {
+      "title": "Pandit portal",
+      "lead": "Apply to join Tredeva Puja, track your verification and manage your availability.",
+      "startTitle": "Become a Tredeva Puja pandit",
+      "startBody": "Applying takes about 15 minutes. Keep your Aadhaar and PAN cards, a clear photo and your bank details ready. You can save and continue later.",
+      "start": "Start application",
+      "starting": "Starting…",
+      "statusHeading": "Application status",
+      "help": {
+        "pending": "Your application is still being filled in. Complete every step and submit it for review.",
+        "documents_submitted": "We have your documents and will review them soon. We’ll schedule an interview if everything looks good.",
+        "interview_scheduled": "Your video interview is scheduled. Join using the link below at the time shown.",
+        "trial_puja": "You passed the interview. Complete your training and policies, then your trial puja will be arranged.",
+        "approved": "You’re approved. Set your availability and go online to receive puja requests.",
+        "rejected": "Your application was not approved. See the note below. If you think this is a mistake, please contact the Tredeva Puja team.",
+        "suspended": "Your account is suspended and you won’t receive requests. Please contact the Tredeva Puja team.",
+        "deactivated": "Your pandit account has been deactivated."
+      },
+      "reviewNote": "Note from the review team",
+      "interviewTitle": "Your interview",
+      "joinMeet": "Join video interview",
+      "progressTitle": "Your application",
+      "progressCount": "{done} of {total} sections complete",
+      "begin": "Begin",
+      "continue": "Continue application",
+      "nextTitle": "Next steps",
+      "goTraining": "Training and policies",
+      "goAvailability": "Availability",
+      "online": "Online",
+      "offline": "Offline"
+    },
+    "apply": {
+      "title": "Pandit application",
+      "lead": "Complete each section. Your progress is saved as you go.",
+      "stepsLabel": "Application steps",
+      "stepCount": "Step {n} of {total}",
+      "stepDone": "Complete",
+      "steps": {
+        "personal": "Personal details",
+        "identity": "Identity documents",
+        "experience": "Education and experience",
+        "expertise": "Pujas and languages",
+        "area": "Service area",
+        "bank": "Bank account",
+        "review": "Review and submit"
+      },
+      "back": "Back",
+      "next": "Save and continue",
+      "saving": "Saving…",
+      "errors": {
+        "required": "This field is required.",
+        "tooLong": "This is too long.",
+        "invalidDate": "Enter a valid date.",
+        "ageRange": "You must be between 18 and 90 years old.",
+        "aadhaar": "Enter the 12 digits of your Aadhaar number.",
+        "pan": "Enter a valid PAN, like ABCDE1234F.",
+        "atLeastOne": "Choose at least one.",
+        "tooMany": "You chose too many.",
+        "year": "Enter a four-digit year from 1950 to this year.",
+        "experience": "Enter whole years, from 0 to 80.",
+        "radius": "Enter a whole number from 1 to 100.",
+        "pinRequired": "Tap the map to place your pin.",
+        "ifsc": "Enter a valid IFSC, like SBIN0001234.",
+        "accountNumber": "Enter 9 to 18 digits.",
+        "mismatch": "The account numbers don’t match.",
+        "reenter": "To change the holder name or IFSC, enter the account number again."
+      },
+      "personal": {
+        "fullName": "Full name",
+        "dateOfBirth": "Date of birth",
+        "dateOfBirthHint": "You must be at least 18.",
+        "gender": "Gender (optional)",
+        "genderNone": "Prefer not to say",
+        "male": "Male",
+        "female": "Female",
+        "other": "Other",
+        "bio": "About you (optional)",
+        "bioHint": "A few lines for customers: your tradition, experience and the pujas you love performing."
+      },
+      "identity": {
+        "privacy": "Your Aadhaar number is never stored: we keep only a one-way fingerprint to prevent duplicate applications. Documents are kept in a private vault and only the review team can open them.",
+        "aadhaarNumber": "Aadhaar number",
+        "aadhaarSaved": "Saved. Enter a new number only if you need to change it.",
+        "aadhaarHint": "12 digits",
+        "panNumber": "PAN number",
+        "panSaved": "Saved (ends in {last4}). Enter a new number only if you need to change it.",
+        "panHint": "10 characters, like ABCDE1234F"
+      },
+      "experience": {
+        "educationTitle": "Education",
+        "degree": "Degree or course",
+        "institution": "Institution",
+        "year": "Year",
+        "removeEntry": "Remove this entry",
+        "addEntry": "Add another",
+        "years": "Years of experience as a pandit",
+        "yearsHint": "Whole years."
+      },
+      "expertise": {
+        "specializations": "Pujas you perform",
+        "specializationsHint": "Choose every puja you can perform confidently.",
+        "languages": "Languages you speak",
+        "languagesHint": "Customers are matched to pandits who share their language."
+      },
+      "area": {
+        "intro": "Tap the map to drop a pin at the centre of the area you serve (for example your home or temple), then choose how far you will travel.",
+        "mapFailed": "The map couldn’t load. You can enter the coordinates instead.",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "mapLabel": "Map: tap to place your service area centre",
+        "pinSet": "Pin at {lat}, {lng}",
+        "radius": "Travel radius (km)",
+        "radiusHint": "Between 1 and 100 km from your pin.",
+        "addressText": "Area name (optional)",
+        "addressTextHint": "Shown to the team, for example “Rajouri Garden, Delhi”."
+      },
+      "bank": {
+        "intro": "Payouts go to this account. The account must be in your own name. We verify it before your first payout.",
+        "saved": "Saved account ending in {last4}. Status: {status}.",
+        "status": {
+          "unverified": "awaiting verification",
+          "verified": "verified",
+          "failed": "verification failed"
+        },
+        "accountHolder": "Account holder name",
+        "accountNumber": "Account number",
+        "accountNumberKeep": "Leave blank to keep the saved account number.",
+        "confirmAccountNumber": "Confirm account number",
+        "ifsc": "IFSC code",
+        "ifscHint": "Printed on your cheque book or passbook.",
+        "bankName": "Bank name (optional)"
+      },
+      "review": {
+        "title": "Review and submit",
+        "intro": "Check that every section is complete. Once you submit, your application is locked while we review it.",
+        "items": {
+          "fullName": "Full name",
+          "dateOfBirth": "Date of birth",
+          "photo": "Photo",
+          "aadhaar": "Aadhaar number and document",
+          "pan": "PAN number and document",
+          "education": "Education",
+          "experience": "Years of experience",
+          "specializations": "Specializations",
+          "languages": "Languages",
+          "serviceArea": "Service area",
+          "bank": "Bank account"
+        },
+        "done": "Complete",
+        "missing": "Missing",
+        "fix": "Fix",
+        "serverMissing": "The server also reported: {items}.",
+        "serverDisagrees": "The server says something is still missing. Go back and check each step, then try again.",
+        "lockNotice": "After you submit you can’t edit the application unless the review team asks for changes.",
+        "submit": "Submit for review",
+        "submitting": "Submitting…"
+      },
+      "locked": {
+        "title": "Your application is with the review team",
+        "body": "It can’t be edited at this stage. If the team needs changes you’ll see a note on your dashboard.",
+        "back": "Back to dashboard"
+      }
+    },
+    "documents": {
+      "kind": {
+        "photo": "Photo",
+        "aadhaar": "Aadhaar card",
+        "pan": "PAN card",
+        "education": "Education certificates (optional)",
+        "experience": "Experience certificates (optional)",
+        "other": "Other documents"
+      },
+      "review": {
+        "uploaded": "Awaiting review",
+        "accepted": "Accepted",
+        "rejected": "Rejected"
+      },
+      "none": "Nothing uploaded yet.",
+      "upload": "Upload file",
+      "replace": "Replace file",
+      "uploading": "Uploading…",
+      "remove": "Remove {kind}",
+      "hint": "JPEG, PNG, WebP or PDF. Up to 5 MB.",
+      "fileMeta": "{type}, {size}",
+      "rejectedNote": "Rejected: {note}",
+      "problem": {
+        "type": "Use a JPEG, PNG, WebP or PDF file.",
+        "size": "This file is larger than 5 MB.",
+        "empty": "This file is empty."
+      }
+    },
+    "training": {
+      "title": "Training and policies",
+      "lead": "Watch the training videos, pass the quizzes and acknowledge the policies. These are needed before you can be approved.",
+      "allDone": "All required training is complete",
+      "notDone": "Required training is not complete yet",
+      "modules": "Training modules",
+      "noModules": "No training modules are published yet. Please check back soon.",
+      "policies": "Policies and agreements",
+      "noPolicies": "No policies need your acknowledgment right now.",
+      "required": "Required",
+      "watched": "Video watched",
+      "quizPassed": "Quiz passed",
+      "openVideo": "Open video",
+      "markWatched": "I’ve watched this video",
+      "quizMeta": "Quiz: {count} questions, pass mark {pass}%. Attempts so far: {attempts}.",
+      "bestScore": "Best score: {score}%.",
+      "retakeQuiz": "Retake quiz",
+      "startQuiz": "Start quiz",
+      "watchFirst": "Watch the video first to unlock the quiz.",
+      "loadingQuiz": "Loading quiz…",
+      "retry": "Try again",
+      "resultPassed": "Well done! You scored {score}% and passed.",
+      "resultFailed": "You scored {score}%. That’s below the pass mark. You can try again.",
+      "close": "Close",
+      "submitting": "Submitting…",
+      "submitQuiz": "Submit answers",
+      "unanswered": "{count, plural, one {# question unanswered} other {# questions unanswered}}",
+      "acknowledgedOn": "Acknowledged {date}",
+      "ackRequired": "Acknowledgment required",
+      "readPolicy": "Read the full text",
+      "ackNotice": "By acknowledging you confirm you have read and agree to this document. We record the date, time and your device’s network address.",
+      "ackDone": "Thank you. Your acknowledgment is recorded.",
+      "acknowledge": "I have read and agree"
+    },
+    "availability": {
+      "title": "Availability",
+      "lead": "Tell us when you can take pujas. Customers only see the times you choose.",
+      "noApplication": "Start your application first. Your schedule is saved with it.",
+      "goDashboard": "Go to dashboard",
+      "onlineTitle": "Online status",
+      "online": "Online",
+      "offline": "Offline",
+      "onlineHelp": "While online and not blocked, you can receive puja requests. Go offline whenever you need a break.",
+      "onlineNotApproved": "You can go online after your application is approved. You can prepare your schedule now.",
+      "goOnline": "Go online",
+      "goOffline": "Go offline",
+      "weeklyTitle": "Weekly schedule",
+      "weeklyHelp": "Add up to 3 time windows per day, in 30-minute steps (India time).",
+      "days": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      },
+      "dayOff": "Not available",
+      "from": "From",
+      "to": "To",
+      "removeWindow": "Remove a time window on {day}",
+      "addWindow": "Add time on {day}",
+      "problems": {
+        "range": "{day}: the end time must be after the start time.",
+        "overlap": "{day}: time windows can’t overlap.",
+        "tooMany": "{day}: you can add at most 3 windows.",
+        "granularity": "{day}: times must be on the hour or half hour.",
+        "invalid": "{day}: a time is not valid."
+      },
+      "weeklySaved": "Weekly schedule saved.",
+      "saving": "Saving…",
+      "saveWeekly": "Save weekly schedule",
+      "blockedTitle": "Blocked dates",
+      "blockedHelp": "Mark days you can’t take pujas, such as travel or family events.",
+      "date": "Date",
+      "reason": "Reason (optional)",
+      "addDate": "Add date",
+      "noBlocked": "No blocked dates.",
+      "removeDate": "Remove {date}",
+      "blockedProblems": {
+        "past": "Choose today or a later date.",
+        "duplicate": "That date is already blocked.",
+        "tooMany": "You can block at most 120 dates.",
+        "invalid": "That date isn’t valid.",
+        "reasonTooLong": "The reason is too long."
+      },
+      "blockedSaved": "Blocked dates saved.",
+      "saveBlocked": "Save blocked dates"
+    },
+    "constants": {
+      "specializations": {
+        "satyanarayan-katha": "Satyanarayan Katha",
+        "griha-pravesh": "Griha Pravesh",
+        "vastu-shanti": "Vastu Shanti",
+        "navagraha-shanti": "Navagraha Shanti",
+        "rudrabhishek": "Rudrabhishek",
+        "maha-mrityunjaya-jaap": "Maha Mrityunjaya Jaap",
+        "ganesh-puja": "Ganesh Puja",
+        "lakshmi-puja": "Lakshmi Puja",
+        "durga-puja": "Durga Puja",
+        "hanuman-puja": "Hanuman Puja",
+        "kaal-sarp-dosh": "Kaal Sarp Dosh",
+        "mangal-dosh": "Mangal Dosh",
+        "pitru-paksha-shraddh": "Pitru Paksha Shraddh",
+        "vivah": "Vivah (wedding)",
+        "namkaran": "Namkaran",
+        "mundan": "Mundan",
+        "upanayan": "Upanayan",
+        "bhoomi-pujan": "Bhoomi Pujan",
+        "vahan-puja": "Vahan Puja",
+        "office-shop-puja": "Office and shop puja",
+        "sundarkand-path": "Sundarkand Path",
+        "ramayan-path": "Ramayan Path",
+        "bhagwat-katha": "Bhagwat Katha",
+        "havan": "Havan",
+        "akhand-jaap": "Akhand Jaap"
+      },
+      "languages": {
+        "hi": "Hindi",
+        "en": "English",
+        "sa": "Sanskrit",
+        "mr": "Marathi",
+        "gu": "Gujarati",
+        "bn": "Bengali",
+        "ta": "Tamil",
+        "te": "Telugu",
+        "kn": "Kannada",
+        "ml": "Malayalam",
+        "pa": "Punjabi",
+        "or": "Odia",
+        "as": "Assamese",
+        "ne": "Nepali"
+      }
+    }
+  },
+  "admin": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "nav": {
+      "label": "Admin sections",
+      "dashboard": "Dashboard",
+      "pandits": "Pandit onboarding"
+    },
+    "status": {
+      "pending": "Application in progress",
+      "documents_submitted": "Documents submitted",
+      "interview_scheduled": "Interview scheduled",
+      "trial_puja": "Trial puja",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "suspended": "Suspended",
+      "deactivated": "Deactivated"
+    },
+    "overview": {
+      "title": "Admin",
+      "lead": "Where pandit onboarding stands right now.",
+      "countsLabel": "Applications by status"
+    },
+    "queue": {
+      "title": "Pandit onboarding",
+      "lead": "Review applications, check documents and move pandits through verification.",
+      "tabsLabel": "Filter by status",
+      "all": "All",
+      "search": "Search by name",
+      "searchPlaceholder": "Start of a name",
+      "searchButton": "Search",
+      "empty": "No applications match.",
+      "unnamed": "Unnamed applicant",
+      "documents": "{accepted} of {total} documents accepted",
+      "submitted": "Submitted {date}",
+      "notSubmitted": "Not submitted yet",
+      "loadMore": "Load more"
+    },
+    "detail": {
+      "back": "Back to the queue",
+      "unnamed": "Unnamed applicant",
+      "duplicateAadhaar": "This Aadhaar fingerprint is already on another application. Check carefully before approving.",
+      "account": "Account name",
+      "contact": "Contact (masked)",
+      "dateOfBirth": "Date of birth",
+      "experience": "Experience",
+      "years": "{count, plural, one {# year} other {# years}}",
+      "pan": "PAN",
+      "aadhaar": "Aadhaar",
+      "provided": "Provided",
+      "serviceArea": "Service area",
+      "radius": "{km} km around {text}",
+      "submitted": "Submitted",
+      "actionsTitle": "Actions",
+      "checklistTitle": "Checklist",
+      "items": {
+        "fullName": "Full name",
+        "dateOfBirth": "Date of birth",
+        "photo": "Photo",
+        "aadhaar": "Aadhaar number and document",
+        "pan": "PAN number and document",
+        "education": "Education",
+        "experience": "Years of experience",
+        "specializations": "Specializations",
+        "languages": "Languages",
+        "serviceArea": "Service area",
+        "bank": "Bank account"
+      },
+      "done": "Complete",
+      "missing": "Missing",
+      "trainingSummary": "Training: {passed} of {total} required modules complete. Policies: {acked} of {policies} acknowledged.",
+      "documentsTitle": "Documents",
+      "noDocuments": "No documents uploaded.",
+      "bankTitle": "Bank account",
+      "bankStatus": {
+        "unverified": "Unverified",
+        "verified": "Verified",
+        "failed": "Failed"
+      },
+      "markBank": {
+        "verified": "Mark verified",
+        "failed": "Mark failed"
+      },
+      "noBank": "No bank account added.",
+      "interviewsTitle": "Interviews",
+      "outcome": {
+        "scheduled": "Scheduled",
+        "passed": "Passed",
+        "failed": "Failed",
+        "no_show": "No show"
+      },
+      "meetLink": "Meeting link",
+      "timelineTitle": "Timeline",
+      "byAdmin": "By the review team",
+      "byPandit": "By the applicant"
+    },
+    "documents": {
+      "review": {
+        "uploaded": "Awaiting review",
+        "accepted": "Accepted",
+        "rejected": "Rejected"
+      },
+      "meta": "{type}, {size}, uploaded {date}",
+      "openLink": "Open document (new tab)",
+      "preparing": "Preparing secure link…",
+      "view": "View document",
+      "expires": "This link expires in 5 minutes. Opening it is recorded.",
+      "rejectNote": "Reason for rejecting",
+      "rejectNoteHint": "The pandit sees this note.",
+      "accept": "Accept",
+      "reject": "Reject",
+      "confirmReject": "Confirm rejection",
+      "cancel": "Cancel"
+    },
+    "actions": {
+      "none": "No actions are available at this stage.",
+      "label": "Available actions",
+      "names": {
+        "request_changes": "Request changes",
+        "schedule_interview": "Schedule interview",
+        "pass_interview": "Pass interview",
+        "approve": "Approve",
+        "reject": "Reject",
+        "reopen": "Reopen",
+        "suspend": "Suspend",
+        "reinstate": "Reinstate",
+        "deactivate": "Deactivate"
+      },
+      "help": {
+        "request_changes": "Sends the application back to the pandit with your note so they can fix it and resubmit.",
+        "schedule_interview": "Sets the video interview. The pandit sees the time and meeting link on their dashboard.",
+        "pass_interview": "Records that the interview went well and moves the pandit to the trial puja.",
+        "approve": "Approves the pandit. Training and policies must be complete. They get the pandit role and can go online.",
+        "reject": "Rejects the application. The pandit sees your note.",
+        "reopen": "Lets the pandit edit and resubmit a rejected application.",
+        "suspend": "Takes the pandit offline and removes the pandit role until reinstated.",
+        "reinstate": "Restores an approved, suspended pandit.",
+        "deactivate": "Permanently closes this pandit account. This can’t be undone."
+      },
+      "scheduledAt": "Interview date and time",
+      "meetUrl": "Meeting link",
+      "meetUrlHint": "A Google Meet link starting with https://",
+      "note": "Note",
+      "noteOptional": "Note (optional)",
+      "noteHint": {
+        "required": "Required. Recorded in the timeline and shown to the pandit where relevant.",
+        "optional": "Recorded in the timeline."
+      },
+      "confirm": "Confirm",
+      "working": "Working…",
+      "cancel": "Cancel",
+      "errors": {
+        "note": {
+          "required": "Add a note for this action.",
+          "tooLong": "The note is too long (1000 characters at most)."
+        },
+        "scheduledAt": {
+          "required": "Choose the interview date and time.",
+          "invalid": "That date and time isn’t valid.",
+          "past": "Choose a time in the future."
+        },
+        "meetUrl": {
+          "required": "Add the meeting link.",
+          "invalid": "Enter a link that starts with https://"
         }
       }
     }

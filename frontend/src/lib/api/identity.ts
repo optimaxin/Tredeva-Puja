@@ -40,6 +40,10 @@ export interface Me {
   photoUrl: string | null;
   locale: ApiLocale;
   roles: Role[];
+  /** True once the phone number was verified by OTP. Set only by the API; nothing clears it. */
+  phoneVerified: boolean;
+  /** When the phone was first verified, or null. */
+  phoneVerifiedAt: string | null;
   createdAt: string;
 }
 
@@ -163,6 +167,29 @@ export const API_ERROR_CODES = [
   "GEOCODING_UNAVAILABLE",
   "PINCODE_NOT_FOUND",
   "PINCODE_LOOKUP_UNAVAILABLE",
+  /** 403: a booking endpoint was called without a verified phone. */
+  "PHONE_NOT_VERIFIED",
+  /** 400 from POST /me/phone/verify: the ID token carries no OTP-backed phone yet. */
+  "PHONE_TOKEN_MISSING",
+  // Phase 3 (docs/PHASE3_CONTRACT.md)
+  "APPLICATION_NOT_FOUND",
+  "APPLICATION_INCOMPLETE",
+  "APPLICATION_LOCKED",
+  "INVALID_TRANSITION",
+  "STATE_CHANGED",
+  "APPROVAL_PREREQUISITES_UNMET",
+  "NOT_APPROVED",
+  "NO_SCHEDULE",
+  "ALREADY_PANDIT_OR_CLOSED",
+  "DOCUMENT_NOT_FOUND",
+  "DOCUMENT_LIMIT",
+  "UNSUPPORTED_FILE_TYPE",
+  "FILE_TOO_LARGE",
+  "STORAGE_NOT_CONFIGURED",
+  "QUIZ_ATTEMPTS_EXHAUSTED",
+  "MODULE_NOT_FOUND",
+  "POLICY_NOT_FOUND",
+  "DUPLICATE_IDENTITY",
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
@@ -363,6 +390,11 @@ export function createIdentityApi(options: IdentityApiOptions = {}) {
     /** GET /me: 404 USER_NOT_FOUND if createSession was never called. */
     getMe: () => send<Me>("GET", "/me"),
     updateMe: (input: UpdateMeInput) => send<Me>("PATCH", "/me", input),
+    /**
+     * POST /me/phone/verify: call after linking a phone to the Firebase account and refreshing
+     * the ID token. Idempotent. 400 PHONE_TOKEN_MISSING when the token has no OTP-backed phone.
+     */
+    verifyPhone: () => send<Me>("POST", "/me/phone/verify"),
 
     listAddresses: async () =>
       (await send<{ items: Address[] }>("GET", "/me/addresses")).items,

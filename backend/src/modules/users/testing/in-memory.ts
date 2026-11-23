@@ -70,6 +70,7 @@ export class InMemoryUsersRepository implements UsersRepository {
       phoneHash: null,
       photoUrl: null,
       locale: 'en',
+      phoneVerifiedAt: null,
       createdAt: this.store.now(),
       ...extra,
     };
@@ -86,6 +87,7 @@ export class InMemoryUsersRepository implements UsersRepository {
       if (input.phoneEnc !== undefined) existing.phoneEnc = input.phoneEnc;
       if (input.phoneHash !== undefined) existing.phoneHash = input.phoneHash;
       if (input.photoUrl !== undefined) existing.photoUrl = input.photoUrl;
+      if (input.phoneVerified) existing.phoneVerifiedAt ??= this.store.now();
       this.ensureCustomer(existing.id);
       return Promise.resolve({ user: { ...existing }, created: false });
     }
@@ -96,6 +98,7 @@ export class InMemoryUsersRepository implements UsersRepository {
       phoneEnc: input.phoneEnc ?? null,
       phoneHash: input.phoneHash ?? null,
       photoUrl: input.photoUrl ?? null,
+      phoneVerifiedAt: input.phoneVerified ? this.store.now() : null,
     });
     this.ensureCustomer(user.id);
     return Promise.resolve({ user: { ...user }, created: true });
@@ -110,6 +113,18 @@ export class InMemoryUsersRepository implements UsersRepository {
   findById(id: string): Promise<UserRecord | null> {
     const user = this.store.users.find((u) => u.id === id);
     return Promise.resolve(user ? { ...user } : null);
+  }
+
+  markPhoneVerified(
+    id: string,
+    phone: { phoneEnc: string; phoneHash: string },
+  ): Promise<UserRecord | null> {
+    const user = this.store.users.find((u) => u.id === id);
+    if (!user) return Promise.resolve(null);
+    user.phoneEnc = phone.phoneEnc;
+    user.phoneHash = phone.phoneHash;
+    user.phoneVerifiedAt ??= this.store.now();
+    return Promise.resolve({ ...user });
   }
 
   update(id: string, patch: { displayName?: string; locale?: Locale }): Promise<UserRecord | null> {
@@ -147,6 +162,7 @@ export class InMemoryUsersRepository implements UsersRepository {
       id: user.id,
       firebaseUid,
       roles: sortRoles(this.store.roles.filter((r) => r.userId === user.id).map((r) => r.role)),
+      phoneVerified: user.phoneVerifiedAt !== null,
     });
   }
 

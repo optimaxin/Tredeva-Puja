@@ -13,6 +13,11 @@ export interface SessionUpsert {
   emailHash?: string;
   phoneEnc?: string;
   phoneHash?: string;
+  /**
+   * True only for an OTP-backed phone claim: sets `phone_verified_at` when it is still null (on
+   * insert or on the existing row). Never clears and never overwrites an existing timestamp.
+   */
+  phoneVerified?: boolean;
   photoUrl?: string;
 }
 
@@ -51,6 +56,14 @@ export interface UsersRepository {
   /** Atomically creates the user and its `customer` role if missing, otherwise refreshes the token fields. */
   upsertFromSession(input: SessionUpsert): Promise<{ user: UserRecord; created: boolean }>;
   findById(id: string): Promise<UserRecord | null>;
+  /**
+   * Stores the (OTP-verified) phone and sets `phone_verified_at` if it is still null, keeping the
+   * earliest value. Idempotent. Returns null when the user does not exist.
+   */
+  markPhoneVerified(
+    id: string,
+    phone: { phoneEnc: string; phoneHash: string },
+  ): Promise<UserRecord | null>;
   update(id: string, patch: { displayName?: string; locale?: Locale }): Promise<UserRecord | null>;
   /** Newest first, stable on (createdAt desc, id desc). Returns up to `limit` rows. */
   list(query: UserListQuery): Promise<UserListRow[]>;

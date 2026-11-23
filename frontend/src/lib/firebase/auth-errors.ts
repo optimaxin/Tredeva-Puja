@@ -17,6 +17,11 @@ export type AuthErrorKey =
   | "invalidEmail"
   | "linkInvalid"
   | "unavailable"
+  | "numberInUse"
+  | "alreadyLinked"
+  | "requiresRecentLogin"
+  | "notSignedIn"
+  | "phoneGeneric"
   | "generic";
 
 const MAP: Record<string, AuthErrorKey> = {
@@ -46,17 +51,36 @@ const MAP: Record<string, AuthErrorKey> = {
   "auth/user-disabled": "unavailable",
   "auth/web-storage-unsupported": "unavailable",
   "auth/internal-error": "generic",
+  // Linking a phone to the signed-in account.
+  "auth/credential-already-in-use": "numberInUse",
+  "auth/provider-already-linked": "alreadyLinked",
+  "auth/requires-recent-login": "requiresRecentLogin",
+  "auth/user-token-expired": "requiresRecentLogin",
 };
+
+/** Where the error came from: "link" = linking a phone to the signed-in account. */
+export type AuthErrorContext = "signIn" | "link";
+
+/** Message of the Error startPhoneLink throws when nobody is signed in (see sign-in.ts). */
+export const NOT_SIGNED_IN = "auth-not-signed-in";
 
 /** True when the user simply dismissed a popup: show nothing rather than an error. */
 export function isUserCancellation(error: unknown): boolean {
   return mapAuthError(error) === "popupClosed";
 }
 
-export function mapAuthError(error: unknown): AuthErrorKey {
+export function mapAuthError(
+  error: unknown,
+  context: AuthErrorContext = "signIn",
+): AuthErrorKey {
+  if (error instanceof Error && error.message === NOT_SIGNED_IN) return "notSignedIn";
   const code =
     error && typeof error === "object" && "code" in error
       ? String((error as { code: unknown }).code)
       : "";
-  return MAP[code] ?? "generic";
+  // When linking, "exists with different credential" means the number is on another account.
+  if (context === "link" && code === "auth/account-exists-with-different-credential") {
+    return "numberInUse";
+  }
+  return MAP[code] ?? (context === "link" ? "phoneGeneric" : "generic");
 }

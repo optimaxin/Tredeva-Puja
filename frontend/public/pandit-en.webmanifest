@@ -1,0 +1,17 @@
+{
+  "name": "Tredeva Puja Pandit Portal",
+  "short_name": "Tredeva Pandit",
+  "description": "Apply, train and manage your availability as a Tredeva Puja pandit.",
+  "lang": "en",
+  "dir": "ltr",
+  "id": "/en/pandit",
+  "start_url": "/en/pandit",
+  "scope": "/en/pandit/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#faf6ee",
+  "theme_color": "#0d0a2e",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

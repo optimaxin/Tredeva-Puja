@@ -5,3 +5,5 @@ export * from './auth.guard.js';
 export * from './roles.guard.js';
 export * from './claims.service.js';
 export * from './auth.module.js';
+export * from './phone-verification.service.js';
+export * from './phone-verified.guard.js';

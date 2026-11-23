@@ -23,6 +23,7 @@ function setup() {
     id: u.id,
     firebaseUid: u.firebaseUid,
     roles,
+    phoneVerified: false,
   });
   return { mem, crypto, writer, service, seed, asActor };
 }

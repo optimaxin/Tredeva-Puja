@@ -26,6 +26,8 @@ const me: Me = {
   photoUrl: null,
   locale: "en",
   roles: ["customer", "pandit"],
+  phoneVerified: false,
+  phoneVerifiedAt: null,
   createdAt: "2026-11-23T00:00:00Z",
 };
 const notFound = () =>
@@ -198,5 +200,88 @@ describe("SessionProvider", () => {
     expect(holder.latest.me).toBeNull();
     expect(holder.latest.signingOut).toBe(true);
     expect(screen.getByTestId("s")).toHaveTextContent("anonymous");
+  });
+
+  describe("verifyPhone", () => {
+    const verified: Me = {
+      ...me,
+      phoneVerified: true,
+      phoneVerifiedAt: "2026-11-23T01:00:00Z",
+    };
+    const tokenMissing = () =>
+      new IdentityApiError({
+        status: 400,
+        code: "PHONE_TOKEN_MISSING",
+        message: "no phone",
+      });
+
+    async function mountLoaded(api: IdentityApi) {
+      const getIdToken = vi.fn(async () => "token");
+      auth.value = { ...auth.value, getIdToken };
+      setUser("uid-1");
+      mount(api);
+      await waitFor(() =>
+        expect(screen.getByTestId("s")).toHaveTextContent("authenticated"),
+      );
+      return getIdToken;
+    }
+
+    it("POSTs once, stores the result as me and returns it", async () => {
+      const api = makeApi({ verifyPhone: vi.fn(async () => verified) });
+      const getIdToken = await mountLoaded(api);
+      expect(holder.latest.me?.phoneVerified).toBe(false);
+      let result: Me | undefined;
+      await act(async () => {
+        result = await holder.latest.verifyPhone();
+      });
+      expect(result).toEqual(verified);
+      expect(api.verifyPhone).toHaveBeenCalledTimes(1);
+      expect(getIdToken).not.toHaveBeenCalled();
+      expect(holder.latest.me).toEqual(verified);
+    });
+
+    it("force-refreshes the ID token and retries ONCE on PHONE_TOKEN_MISSING", async () => {
+      const verifyPhone = vi
+        .fn()
+        .mockRejectedValueOnce(tokenMissing())
+        .mockResolvedValueOnce(verified);
+      const getIdToken = await mountLoaded(makeApi({ verifyPhone }));
+      await act(async () => {
+        await holder.latest.verifyPhone();
+      });
+      expect(getIdToken).toHaveBeenCalledTimes(1);
+      expect(getIdToken).toHaveBeenCalledWith(true);
+      expect(verifyPhone).toHaveBeenCalledTimes(2);
+      expect(holder.latest.me?.phoneVerified).toBe(true);
+    });
+
+    it("surfaces PHONE_TOKEN_MISSING when the retry fails too (no third call) and keeps me", async () => {
+      const verifyPhone = vi.fn().mockRejectedValue(tokenMissing());
+      const getIdToken = await mountLoaded(makeApi({ verifyPhone }));
+      let error: unknown;
+      await act(async () => {
+        error = await holder.latest.verifyPhone().catch((e: unknown) => e);
+      });
+      expect(error).toMatchObject({ code: "PHONE_TOKEN_MISSING" });
+      expect(verifyPhone).toHaveBeenCalledTimes(2);
+      expect(getIdToken).toHaveBeenCalledTimes(1);
+      expect(holder.latest.me?.phoneVerified).toBe(false);
+    });
+
+    it("does not retry other errors", async () => {
+      const verifyPhone = vi
+        .fn()
+        .mockRejectedValue(
+          new IdentityApiError({ status: 429, code: "RATE_LIMITED", message: "slow" }),
+        );
+      const getIdToken = await mountLoaded(makeApi({ verifyPhone }));
+      let error: unknown;
+      await act(async () => {
+        error = await holder.latest.verifyPhone().catch((e: unknown) => e);
+      });
+      expect(error).toMatchObject({ code: "RATE_LIMITED" });
+      expect(verifyPhone).toHaveBeenCalledTimes(1);
+      expect(getIdToken).not.toHaveBeenCalled();
+    });
   });
 });

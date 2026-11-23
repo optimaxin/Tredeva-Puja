@@ -136,3 +136,35 @@ State and City/Village are dropdowns in the web form (no free typing).
   district when it is not already among them. Errors: 400 `VALIDATION_ERROR` (not a 6-digit PIN),
   404 `PINCODE_NOT_FOUND`, 502 `PINCODE_LOOKUP_UNAVAILABLE` (India Post and the AWS fallback both failed).
 - Source order: database cache (`pincode_cache`, 90 days) -> India Post public API -> AWS geocode of the PIN.
+
+## Verified phone number: required to book (added 2026-11-23)
+
+**Policy.** A user cannot book a puja without an OTP-verified phone number. Users who signed up with
+Google or email verify a phone at the time of their first booking; users who signed up with phone OTP
+are already verified. The check is a single stored fact, so it runs only until it passes: once a user is
+verified, nothing prompts again and the profile shows a "Phone verified" label.
+
+**Source of truth.** `users.phone_verified_at timestamptz` (null = not verified). It is set ONLY by the API,
+from a verified Firebase ID token whose `phone_number` claim is backed by `firebase.identities.phone`
+(that claim exists only after Firebase verified the number by OTP, at sign-in or by linking a phone to
+the account). The browser can never assert "verified". Nothing clears it once set.
+
+**Types.** `Me` gains `phoneVerified: boolean` and `phoneVerifiedAt: string | null`.
+
+| Method + path | Auth | Behaviour |
+|---|---|---|
+| `POST /auth/session` | signed in | Existing. Also: if the token's phone is OTP-backed, store it (encrypted + blind index) and set `phone_verified_at` if still null. Phone sign-in users are therefore verified immediately. |
+| `POST /me/phone/verify` | signed in, 10/min per IP | Call right after the client linked a phone to the Firebase account and refreshed its ID token. Requires the (fresh) token to carry an OTP-backed phone; stores the phone, sets `phone_verified_at` if null (keeps the earliest time). Idempotent. Returns `Me`. Errors: 400 `PHONE_TOKEN_MISSING` (token has no OTP-backed phone: "finish verifying your phone and try again"). |
+
+**Gate for booking.** `@RequirePhoneVerified()` (route decorator, opt-in) + `PhoneVerifiedGuard`; also
+`PhoneVerificationService.isVerified(userId)` / `assertVerified(userId)` for service code. Failure: 403
+`PHONE_NOT_VERIFIED`. EVERY endpoint that creates a booking (Phase 5) MUST use it.
+
+**Frontend.** The booking page requires sign-in, then, if `me.phoneVerified` is false, shows the phone
+verification step (phone -> OTP code, linking the phone to the signed-in Firebase user, then
+`POST /me/phone/verify`) before the booking content. Verified users never see it. The profile shows a
+"Phone verified" label, or a "Verify phone number" action when not verified.
+
+Firebase phone link errors to handle in the UI: `auth/credential-already-in-use`, `auth/provider-already-linked`
+(this number belongs to another account / is already linked), `auth/invalid-verification-code`,
+`auth/code-expired`, `auth/too-many-requests`, `auth/invalid-phone-number`.

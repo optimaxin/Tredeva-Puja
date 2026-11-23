@@ -1,0 +1,17 @@
+{
+  "name": "Tredeva Puja पंडित पोर्टल",
+  "short_name": "Tredeva पंडित",
+  "description": "Tredeva Puja के पंडित के रूप में आवेदन करें, प्रशिक्षण लें और अपनी उपलब्धता संभालें.",
+  "lang": "hi",
+  "dir": "ltr",
+  "id": "/hi/pandit",
+  "start_url": "/hi/pandit",
+  "scope": "/hi/pandit/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#faf6ee",
+  "theme_color": "#0d0a2e",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

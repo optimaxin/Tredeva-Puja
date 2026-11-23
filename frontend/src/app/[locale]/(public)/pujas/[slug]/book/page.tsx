@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { BookingSoonView } from "@/components/pages/booking-soon";
+import { BookingGate } from "@/components/pages/booking-gate";
 import { pick } from "@/components/pages/format";
 import { getSamplePuja, samplePujas } from "@/content/sample/pages";
 import { routing } from "@/i18n/routing";
@@ -36,5 +36,5 @@ export default async function Page({ params }: PageProps<"/[locale]/pujas/[slug]
   setRequestLocale(locale);
   const puja = SHOW_SAMPLE_CONTENT ? getSamplePuja(slug) : undefined;
   if (!puja) notFound();
-  return <BookingSoonView puja={puja} locale={locale} />;
+  return <BookingGate puja={puja} locale={locale} />;
 }

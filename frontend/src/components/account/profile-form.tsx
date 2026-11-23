@@ -1,5 +1,6 @@
 "use client";
 
+import { BadgeCheckIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +12,7 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { identityApi, API_LOCALES, type ApiLocale } from "@/lib/api/identity";
 import { isApiLocale, validateDisplayName } from "@/lib/validation/profile";
 import { useSession } from "@/lib/session";
+import { PhoneVerification } from "@/components/auth/phone-verification";
 import { useSignOut } from "@/components/auth/use-sign-out";
 import { ErrorNotice, SuccessNotice, useIdentityErrorMessage } from "./feedback";
 
@@ -31,6 +33,10 @@ export function ProfileForm() {
   const [failure, setFailure] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const [verifyingPhone, setVerifyingPhone] = useState(false);
+  const [phoneNotice, setPhoneNotice] = useState<string | null>(null);
+  const phoneRef = useRef<HTMLDivElement>(null);
+  const verifyButton = useRef<HTMLButtonElement>(null);
 
   if (!me) {
     return (
@@ -73,6 +79,9 @@ export function ProfileForm() {
       setSaving(false);
     }
   }
+
+  /** Verification is a one-time step: nothing here is rendered for a verified user. */
+  const showVerification = verifyingPhone && !me.phoneVerified;
 
   const readOnly = (label: string, value: string | null) => (
     <div>
@@ -140,8 +149,37 @@ export function ProfileForm() {
       <Card variant="cream" className="flex flex-col gap-5">
         <dl className="grid gap-5 sm:grid-cols-2">
           {readOnly(t("profile.email"), me.email)}
-          {readOnly(t("profile.phone"), me.phone)}
+          <div ref={phoneRef} tabIndex={-1} className="outline-none">
+            <dt className="type-label text-ctx-heading">{t("profile.phone")}</dt>
+            <dd className="mt-1 flex flex-wrap items-center gap-2 type-body text-ctx-body">
+              <span>{me.phone ?? t("common.none")}</span>
+              {me.phoneVerified ? (
+                <Badge variant="success">
+                  <BadgeCheckIcon aria-hidden="true" />
+                  {t("profile.phoneVerified")}
+                </Badge>
+              ) : null}
+            </dd>
+          </div>
         </dl>
+        {me.phoneVerified ? null : (
+          <div className="flex flex-col items-start gap-3">
+            <p className="type-body-sm text-ctx-body">
+              {t("profile.phoneNotVerifiedNote")}
+            </p>
+            {showVerification ? null : (
+              <Button
+                ref={verifyButton}
+                variant="secondary-light"
+                size="sm"
+                onClick={() => setVerifyingPhone(true)}
+              >
+                {t("profile.verifyPhone")}
+              </Button>
+            )}
+          </div>
+        )}
+        <SuccessNotice message={phoneNotice} />
         <p className="type-body-sm text-ctx-muted">{t("profile.readOnlyHint")}</p>
         <div>
           <p className="type-label text-ctx-heading">{t("profile.roles")}</p>
@@ -154,6 +192,22 @@ export function ProfileForm() {
           </ul>
         </div>
       </Card>
+
+      {showVerification ? (
+        <PhoneVerification
+          variant="plain"
+          onVerified={() => {
+            setVerifyingPhone(false);
+            setPhoneNotice(t("profile.phoneVerifiedNow"));
+            // The button that opened the card is gone: keep keyboard focus on the phone.
+            requestAnimationFrame(() => phoneRef.current?.focus());
+          }}
+          onCancel={() => {
+            setVerifyingPhone(false);
+            requestAnimationFrame(() => verifyButton.current?.focus());
+          }}
+        />
+      ) : null}
 
       <div>
         <Button variant="secondary-light" onClick={() => void signOut()}>

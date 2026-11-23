@@ -120,6 +120,22 @@ export const envSchema = z
       z.string().min(32, 'must be at least 32 characters').optional(),
     ),
 
+    /** Supabase project URL, used only server-side for the private KYC bucket (Storage REST API). */
+    SUPABASE_URL: urlWithProtocol(['https:', 'http:'], 'Supabase project URL'),
+    /** Service role key: server only, never sent to a client. Without it KYC uploads answer 503 STORAGE_NOT_CONFIGURED. */
+    SUPABASE_SERVICE_ROLE_KEY: z.preprocess(
+      emptyToUndefined,
+      z.string().min(20, 'looks too short for a Supabase service role key').optional(),
+    ),
+    /** Private Storage bucket for pandit KYC documents (created by migration 0005). */
+    KYC_BUCKET: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^[a-z0-9][a-z0-9-]{1,62}$/, 'must be a lowercase bucket name')
+        .default('kyc-documents'),
+    ),
+
     RATE_LIMIT_TTL_SECONDS: z.coerce.number().int().min(1).default(60),
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(120),
 
@@ -156,6 +172,11 @@ export const envSchema = z
       [
         'PII_HASH_PEPPER',
         'required when APP_ENV is staging or prod (>= 32 chars; openssl rand -base64 32)',
+      ],
+      ['SUPABASE_URL', 'required when APP_ENV is staging or prod (private KYC bucket)'],
+      [
+        'SUPABASE_SERVICE_ROLE_KEY',
+        'required when APP_ENV is staging or prod (private KYC bucket; server only)',
       ],
     ];
     for (const [key, message] of required) {

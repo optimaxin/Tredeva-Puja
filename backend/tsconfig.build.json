@@ -6,5 +6,5 @@
     "types": ["node"]
   },
   "include": ["src"],
-  "exclude": ["node_modules", "test", "dist", "**/*.spec.ts", "**/testing/**"]
+  "exclude": ["node_modules", "test", "dist", "**/*.spec.ts", "**/testing/**", "**/* ?", "**/* ?.*"]
 }

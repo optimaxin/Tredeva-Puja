@@ -23,6 +23,7 @@ describe('UsersService.createSession', () => {
       phoneNumber: '+919876543210',
       name: 'Asha Rao',
       picture: 'https://example.com/a.png',
+      phoneVerified: true,
       roleClaims: [],
     });
     expect(me).toMatchObject({
@@ -47,10 +48,16 @@ describe('UsersService.createSession', () => {
 
   it('is idempotent: one user, one role, no second claims write once the token has them', async () => {
     const { mem, service, writer } = setup();
-    const first = await service.createSession({ uid: 'fb1', email: 'a@b.in', roleClaims: [] });
+    const first = await service.createSession({
+      uid: 'fb1',
+      email: 'a@b.in',
+      phoneVerified: false,
+      roleClaims: [],
+    });
     const second = await service.createSession({
       uid: 'fb1',
       email: 'a@b.in',
+      phoneVerified: false,
       roleClaims: ['customer'],
     });
     expect(second.id).toBe(first.id);
@@ -61,15 +68,25 @@ describe('UsersService.createSession', () => {
 
   it('refreshes email/phone/photo from the token but keeps the display name', async () => {
     const { service } = setup();
-    await service.createSession({ uid: 'fb1', email: 'old@b.in', name: 'First', roleClaims: [] });
-    await service.updateMe((await service.createSession({ uid: 'fb1', roleClaims: [] })).id, {
-      displayName: 'Chosen name',
+    await service.createSession({
+      uid: 'fb1',
+      email: 'old@b.in',
+      name: 'First',
+      phoneVerified: false,
+      roleClaims: [],
     });
+    await service.updateMe(
+      (await service.createSession({ uid: 'fb1', phoneVerified: false, roleClaims: [] })).id,
+      {
+        displayName: 'Chosen name',
+      },
+    );
     const me = await service.createSession({
       uid: 'fb1',
       email: 'new@b.in',
       phoneNumber: '+911234567890',
       name: 'Provider Name',
+      phoneVerified: true,
       roleClaims: ['customer'],
     });
     expect(me.email).toBe('new@b.in');
@@ -79,8 +96,17 @@ describe('UsersService.createSession', () => {
 
   it('does not wipe stored email when a later token has none', async () => {
     const { service } = setup();
-    await service.createSession({ uid: 'fb1', email: 'keep@b.in', roleClaims: [] });
-    const me = await service.createSession({ uid: 'fb1', roleClaims: ['customer'] });
+    await service.createSession({
+      uid: 'fb1',
+      email: 'keep@b.in',
+      phoneVerified: false,
+      roleClaims: [],
+    });
+    const me = await service.createSession({
+      uid: 'fb1',
+      phoneVerified: false,
+      roleClaims: ['customer'],
+    });
     expect(me.email).toBe('keep@b.in');
   });
 
@@ -90,10 +116,141 @@ describe('UsersService.createSession', () => {
       uid: 'fb1',
       picture: 'javascript:alert(1)',
       name: 'x'.repeat(200),
+      phoneVerified: false,
       roleClaims: [],
     });
     expect(me.photoUrl).toBeNull();
     expect(me.displayName).toHaveLength(80);
+  });
+});
+
+describe('UsersService phone verification', () => {
+  const PHONE = '+919876543210';
+  const phoneToken = { uid: 'fb-phone', phoneNumber: PHONE, phoneVerified: true, roleClaims: [] };
+  const googleToken = { uid: 'fb-g', email: 'g@b.in', phoneVerified: false, roleClaims: [] };
+  const codeOf = async (p: Promise<unknown>) =>
+    ((await p.catch((e: HttpException) => e)) as HttpException).getResponse() as { code: string };
+
+  it('a phone-signup user is verified immediately', async () => {
+    const { mem, service } = setup();
+    const me = await service.createSession(phoneToken);
+    expect(me.phoneVerified).toBe(true);
+    expect(me.phoneVerifiedAt).toBe(mem.store.users[0]!.phoneVerifiedAt!.toISOString());
+    expect(me.phone).toBe(PHONE);
+  });
+
+  it('a google user is not verified', async () => {
+    const { service } = setup();
+    const me = await service.createSession(googleToken);
+    expect(me).toMatchObject({ phoneVerified: false, phoneVerifiedAt: null, phone: null });
+  });
+
+  it('a phone claim that is NOT OTP-backed is neither stored nor verified', async () => {
+    const { mem, service } = setup();
+    const me = await service.createSession({ ...googleToken, phoneNumber: PHONE });
+    expect(me).toMatchObject({ phoneVerified: false, phoneVerifiedAt: null, phone: null });
+    expect(mem.store.users[0]).toMatchObject({ phoneEnc: null, phoneHash: null });
+  });
+
+  it('a verified user stays verified (same timestamp) when a later token has no phone', async () => {
+    const { service } = setup();
+    const first = await service.createSession(phoneToken);
+    const later = await service.createSession({
+      uid: 'fb-phone',
+      phoneVerified: false,
+      roleClaims: [],
+    });
+    expect(later.phoneVerified).toBe(true);
+    expect(later.phoneVerifiedAt).toBe(first.phoneVerifiedAt);
+    expect(later.phone).toBe(PHONE);
+    // ... and a non-OTP phone claim does not clear or change it either.
+    const spoof = await service.createSession({
+      uid: 'fb-phone',
+      phoneNumber: '+911111111111',
+      phoneVerified: false,
+      roleClaims: [],
+    });
+    expect(spoof.phoneVerifiedAt).toBe(first.phoneVerifiedAt);
+    expect(spoof.phone).toBe(PHONE);
+  });
+
+  it('a later OTP-backed session never overwrites the earliest timestamp', async () => {
+    const { service } = setup();
+    const first = await service.createSession(phoneToken);
+    const again = await service.createSession(phoneToken);
+    expect(again.phoneVerifiedAt).toBe(first.phoneVerifiedAt);
+  });
+
+  it('a google user becomes verified through a session once a phone is linked', async () => {
+    const { service } = setup();
+    await service.createSession(googleToken);
+    const me = await service.createSession({
+      ...googleToken,
+      phoneNumber: PHONE,
+      phoneVerified: true,
+    });
+    expect(me).toMatchObject({ phoneVerified: true, phone: PHONE });
+  });
+
+  describe('verifyPhone', () => {
+    it('stores the phone (encrypted + blind index) and sets phone_verified_at', async () => {
+      const { mem, crypto, service } = setup();
+      const created = await service.createSession(googleToken);
+      const me = await service.verifyPhone(created.id, {
+        ...googleToken,
+        phoneNumber: PHONE,
+        phoneVerified: true,
+      });
+      expect(me).toMatchObject({ phoneVerified: true, phone: PHONE });
+      expect(new Date(me.phoneVerifiedAt!).toISOString()).toBe(me.phoneVerifiedAt);
+      const stored = mem.store.users[0]!;
+      expect(stored.phoneEnc).toMatch(/^v1:/);
+      expect(stored.phoneEnc).not.toContain('9876543210');
+      expect(stored.phoneHash).toBe(crypto.phoneHash(PHONE));
+    });
+
+    it('is idempotent and keeps the earliest timestamp', async () => {
+      const { service } = setup();
+      const created = await service.createSession(googleToken);
+      const token = { ...googleToken, phoneNumber: PHONE, phoneVerified: true };
+      const first = await service.verifyPhone(created.id, token);
+      const second = await service.verifyPhone(created.id, token);
+      expect(second).toEqual(first);
+    });
+
+    it('400 PHONE_TOKEN_MISSING when the token has no OTP-backed phone', async () => {
+      const { service } = setup();
+      const created = await service.createSession(googleToken);
+      for (const token of [
+        googleToken,
+        { ...googleToken, phoneNumber: PHONE, phoneVerified: false },
+        { ...googleToken, phoneNumber: '  ', phoneVerified: true },
+      ]) {
+        const err = (await service
+          .verifyPhone(created.id, token)
+          .catch((e: HttpException) => e)) as HttpException;
+        expect(err.getStatus()).toBe(400);
+        expect(err.getResponse()).toMatchObject({ code: 'PHONE_TOKEN_MISSING' });
+      }
+      expect((await service.getMe(created.id)).phoneVerified).toBe(false);
+    });
+
+    it('404 USER_NOT_FOUND when the user row does not exist', async () => {
+      const { service } = setup();
+      const id = '00000000-0000-4000-8000-000000000000';
+      expect(await codeOf(service.verifyPhone(id, phoneToken))).toEqual(
+        expect.objectContaining({ code: 'USER_NOT_FOUND' }),
+      );
+    });
+  });
+
+  it('updateMe never changes phone_verified_at', async () => {
+    const { mem, service } = setup();
+    const me = await service.createSession(phoneToken);
+    const before = mem.store.users[0]!.phoneVerifiedAt;
+    await service.updateMe(me.id, { displayName: 'New', locale: 'hi' });
+    expect(mem.store.users[0]!.phoneVerifiedAt).toBe(before);
+    expect((await service.getMe(me.id)).phoneVerified).toBe(true);
   });
 });
 
@@ -110,7 +267,7 @@ describe('UsersService profile', () => {
 
   it('updateMe changes display name and locale', async () => {
     const { service } = setup();
-    const me = await service.createSession({ uid: 'fb1', roleClaims: [] });
+    const me = await service.createSession({ uid: 'fb1', phoneVerified: false, roleClaims: [] });
     const updated = await service.updateMe(me.id, { displayName: 'Meera', locale: 'hi' });
     expect(updated).toMatchObject({ displayName: 'Meera', locale: 'hi' });
     expect((await service.getMe(me.id)).locale).toBe('hi');
@@ -118,7 +275,12 @@ describe('UsersService profile', () => {
 
   it('returns null for PII that cannot be decrypted instead of failing the profile', async () => {
     const { mem, service } = setup();
-    const me = await service.createSession({ uid: 'fb1', email: 'a@b.in', roleClaims: [] });
+    const me = await service.createSession({
+      uid: 'fb1',
+      email: 'a@b.in',
+      phoneVerified: false,
+      roleClaims: [],
+    });
     mem.store.users[0]!.emailEnc = createTestCrypto().encrypt(PII_FIELDS.userEmail, 'a@b.in');
     expect((await service.getMe(me.id)).email).toBeNull();
   });

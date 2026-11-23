@@ -39,6 +39,12 @@ export interface SessionContextValue {
   establishSession: () => Promise<Me>;
   /** Replaces `me` after a successful PATCH /me. */
   setMe: (me: Me) => void;
+  /**
+   * POST /me/phone/verify: call after the phone was linked to the Firebase account. Updates
+   * `me` and returns it. On PHONE_TOKEN_MISSING it force-refreshes the ID token and retries once
+   * before surfacing the error (the token can lag behind the link).
+   */
+  verifyPhone: () => Promise<Me>;
   /** True from the moment sign-out starts until someone signs in again (lets route gates stay quiet while the app navigates away). */
   signingOut: boolean;
   /** Signs out of Firebase and clears `me`. */
@@ -77,7 +83,7 @@ export function SessionProvider({
   api?: IdentityApi;
 }) {
   const auth = useAuth();
-  const { user, loading: authLoading, signOut: firebaseSignOut } = auth;
+  const { user, loading: authLoading, signOut: firebaseSignOut, getIdToken } = auth;
   const uid = user?.uid ?? null;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -187,6 +193,19 @@ export function SessionProvider({
     setLoaded({ uid: me.firebaseUid, me, error: null });
   }, []);
 
+  const verifyPhone = useCallback(async (): Promise<Me> => {
+    let me: Me;
+    try {
+      me = await api.verifyPhone();
+    } catch (error) {
+      if (!isIdentityApiError(error) || error.code !== "PHONE_TOKEN_MISSING") throw error;
+      await getIdToken(true);
+      me = await api.verifyPhone();
+    }
+    setMe(me);
+    return me;
+  }, [api, getIdToken, setMe]);
+
   const signOut = useCallback(async () => {
     setSigningOut(true);
     setLoaded(null);
@@ -202,10 +221,21 @@ export function SessionProvider({
       refresh,
       establishSession,
       setMe,
+      verifyPhone,
       signingOut: signingOut && !uid,
       signOut,
     }),
-    [status, current, refresh, establishSession, setMe, signingOut, uid, signOut],
+    [
+      status,
+      current,
+      refresh,
+      establishSession,
+      setMe,
+      verifyPhone,
+      signingOut,
+      uid,
+      signOut,
+    ],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

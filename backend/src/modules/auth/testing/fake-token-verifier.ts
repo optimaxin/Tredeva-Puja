@@ -24,7 +24,7 @@ export class FakeTokenVerifier implements TokenVerifier, ClaimsWriter {
 
   /** Registers `Bearer <token>` as a valid token for `claims.uid`. */
   issue(token: string, claims: Partial<VerifiedToken> & { uid: string }): void {
-    this.tokens.set(token, { roleClaims: [], ...claims });
+    this.tokens.set(token, { roleClaims: [], phoneVerified: false, ...claims });
   }
 
   revoke(token: string): void {

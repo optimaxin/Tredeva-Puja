@@ -225,7 +225,7 @@ test.describe("sample mode", () => {
     });
   }
 
-  test("Book CTA leads to a non-functional booking-soon page", async ({
+  test("Book CTA leads to the booking page, which needs sign-in (and a verified phone)", async ({
     page,
     isMobile,
   }) => {
@@ -234,8 +234,12 @@ test.describe("sample mode", () => {
       ? page.getByRole("region", { name: "Booking bar" }).getByRole("link")
       : page.getByRole("link", { name: "Book this puja" });
     await cta.click();
-    await expect(page).toHaveURL(/\/en\/pujas\/vivah\/book$/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("opens soon");
+    // Signed out: PhoneGate sends the visitor to sign in and back here afterwards; when auth
+    // is not configured it shows the "not available" state in place. Either way no booking content.
+    await expect(page).toHaveURL(
+      /\/en\/(pujas\/vivah\/book|sign-in\?next=%2Fpujas%2Fvivah%2Fbook)$/,
+    );
+    await expect(page.getByRole("heading", { level: 1 })).not.toContainText("opens soon");
   });
 
   test("mobile: sticky bar replaces the bottom nav and does not cover the footer", async ({

@@ -14,6 +14,7 @@ import { HealthModule } from './health/health.module.js';
 import { MetaModule } from './meta/meta.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { PanditsModule } from './modules/pandits/pandits.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { MetricsModule } from './metrics/metrics.module.js';
 import { RedisModule } from './redis/redis.module.js';
@@ -39,6 +40,7 @@ import { RedisModule } from './redis/redis.module.js';
     UsersModule,
     GeoModule,
     AdminModule,
+    PanditsModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
 })

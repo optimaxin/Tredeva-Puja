@@ -10,6 +10,8 @@ const prodBase = {
   METRICS_TOKEN: 'x'.repeat(24),
   PII_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
   PII_HASH_PEPPER: 'p'.repeat(40),
+  SUPABASE_URL: 'https://abc.supabase.co',
+  SUPABASE_SERVICE_ROLE_KEY: 's'.repeat(40),
 };
 
 const fakeServiceAccount = {
@@ -54,6 +56,8 @@ describe('validateEnv', () => {
     'CORS_ORIGINS',
     'PII_ENCRYPTION_KEY',
     'PII_HASH_PEPPER',
+    'SUPABASE_URL',
+    'SUPABASE_SERVICE_ROLE_KEY',
   ])('requires %s in staging/prod', (key) => {
     const raw: Record<string, string | undefined> = { ...prodBase, APP_ENV: 'staging' };
     delete raw[key];
@@ -184,5 +188,35 @@ describe('validateEnv', () => {
         }),
       ).toThrow(/Auth Emulator/);
     });
+  });
+});
+
+describe('validateEnv: private KYC storage', () => {
+  it('is optional in dev and defaults the bucket name', () => {
+    const env = validateEnv({});
+    expect(env.SUPABASE_URL).toBeUndefined();
+    expect(env.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
+    expect(env.KYC_BUCKET).toBe('kyc-documents');
+  });
+
+  it('treats empty strings as unset', () => {
+    const env = validateEnv({ SUPABASE_URL: '', SUPABASE_SERVICE_ROLE_KEY: '', KYC_BUCKET: '' });
+    expect(env.SUPABASE_URL).toBeUndefined();
+    expect(env.KYC_BUCKET).toBe('kyc-documents');
+  });
+
+  it('accepts a complete prod config with the storage settings', () => {
+    const env = validateEnv({ ...prodBase, KYC_BUCKET: 'kyc-prod' });
+    expect(env.SUPABASE_URL).toBe('https://abc.supabase.co');
+    expect(env.KYC_BUCKET).toBe('kyc-prod');
+  });
+
+  it('rejects a malformed URL, a tiny key and a bad bucket name', () => {
+    expect(() => validateEnv({ SUPABASE_URL: 'not a url' })).toThrow(/SUPABASE_URL/);
+    expect(() => validateEnv({ SUPABASE_URL: 'ftp://abc.supabase.co' })).toThrow(/SUPABASE_URL/);
+    expect(() => validateEnv({ SUPABASE_SERVICE_ROLE_KEY: 'short' })).toThrow(
+      /SUPABASE_SERVICE_ROLE_KEY/,
+    );
+    expect(() => validateEnv({ KYC_BUCKET: 'Has Spaces' })).toThrow(/KYC_BUCKET/);
   });
 });

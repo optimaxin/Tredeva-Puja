@@ -136,6 +136,9 @@ export const meResponseSchema = z.object({
   phone: z.string().nullable(),
   photoUrl: z.string().nullable(),
   locale: z.enum(LOCALES),
+  /** True once an OTP-verified phone is on file (required to book). Never reverts to false. */
+  phoneVerified: z.boolean(),
+  phoneVerifiedAt: isoDate.nullable(),
   roles: z.array(z.enum(ROLES)),
   createdAt: isoDate,
 });

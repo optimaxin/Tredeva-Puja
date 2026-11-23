@@ -20,7 +20,8 @@ class PanditClass {
 }
 
 const guard = new RolesGuard(new Reflector());
-const as = (roles: Role[] | null) => (roles ? { user: { id: 'u', firebaseUid: 'f', roles } } : {});
+const as = (roles: Role[] | null) =>
+  roles ? { user: { id: 'u', firebaseUid: 'f', roles, phoneVerified: false } } : {};
 
 describe('RolesGuard', () => {
   it('allows handlers without @Roles for any request', () => {
