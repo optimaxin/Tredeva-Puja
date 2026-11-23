@@ -257,8 +257,8 @@ describe("AddressesManager add", () => {
     await user.click(screen.getByRole("radio", { name: "Other" }));
     await user.click(screen.getByRole("button", { name: "Save address" }));
     expect(await screen.findAllByText("This field is required.")).toHaveLength(3);
-    // The PIN code field is above the address name, so it takes focus first.
-    await waitFor(() => expect(screen.getByLabelText(/^PIN code/)).toHaveFocus());
+    // The address name sits above the PIN code, so it is the first invalid field.
+    await waitFor(() => expect(screen.getByLabelText(/^Address name/)).toHaveFocus());
     expect(screen.getByLabelText(/^Address name/)).toHaveAttribute(
       "aria-invalid",
       "true",
