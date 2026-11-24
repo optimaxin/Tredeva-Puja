@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { ENV } from '../src/config/config.module.js';
 import { validateEnv } from '../src/config/env.js';
+import { PERMISSIONS } from '../src/db/schema/permissions.js';
 import { FakeTokenVerifier } from '../src/modules/auth/testing/fake-token-verifier.js';
 import { CLAIMS_WRITER, TOKEN_VERIFIER } from '../src/modules/auth/token-verifier.js';
 import { InMemoryFileStorage } from '../src/modules/pandits/storage/in-memory-file-storage.js';
@@ -25,16 +26,7 @@ import { createInMemoryIdentity } from '../src/modules/users/testing/in-memory.j
 // fake Firebase verifier and in-memory repositories. Covers the staff / feature-permission journeys.
 
 const API = '/api/v1';
-const ALL = [
-  'pandits.view',
-  'pandits.documents',
-  'pandits.review',
-  'pandits.approve',
-  'pandits.manage',
-  'training.manage',
-  'policies.manage',
-  'users.view',
-];
+const ALL = [...PERMISSIONS];
 
 interface Harness {
   app: INestApplication;
@@ -143,7 +135,7 @@ describe('Staff panel: feature-based access (e2e)', () => {
   /** A submitted application with one uploaded photo, for the document and transition routes. */
   async function submittedApplicant() {
     const u = await signUp('applicant');
-    await call('post', '/pandit/application', u.token).expect(201);
+    h.mem.pandits.seed(u.id);
     await request(h.server)
       .put(`${API}/pandit/application/documents/photo`)
       .set(bearer(u.token))
@@ -510,7 +502,7 @@ describe('Staff panel: feature-based access (e2e)', () => {
 
       // A pandit applicant sees the module without the answers.
       const pandit = await signUp('trainee');
-      await call('post', '/pandit/application', pandit.token).expect(201);
+      h.mem.pandits.seed(pandit.id);
       const quizView = await call(
         'get',
         `/pandit/training/modules/${created.body.id}/quiz`,

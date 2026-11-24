@@ -3,6 +3,7 @@ import {
   ACTION_PERMISSION,
   effectivePermissions,
   hasAll,
+  PERMISSION_DESCRIPTIONS,
   permissionSetProblem,
   PERMISSIONS,
   sortPermissions,
@@ -33,6 +34,17 @@ describe('permissions', () => {
     expect(permissionSetProblem(['pandits.view', 'pandits.approve'])).toBeNull();
     expect(permissionSetProblem(['users.view', 'training.manage'])).toBeNull();
     expect(permissionSetProblem([])).toBeNull();
+  });
+
+  it('requires hiring.view with any other hiring.* permission', () => {
+    expect(permissionSetProblem(['hiring.accounts'])).toMatch(/hiring\.view is required/);
+    expect(permissionSetProblem(['hiring.review', 'pandits.view'])).toMatch(/hiring\.view/);
+    expect(permissionSetProblem(['hiring.view', 'hiring.accounts'])).toBeNull();
+    expect(permissionSetProblem(['hiring.view'])).toBeNull();
+  });
+
+  it('has a description for every permission', () => {
+    for (const p of PERMISSIONS) expect(PERMISSION_DESCRIPTIONS[p].length).toBeGreaterThan(10);
   });
 
   it('maps every admin action to a permission (submit is the pandit own action)', () => {

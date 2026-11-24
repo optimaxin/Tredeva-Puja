@@ -42,6 +42,10 @@ x-backend-env: &backend-env
   SUPABASE_URL: ${SUPABASE_URL:?set SUPABASE_URL}
   SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?set SUPABASE_SERVICE_ROLE_KEY}
   KYC_BUCKET: ${KYC_BUCKET:-kyc-documents}
+  # Optional: Cloudflare Turnstile secret for the public hiring form. Without it the bot check is skipped.
+  # (FIREBASE_WEB_API_KEY is deliberately NOT passed: it is dev-only and the API refuses it in staging/prod.
+  # Admin-created pandit logins need FIREBASE_SERVICE_ACCOUNT_JSON above.)
+  TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
   # Optional: address geocoding. Without a key users place the map pin by hand.
   AWS_LOCATION_API_KEY: ${AWS_LOCATION_API_KEY:-}
   AWS_LOCATION_REGION: ${AWS_LOCATION_REGION:-us-east-1}

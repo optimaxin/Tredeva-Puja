@@ -239,6 +239,8 @@ export const adminHiringDetailSchema = hiringApplicationSchema.extend({
   interviews: z.array(hiringInterviewSchema),
   aadhaarDuplicate: z.boolean(),
   userId: z.uuid().nullable(),
+  /** The applicant's real email, only for callers with hiring.accounts (prefills the login email). */
+  loginEmailSuggestion: z.string().nullable(),
   /** What the admin may do next, derived from the state machine. */
   availableActions: z.array(z.string()),
 });

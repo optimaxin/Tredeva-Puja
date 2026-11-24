@@ -38,6 +38,12 @@ import { isApplicationEditable, isPostApprovalEditable } from './verification-st
 
 const PENDING: PanditStatus[] = ['pending'];
 const POST_APPROVAL: PanditStatus[] = ['approved', 'suspended'];
+/**
+ * Bank details are entered AFTER the account exists (admin-created from a hiring application, so the
+ * profile starts at trial_puja) and may be corrected later; saving always resets the bank status to
+ * unverified so a changed account is re-checked before payouts.
+ */
+const BANK_EDITABLE: PanditStatus[] = ['pending', 'trial_puja', 'approved', 'suspended'];
 
 /** The applicant's own application: profile fields, KYC documents and the bank account. */
 @Injectable()
@@ -158,7 +164,7 @@ export class PanditApplicationService {
 
   async saveBank(userId: string, input: SaveBankInput): Promise<BankSummary> {
     const record = await this.requireOwn(userId);
-    if (!isApplicationEditable(record.status)) throw applicationLocked();
+    if (!BANK_EDITABLE.includes(record.status)) throw applicationLocked();
     const check = await this.validator.validate({
       accountHolder: input.accountHolder,
       accountNumber: input.accountNumber,
@@ -175,7 +181,7 @@ export class PanditApplicationService {
         status: check.status,
         statusNote: check.note,
       },
-      PENDING,
+      BANK_EDITABLE,
     );
     if (!saved) throw applicationLocked();
     return toBankSummary(saved);

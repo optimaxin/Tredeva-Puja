@@ -58,6 +58,10 @@ describe.skipIf(!url)('Identity persistence (real Postgres)', { timeout: 60_000 
         'utf8',
       ),
     );
+    // The users columns from 0007_hiring.sql (the full migration also needs 0005/0006): the repository reads them.
+    await sql.unsafe(
+      'alter table users add column if not exists must_change_password boolean not null default false, add column if not exists password_baseline_at timestamptz',
+    );
 
     // The repositories only need `.client`.
     const db = { client: drizzle(sql, { schema }) } as unknown as DbService;
@@ -167,6 +171,7 @@ describe.skipIf(!url)('Identity persistence (real Postgres)', { timeout: 60_000 
         roles: ['customer'],
         permissions: [],
         phoneVerified: false,
+        mustChangePassword: false,
       });
       expect(await users.findAuthUser('nobody')).toBeNull();
     });

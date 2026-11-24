@@ -39,12 +39,17 @@ describe("AdminShell sidebar", () => {
         "training.manage",
         "policies.manage",
         "users.view",
+        "hiring.view",
+        "hiring.documents",
+        "hiring.review",
+        "hiring.accounts",
       ],
     };
     renderWithIntl(<AdminShell>page</AdminShell>);
     expect(labels()).toEqual([
       "Dashboard",
-      "Pandit onboarding",
+      "Hiring",
+      "Pandits",
       "Training content",
       "Policies",
       "Users",
@@ -55,7 +60,7 @@ describe("AdminShell sidebar", () => {
   it("shows staff only the sections their features allow", () => {
     h.session = { roles: ["staff"], permissions: ["pandits.view", "users.view"] };
     renderWithIntl(<AdminShell>page</AdminShell>);
-    expect(labels()).toEqual(["Dashboard", "Pandit onboarding", "Users"]);
+    expect(labels()).toEqual(["Dashboard", "Pandits", "Users"]);
     expect(
       screen.queryByRole("link", { name: "Staff and access" }),
     ).not.toBeInTheDocument();
@@ -64,11 +69,17 @@ describe("AdminShell sidebar", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows Hiring to staff who hold hiring.view, separately from Pandits", () => {
+    h.session = { roles: ["staff"], permissions: ["hiring.view"] };
+    renderWithIntl(<AdminShell>page</AdminShell>);
+    expect(labels()).toEqual(["Dashboard", "Hiring"]);
+  });
+
   it("marks the current section", () => {
     h.pathname = "/admin/pandits/abc";
     h.session = { roles: ["staff"], permissions: ["pandits.view"] };
     renderWithIntl(<AdminShell>page</AdminShell>);
-    expect(screen.getByRole("link", { name: "Pandit onboarding" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Pandits" })).toHaveAttribute(
       "aria-current",
       "page",
     );

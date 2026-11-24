@@ -14,6 +14,15 @@ export function initSentry(env: Env, release: string): boolean {
       if (headers) {
         delete headers['authorization'];
         delete headers['cookie'];
+        delete headers['x-hiring-token'];
+      }
+      if (event.request) {
+        // Request bodies can hold PAN/Aadhaar numbers and temporary passwords: never send them.
+        delete event.request.data;
+        delete event.request.cookies;
+        // Query strings can hold the hiring status token.
+        delete event.request.query_string;
+        if (event.request.url) event.request.url = event.request.url.split('?')[0];
       }
       return event;
     },

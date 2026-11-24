@@ -45,6 +45,10 @@ describe.skipIf(!url)('users.phone_verified_at (real Postgres)', { timeout: 60_0
     await sql`insert into users (id, firebase_uid, email_enc, created_at)
               values (${legacy.withoutPhone}, 'legacy-nophone', 'v1:a:b:c', ${legacyCreatedAt})`;
     await sql.unsafe(read('0004_phone_verified.sql'));
+    // The users columns from 0007_hiring.sql (the full migration also needs 0005/0006): the repository reads them.
+    await sql.unsafe(
+      'alter table users add column if not exists must_change_password boolean not null default false, add column if not exists password_baseline_at timestamptz',
+    );
 
     const db = { client: drizzle(sql, { schema }) } as unknown as DbService;
     users = new DrizzleUsersRepository(db);

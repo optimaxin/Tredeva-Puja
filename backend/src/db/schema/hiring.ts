@@ -118,7 +118,7 @@ export const hiringApplications = pgTable(
     check('hiring_applications_weekly_check', sql`jsonb_typeof(${t.weeklyAvailability}) = 'array'`),
     check(
       'hiring_applications_user_check',
-      sql`(${t.status} = 'account_created') = (${t.userId} is not null)`,
+      sql`${t.userId} is null or ${t.status} = 'account_created'`,
     ),
   ],
 );

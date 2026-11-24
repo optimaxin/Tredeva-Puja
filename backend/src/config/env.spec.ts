@@ -220,3 +220,35 @@ describe('validateEnv: private KYC storage', () => {
     expect(() => validateEnv({ KYC_BUCKET: 'Has Spaces' })).toThrow(/KYC_BUCKET/);
   });
 });
+
+describe('validateEnv: hiring (Firebase web API key, Turnstile)', () => {
+  it('both are optional and empty strings count as unset', () => {
+    const env = validateEnv({ FIREBASE_WEB_API_KEY: '', TURNSTILE_SECRET_KEY: '  ' });
+    expect(env.FIREBASE_WEB_API_KEY).toBeUndefined();
+    expect(env.TURNSTILE_SECRET_KEY).toBeUndefined();
+  });
+
+  it('the Firebase web API key works in dev', () => {
+    expect(validateEnv({ FIREBASE_WEB_API_KEY: 'AIzaSyDemo' }).FIREBASE_WEB_API_KEY).toBe(
+      'AIzaSyDemo',
+    );
+  });
+
+  it('the Firebase web API key is rejected in staging and prod and with NODE_ENV=production', () => {
+    expect(() => validateEnv({ ...prodBase, FIREBASE_WEB_API_KEY: 'AIzaSyDemo' })).toThrow(
+      /FIREBASE_WEB_API_KEY/,
+    );
+    expect(() =>
+      validateEnv({ ...prodBase, APP_ENV: 'staging', FIREBASE_WEB_API_KEY: 'AIzaSyDemo' }),
+    ).toThrow(/FIREBASE_WEB_API_KEY/);
+    expect(() =>
+      validateEnv({ NODE_ENV: 'production', FIREBASE_WEB_API_KEY: 'AIzaSyDemo' }),
+    ).toThrow(/FIREBASE_WEB_API_KEY/);
+  });
+
+  it('Turnstile is allowed everywhere', () => {
+    expect(
+      validateEnv({ ...prodBase, TURNSTILE_SECRET_KEY: 't'.repeat(20) }).TURNSTILE_SECRET_KEY,
+    ).toBe('t'.repeat(20));
+  });
+});

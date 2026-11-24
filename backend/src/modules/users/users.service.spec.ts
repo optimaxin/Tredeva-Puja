@@ -1,3 +1,4 @@
+import { PERMISSIONS } from '../../db/schema/permissions.js';
 import type { HttpException } from '@nestjs/common';
 import { ClaimsService } from '../auth/claims.service.js';
 import { FakeTokenVerifier } from '../auth/testing/fake-token-verifier.js';
@@ -300,8 +301,8 @@ describe('UsersService feature permissions in Me', () => {
       roles: ['customer', 'staff'],
       permissions: ['pandits.view', 'users.view'],
     });
-    expect((await service.getMe(boss.id)).permissions).toHaveLength(8);
-    expect((await service.getMe(root.id)).permissions).toHaveLength(8);
+    expect((await service.getMe(boss.id)).permissions).toEqual([...PERMISSIONS]);
+    expect((await service.getMe(root.id)).permissions).toEqual([...PERMISSIONS]);
   });
 
   it('ignores stale permission rows of a user who is no longer staff', async () => {

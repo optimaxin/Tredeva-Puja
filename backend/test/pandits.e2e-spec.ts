@@ -86,6 +86,13 @@ const day = (n: number) =>
 describe('Pandit onboarding API (e2e)', () => {
   let h: Harness;
   let seq = 0;
+  /** Pandit profiles exist only after an admin created the account: tests seed them directly. */
+  const ids = new Map<string, string>();
+  async function start(token: string): Promise<void> {
+    const id = ids.get(token);
+    if (!id) throw new Error('unknown token');
+    if (!(await h.mem.pandits.findByUserId(id))) h.mem.pandits.seed(id);
+  }
 
   beforeAll(async () => {
     h = await boot();
@@ -106,6 +113,7 @@ describe('Pandit onboarding API (e2e)', () => {
       .set(bearer(`tok-${uid}`))
       .set('X-Forwarded-For', freshIp())
       .expect(200);
+    ids.set(`tok-${uid}`, (res.body as { id: string }).id);
     return { token: `tok-${uid}`, id: (res.body as { id: string }).id, uid };
   }
 
@@ -146,7 +154,7 @@ describe('Pandit onboarding API (e2e)', () => {
 
   async function fill(token: string) {
     const n = ++seq;
-    await post('/pandit/application', token).expect(201);
+    await start(token);
     await patch('/pandit/application', token, {
       fullName: 'Pt. Ramesh Sharma',
       dateOfBirth: '1985-04-12',
@@ -207,16 +215,26 @@ describe('Pandit onboarding API (e2e)', () => {
       }
     });
 
-    it('a user without a verified phone gets 403 PHONE_NOT_VERIFIED on every pandit route', async () => {
+    it('pandit routes are not phone-gated: admin-created pandits have no OTP-verified phone', async () => {
       const u = await signUp('nophone', false);
+      await start(u.token);
+      for (const path of ['/pandit/application', '/pandit/availability', '/pandit/training']) {
+        const res = await get(path, u.token);
+        expect(res.status, path).toBe(200);
+      }
+    });
+
+    it('a user who must change a temporary password is refused on every pandit route', async () => {
+      const u = await signUp('mustchange');
+      await start(u.token);
+      h.identity.store.users.find((x) => x.id === u.id)!.mustChangePassword = true;
       for (const path of ['/pandit/application', '/pandit/availability', '/pandit/training']) {
         const res = await get(path, u.token);
         expect(res.status, path).toBe(403);
-        expect(res.body.error.code).toBe('PHONE_NOT_VERIFIED');
+        expect(res.body.error.code).toBe('PASSWORD_CHANGE_REQUIRED');
       }
-      const res = await post('/pandit/application', u.token);
-      expect(res.status).toBe(403);
-      expect(res.body.error.code).toBe('PHONE_NOT_VERIFIED');
+      // /me stays open so the UI can show the change-password screen
+      expect((await get('/me', u.token)).status).toBe(200);
     });
 
     it('customers and pandit applicants cannot reach the admin routes (403 FORBIDDEN)', async () => {
@@ -240,28 +258,31 @@ describe('Pandit onboarding API (e2e)', () => {
 
     it('responses are never cached', async () => {
       const u = await signUp('cache');
-      const res = await post('/pandit/application', u.token);
+      await start(u.token);
+      const res = await get('/pandit/application', u.token);
       expect(res.headers['cache-control']).toBe('no-store');
     });
   });
 
   describe('application', () => {
-    it('404 before it is started; POST creates (201) then returns the same one (200)', async () => {
+    it('404 before the account exists; POST is retired (403 HIRING_REQUIRED); GET returns the created profile', async () => {
       const u = await signUp('start');
       const missing = await get('/pandit/application', u.token);
       expect(missing.status).toBe(404);
       expect(missing.body.error.code).toBe('APPLICATION_NOT_FOUND');
-      const created = await post('/pandit/application', u.token);
-      expect(created.status).toBe(201);
-      expect(created.body).toMatchObject({ status: 'pending', checklist: { complete: false } });
-      const again = await post('/pandit/application', u.token);
-      expect(again.status).toBe(200);
-      expect(again.body.id).toBe(created.body.id);
+      const retired = await post('/pandit/application', u.token);
+      expect(retired.status).toBe(403);
+      expect(retired.body.error.code).toBe('HIRING_REQUIRED');
+      expect((await get('/pandit/application', u.token)).status).toBe(404); // POST created nothing
+      await start(u.token);
+      const mine = await get('/pandit/application', u.token);
+      expect(mine.status).toBe(200);
+      expect(mine.body).toMatchObject({ status: 'pending', checklist: { complete: false } });
     });
 
     it('PATCH validates strictly (400 VALIDATION_ERROR with field paths)', async () => {
       const u = await signUp('val');
-      await post('/pandit/application', u.token);
+      await start(u.token);
       for (const body of [
         {},
         { status: 'approved' },
@@ -296,8 +317,8 @@ describe('Pandit onboarding API (e2e)', () => {
     it('409 DUPLICATE_IDENTITY for a PAN used by someone else, without naming them', async () => {
       const a = await signUp('dupa');
       const b = await signUp('dupb');
-      await post('/pandit/application', a.token);
-      await post('/pandit/application', b.token);
+      await start(a.token);
+      await start(b.token);
       await patch('/pandit/application', a.token, { panNumber: 'ZZZZZ9999Z' }).expect(200);
       const res = await patch('/pandit/application', b.token, { panNumber: 'zzzzz9999z' });
       expect(res.status).toBe(409);
@@ -309,7 +330,7 @@ describe('Pandit onboarding API (e2e)', () => {
   describe('document upload (raw body)', () => {
     it('stores the file privately and returns a summary without the storage path', async () => {
       const u = await signUp('doc');
-      await post('/pandit/application', u.token);
+      await start(u.token);
       const before = h.storage.objects.size;
       const res = await upload('photo', u.token, JPEG, 'image/jpeg');
       expect(res.status).toBe(201);
@@ -325,7 +346,7 @@ describe('Pandit onboarding API (e2e)', () => {
 
     it('accepts a content type with parameters? no: only the exact allowed types are parsed', async () => {
       const u = await signUp('ct');
-      await post('/pandit/application', u.token);
+      await start(u.token);
       const res = await upload('photo', u.token, JPEG, 'text/plain');
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('UNSUPPORTED_FILE_TYPE');
@@ -333,7 +354,7 @@ describe('Pandit onboarding API (e2e)', () => {
 
     it('400 UNSUPPORTED_FILE_TYPE when the bytes are not what the header claims', async () => {
       const u = await signUp('lie');
-      await post('/pandit/application', u.token);
+      await start(u.token);
       const exe = Buffer.from('MZ\x90\x00\x03\x00\x00\x00 not an image at all');
       const res = await upload('photo', u.token, exe, 'image/jpeg');
       expect(res.status).toBe(400);
@@ -343,7 +364,7 @@ describe('Pandit onboarding API (e2e)', () => {
 
     it('400 for a JSON body or an empty body instead of a file', async () => {
       const u = await signUp('json');
-      await post('/pandit/application', u.token);
+      await start(u.token);
       const json = await request(h.server)
         .put(`${API}/pandit/application/documents/photo`)
         .set(bearer(u.token))
@@ -357,7 +378,7 @@ describe('Pandit onboarding API (e2e)', () => {
 
     it('413 FILE_TOO_LARGE above 5 MB, in the standard envelope, and nothing is stored', async () => {
       const u = await signUp('big');
-      await post('/pandit/application', u.token);
+      await start(u.token);
       const before = h.storage.objects.size;
       const big = Buffer.concat([JPEG, Buffer.alloc(5 * 1024 * 1024 + 10, 7)]);
       const res = await upload('photo', u.token, big, 'image/jpeg');
@@ -380,7 +401,7 @@ describe('Pandit onboarding API (e2e)', () => {
 
     it('400 VALIDATION_ERROR for an unknown kind; DOCUMENT_LIMIT after 5; delete removes the object', async () => {
       const u = await signUp('lim');
-      await post('/pandit/application', u.token);
+      await start(u.token);
       expect((await upload('selfie', u.token, JPEG, 'image/jpeg')).status).toBe(400);
       let last = '';
       for (let i = 0; i < 5; i++) {
@@ -407,7 +428,7 @@ describe('Pandit onboarding API (e2e)', () => {
 
     it('?replace swaps a multi-document file', async () => {
       const u = await signUp('rep');
-      await post('/pandit/application', u.token);
+      await start(u.token);
       const first = (await upload('other', u.token, PDF, 'application/pdf').expect(201)).body
         .id as string;
       const res = await request(h.server)
@@ -428,16 +449,12 @@ describe('Pandit onboarding API (e2e)', () => {
       const h2 = await boot(new NotConfiguredFileStorage());
       try {
         h2.verifier.issue('t', { uid: 'u-ns', phoneVerified: true, phoneNumber: '+919876543210' });
-        await request(h2.server)
+        const session = await request(h2.server)
           .post(`${API}/auth/session`)
           .set(bearer('t'))
           .set('X-Forwarded-For', freshIp())
           .expect(200);
-        await request(h2.server)
-          .post(`${API}/pandit/application`)
-          .set(bearer('t'))
-          .set('X-Forwarded-For', freshIp())
-          .expect(201);
+        h2.mem.pandits.seed((session.body as { id: string }).id);
         const res = await request(h2.server)
           .put(`${API}/pandit/application/documents/photo`)
           .set(bearer('t'))
@@ -460,7 +477,7 @@ describe('Pandit onboarding API (e2e)', () => {
   describe('submit', () => {
     it('409 APPLICATION_INCOMPLETE with details.missing; then succeeds when complete', async () => {
       const u = await signUp('sub');
-      await post('/pandit/application', u.token);
+      await start(u.token);
       const res = await post('/pandit/application/submit', u.token);
       expect(res.status).toBe(409);
       expect(res.body.error.code).toBe('APPLICATION_INCOMPLETE');
@@ -775,8 +792,8 @@ describe('Pandit onboarding API (e2e)', () => {
       const a = admin();
       const u1 = await signUp('own1');
       const u2 = await signUp('own2');
-      await post('/pandit/application', u1.token);
-      await post('/pandit/application', u2.token);
+      await start(u1.token);
+      await start(u2.token);
       const doc = (await upload('photo', u1.token, JPEG, 'image/jpeg').expect(201)).body
         .id as string;
       const p2 = (await get('/pandit/application', u2.token)).body.id as string;
@@ -789,7 +806,7 @@ describe('Pandit onboarding API (e2e)', () => {
   describe('training and availability validation', () => {
     it('validates quiz bodies, ids and attempt limits', async () => {
       const u = await signUp('tv');
-      await post('/pandit/application', u.token);
+      await start(u.token);
       const mod = h.mem.training.seedModule({
         slug: 'tv-quiz',
         quiz: [
@@ -829,7 +846,7 @@ describe('Pandit onboarding API (e2e)', () => {
 
     it('serves Hindi training copy when Accept-Language asks for it', async () => {
       const u = await signUp('hi');
-      await post('/pandit/application', u.token);
+      await start(u.token);
       h.mem.training.seedModule({
         slug: 'hi-mod',
         titleEn: 'Basics',
@@ -850,7 +867,7 @@ describe('Pandit onboarding API (e2e)', () => {
 
     it('rejects invalid schedules and past blocked dates', async () => {
       const u = await signUp('av');
-      await post('/pandit/application', u.token);
+      await start(u.token);
       expect(
         (
           await put('/pandit/availability/weekly', u.token, {

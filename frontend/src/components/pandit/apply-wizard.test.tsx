@@ -15,7 +15,7 @@ const api = vi.hoisted(() => ({
   saveBank: vi.fn(),
   submit: vi.fn(),
 }));
-const router = vi.hoisted(() => ({ push: vi.fn() }));
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 
 vi.mock("@/lib/api/pandit", async (importOriginal) => ({
   ...(await importOriginal<typeof PanditModule>()),
@@ -107,7 +107,7 @@ beforeEach(() => {
 });
 
 describe("ApplyWizard", () => {
-  it("offers to start when there is no application yet", async () => {
+  it("sends people without a profile to the public hiring form (self-service applications are retired)", async () => {
     api.getApplication.mockRejectedValue(
       new IdentityApiError({
         status: 404,
@@ -115,13 +115,11 @@ describe("ApplyWizard", () => {
         message: "none",
       }),
     );
-    api.startApplication.mockResolvedValue(blank);
     renderWithIntl(<ApplyWizard />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Start application" }),
-    );
-    expect(await screen.findByLabelText(/Full name/)).toBeInTheDocument();
-    expect(api.startApplication).toHaveBeenCalledTimes(1);
+    const link = await screen.findByRole("link", { name: "Apply to become a pandit" });
+    expect(link).toHaveAttribute("href", "/become-a-pandit");
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/become-a-pandit"));
+    expect(api.startApplication).not.toHaveBeenCalled();
   });
 
   it("opens a fresh application at the first step", async () => {

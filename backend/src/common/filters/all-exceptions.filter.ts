@@ -9,6 +9,7 @@ import {
 import * as Sentry from '@sentry/node';
 import type { Request, Response } from 'express';
 import { ZodError } from 'zod';
+import { redactUrl } from '../logging/logger.config.js';
 import { getRequestId } from '../http/request-id.js';
 import { buildErrorBody } from './error-response.js';
 
@@ -114,7 +115,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (status >= 500) {
       this.logger.error(
-        { err: exception, requestId, method: req.method, url: req.originalUrl },
+        { err: exception, requestId, method: req.method, url: redactUrl(req.originalUrl) },
         'Unhandled exception',
       );
       Sentry.captureException(exception, { tags: { requestId } });

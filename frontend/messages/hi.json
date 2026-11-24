@@ -2042,7 +2042,7 @@
       "serviceArea": "सेवा क्षेत्र",
       "radius": "{text} के आसपास {km} किमी",
       "submitted": "जमा किया",
-      "scheduleSummary": "{count} साप्ताहिक समय-खंड दिए गए।",
+      "scheduleSummary": "{count, plural, one {# साप्ताहिक समय-खंड} other {# साप्ताहिक समय-खंड}} दिए गए।",
       "actionsTitle": "कार्रवाइयाँ",
       "checklistTitle": "चेकलिस्ट",
       "items": {

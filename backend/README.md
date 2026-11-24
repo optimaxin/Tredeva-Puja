@@ -99,6 +99,8 @@ Validated with zod at startup. A bad config exits with code 1 and lists every pr
 | `SUPABASE_URL`                  | -               | Required in staging/prod. Project URL, used server-side only for the private KYC bucket.                                         |
 | `SUPABASE_SERVICE_ROLE_KEY`     | -               | Required in staging/prod. Server only, never sent to a client or logged. Without it uploads answer `503 STORAGE_NOT_CONFIGURED`. |
 | `KYC_BUCKET`                    | `kyc-documents` | Private Storage bucket for pandit KYC files (created by migration 0005).                                                         |
+| `TURNSTILE_SECRET_KEY`          | -               | Optional. Cloudflare Turnstile secret for the public hiring form; without it the bot check is skipped. Never logged.            |
+| `FIREBASE_WEB_API_KEY`          | -               | DEV ONLY (rejected in staging/prod). Lets admins create pandit logins without a service account via Identity Toolkit sign-up.     |
 | `METRICS_TOKEN`                 | -               | Required in staging/prod (>= 16 chars). Scrapers send `Authorization: Bearer <token>`.                                           |
 
 `.env` is read only outside `NODE_ENV=production` and never overrides variables already set.
@@ -303,7 +305,11 @@ with `npm run db:apply`; it also creates the private `kyc-documents` bucket on S
   `pandit_status_events`); the audit row only records `hasNote`.
 - **Online** is separate from approval: approval leaves `is_online = false`; the view `available_pandits`
   (approved, online, not blocked today in IST) is what Phase 6 matching reads.
-- **Every booking-creating endpoint still needs `@RequirePhoneVerified()`**; so do all `/pandit/*` routes.
+- **Every booking-creating endpoint still needs `@RequirePhoneVerified()`.** The `/pandit/*` routes no longer do:
+  pandits are created by an admin from a vetted hiring application and have no OTP-verified phone. They use
+  `@RequirePasswordChanged()` instead (403 `PASSWORD_CHANGE_REQUIRED` while an admin-issued temporary password is
+  still in use). `POST /pandit/application` is retired (403 `HIRING_REQUIRED`); bank details can be saved while the
+  profile is `pending`, `trial_puja`, `approved` or `suspended` (saving resets the bank status to `unverified`).
 - Tests: `*.spec.ts` (in-memory fakes from `testing/`), `test/pandits.e2e-spec.ts` (full HTTP journey)
   and, opt-in with `TEST_DATABASE_URL`, `test/pandits-db.e2e-spec.ts` (migration) and
   `test/pandits-repos-db.e2e-spec.ts` (the Drizzle repositories on a throwaway schema).
@@ -348,3 +354,64 @@ Contract: `docs/PHASE3_CONTRACT.md` ("Phase 3 addendum"). Migration:
 - **Tests**: unit specs (`modules/staff`, `admin-content.service.spec.ts`, `permissions.guard.spec.ts`),
   `test/staff.e2e-spec.ts` (HTTP journeys with fakes) and, opt-in with `TEST_DATABASE_URL`,
   `test/staff-db.e2e-spec.ts` (migration 0006 + the real repositories on a throwaway schema).
+
+## Public pandit hiring (Phase 3 addendum 2, `src/modules/hiring`)
+
+Contract: `docs/PHASE3_CONTRACT.md` ("Phase 3 addendum 2"). Migration:
+`infra/supabase/migrations/0007_hiring.sql` (apply with `npm run db:apply`; needs 0005 and 0006 first).
+
+**Flow.** Anyone (no login) fills the public form -> staff screen it -> an admin creates the pandit's
+account (login email + temporary password) -> the pandit logs in, must change the password, finishes
+onboarding (bank, training, policies) -> an admin approves through the UNCHANGED pandit verification
+machine. The created profile starts at `trial_puja`; the application has its own small status machine
+(`hiring-state-machine.ts`: draft, submitted, changes_requested, interview_scheduled, passed, rejected,
+account_created).
+
+- **Public routes** (`hiring-public.controller.ts`, `@Public()`, per-IP `@Throttle`): `POST
+  /hiring/applications` returns `{ id, referenceCode, accessToken }` ONCE. The token is 32 random bytes;
+  only its sha256 is stored. Every other call sends it as `X-Hiring-Token` (or `Authorization: Bearer`),
+  never in the URL (except `GET /hiring/status`, whose `token` query parameter is redacted from the logs,
+  Sentry and error logs). Missing, malformed, unknown and cross-application tokens are the same 401; the
+  status check's mismatches are the same 404, so tokens and reference codes cannot be probed.
+- **Abuse controls**: 5 drafts / hour / IP, 120 reads, 40 document calls, 10 submits; a honeypot field
+  (`website`) answers a fake success and stores nothing; Cloudflare Turnstile is verified server-side only
+  when `TURNSTILE_SECRET_KEY` is set (fails closed, 503 `CAPTCHA_UNAVAILABLE` if Cloudflare is down).
+  Drafts untouched for 14 days are purge candidates; the purge job is NOT built yet.
+- **Documents** reuse the pandit upload path: raw body, 5 MB, magic bytes checked against the declared
+  type, private bucket under `applications/<id>/<kind>-<uuid>.<ext>`. `app.setup.ts` mounts a second raw
+  parser for `/hiring/applications/me/documents` that only buffers requests carrying a credential header.
+- **Identity**: PAN and phone/email are AES-GCM envelopes with blind indexes (same field labels as
+  `users` / `pandit_profiles`, so ciphertext is copied verbatim on conversion); the Aadhaar number is
+  hashed and dropped. A PAN/Aadhaar already held by another OPEN application (not draft, not rejected) or by
+  an existing pandit is 409 `DUPLICATE_APPLICATION`, without saying whose (partial unique indexes are the
+  backstop at submit).
+- **Account creation** (`hiring-account.service.ts`, `POST /admin/hiring/:id/create-account`, needs
+  `hiring.accounts`): the application must be `passed` and its photo, Aadhaar and PAN documents `accepted`.
+  Order: (1) refuse if a Trideva user already has that login email (EMAIL_IN_USE, never says whose);
+  (2) create the Firebase user; (3) ONE database transaction creates the user (`must_change_password`),
+  roles `customer` + `pandit`, the pandit profile at `trial_puja`, copies documents and weekly windows,
+  writes both `account_created` events and the audit row; (4) if (3) fails the Firebase user is deleted
+  again; a crash between (2) and (3) leaves an orphan that the retry finds by email and reuses ONLY when no
+  Trideva user owns its uid. The phone is copied but NOT marked verified (no OTP happened).
+- **Firebase access** (`firebase/firebase-account-admin.ts`): the Admin SDK when it is really available
+  (service account or the Auth Emulator); in DEV ONLY the Identity Toolkit REST sign-up with
+  `FIREBASE_WEB_API_KEY` (cannot look users up, reset passwords or verify password changes); otherwise
+  503 `AUTH_NOT_CONFIGURED`. Staging/prod need `FIREBASE_SERVICE_ACCOUNT_JSON`.
+- **The temporary password** (typed, or 14 random unambiguous characters) exists in local variables and in
+  the one `201` response (`Cache-Control: no-store`). It is never stored, never logged, never in the audit
+  row or an error message. `POST /admin/hiring/:id/reset-password` issues a new one.
+- **Forced password change**: `users.must_change_password` is set; every `/pandit/*` route answers 403
+  `PASSWORD_CHANGE_REQUIRED` until `POST /me/password-changed`. With the Admin SDK the API checks that
+  Firebase's `tokensValidAfterTime` moved past the baseline recorded when the password was issued (409
+  `PASSWORD_NOT_CHANGED` otherwise) - this relies on Firebase moving that timestamp on a password change and
+  has not been exercised against real Firebase. With no baseline, or in the dev REST fallback, the call is
+  trusted (it only ever protects the pandit's own account).
+- **Secrets in logs**: `x-hiring-token` is redacted in pino, `token`/`password` query parameters are
+  redacted from logged URLs (also in the 5xx error log), and Sentry drops request bodies, cookies and query
+  strings. `logger.config.spec.ts` proves a real request leaves no token in the log line.
+- **Staff**: permissions `hiring.view`, `hiring.documents`, `hiring.review`, `hiring.accounts` (any of the
+  last three needs `hiring.view`). `GET /admin/hiring/:id` returns `loginEmailSuggestion` (the applicant's
+  real email) only to callers holding `hiring.accounts`; everyone else gets masked phone/email.
+- Tests: `*.spec.ts` (in-memory fakes in `testing/`), `test/hiring.e2e-spec.ts` (the whole journey over
+  HTTP, no Firebase session for the public side) and, opt-in with `TEST_DATABASE_URL`,
+  `test/hiring-db.e2e-spec.ts` (migration + repositories on a throwaway schema).

@@ -22,8 +22,9 @@ export const PERMISSION_DESCRIPTIONS: Readonly<Record<Permission, string>> = {
   'policies.manage': 'Publish new policy versions',
   'users.view': 'See the (masked) user list',
   'hiring.view': 'See pandit hiring applications and their status history',
-  'hiring.documents': 'Open hiring applicants\' documents and accept or reject them',
-  'hiring.review': 'Request changes, schedule interviews, pass, reject or reopen hiring applications',
+  'hiring.documents': "Open hiring applicants' documents and accept or reject them",
+  'hiring.review':
+    'Request changes, schedule interviews, pass, reject or reopen hiring applications',
   'hiring.accounts': 'Create pandit accounts for passed applicants and reset their passwords',
 };
 

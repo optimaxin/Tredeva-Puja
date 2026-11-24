@@ -101,6 +101,7 @@ describe.skipIf(!url)(
         `insert into user_roles (user_id, role) values ('00000000-0000-4000-8000-0000000000aa', 'pandit')`,
       );
       await sql.unsafe(migration0006);
+      await sql.unsafe(read('0007_hiring.sql')); // the users columns the repositories read
       const db = { client: drizzle(sql, { schema }) } as unknown as DbService;
       staff = new DrizzleStaffRepository(db);
       users = new DrizzleUsersRepository(db);

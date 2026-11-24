@@ -13,6 +13,7 @@ import { GeoModule } from './modules/geo/geo.module.js';
 import { HealthModule } from './health/health.module.js';
 import { MetaModule } from './meta/meta.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
+import { HiringModule } from './modules/hiring/hiring.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { PanditsModule } from './modules/pandits/pandits.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
@@ -43,6 +44,7 @@ import { RedisModule } from './redis/redis.module.js';
     AdminModule,
     StaffModule,
     PanditsModule,
+    HiringModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
 })

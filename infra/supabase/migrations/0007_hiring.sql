@@ -79,8 +79,9 @@ create table if not exists hiring_applications (
     check ((service_location is null) = (service_radius_km is null)),
   constraint hiring_applications_education_check check (jsonb_typeof(education) = 'array'),
   constraint hiring_applications_weekly_check check (jsonb_typeof(weekly_availability) = 'array'),
-  -- account_created <=> a user is attached
-  constraint hiring_applications_user_check check ((status = 'account_created') = (user_id is not null))
+  -- a user is attached only once the account exists. (The reverse is not enforced: deleting the user
+  -- sets user_id to null and the application keeps its history as account_created.)
+  constraint hiring_applications_user_check check (user_id is null or status = 'account_created')
 );
 
 create unique index if not exists hiring_applications_reference_code_key

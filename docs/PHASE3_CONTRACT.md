@@ -416,3 +416,29 @@ the `pandit_profiles` row is inserted directly at `trial_puja` with a `pandit_st
 - Policy admin: `POST /admin/policies` assigns `version = max(kind) + 1` under an advisory lock; there is no update or delete.
 - Audit actions written: `staff.add`, `staff.permissions.set`, `staff.remove`, `training.module.create|update|delete`, `policy.create`
   (module/policy audit rows hold a summary only, never the quiz answers or policy body).
+
+## Addendum 2: implementation notes (backend is authoritative, added 2026-11-24)
+- **`/pandit/*` is no longer phone-gated.** Admin-created pandits have no OTP-verified phone. Those routes use
+  `@RequirePasswordChanged()` only (403 `PASSWORD_CHANGE_REQUIRED` while `users.must_change_password`). Booking-creating
+  endpoints keep `@RequirePhoneVerified()`. `POST /pandit/application` is 403 `HIRING_REQUIRED` for everyone.
+- **Bank details work at `trial_puja`** (and `pending`, `approved`, `suspended`); saving resets the bank status to `unverified`.
+  Training, policy acknowledgment and availability were never status-gated (only `online` needs `approved`).
+- **`GET /admin/hiring/:id`** = `HiringApplication` (phone/email masked) + `{ events, interviews, aadhaarDuplicate: false, userId,
+  availableActions, loginEmailSuggestion }`. `loginEmailSuggestion` is the applicant's real email, full, only for callers holding
+  `hiring.accounts` (admins hold every permission); `null` otherwise or when no email was given. `availableActions` comes from the state
+  machine and includes `create_account` for `passed` applications (the UI still has to check `hiring.accounts`).
+- **Public client sends ONLY `X-Hiring-Token`** (a `Bearer` header works too). The token is never read from the URL, except
+  `GET /hiring/status` which also accepts `?token=` (redacted from every log and from Sentry). The raw upload parser for
+  `/hiring/applications/me/documents` only buffers requests that carry a credential header.
+- **`Me.mustChangePassword`**, `POST /me/password-changed` (409 `PASSWORD_NOT_CHANGED` when Firebase shows no change; with the
+  Admin SDK this compares `tokensValidAfterTime` with the baseline stored at issue time, otherwise the call is trusted).
+- New error codes in use: `HIRING_REQUIRED` 403, `CAPTCHA_FAILED` 400, `CAPTCHA_UNAVAILABLE` 503, `DUPLICATE_APPLICATION` 409,
+  `EMAIL_IN_USE` 409, `DOCUMENTS_NOT_ACCEPTED` 409 (`details.missing` = the kinds), `PASSWORD_CHANGE_REQUIRED` 403,
+  `PASSWORD_NOT_CHANGED` 409, `AUTH_NOT_CONFIGURED` 503 (account creation / reset without Firebase admin access),
+  `AUTH_UNAVAILABLE` 502 (identity provider failure; never carries the password).
+- Admin list: drafts are hidden unless `status=draft` is requested; `q` matches a reference code (exact) or a name prefix.
+- `hiring_applications.user_id` is set only while `status = 'account_created'`; deleting that user sets it to null and the
+  application keeps its history (the check constraint allows it).
+- **Deploy order:** the API reads `users.must_change_password` for EVERY authenticated request, so migrations 0005, 0006 and 0007
+  must be applied before this backend runs against a database.
+- Not built: the draft purge job (drafts untouched for 14 days), email delivery of credentials.

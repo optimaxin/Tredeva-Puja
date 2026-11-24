@@ -9,6 +9,7 @@ import {
   AdminPoliciesController,
   AdminTrainingController,
 } from '../pandits/admin-content.controller.js';
+import { AdminHiringController } from '../hiring/hiring-admin.controller.js';
 import { AdminPanditsController } from '../pandits/admin-pandits.controller.js';
 import { AdminPermissionsController, AdminStaffController } from './admin-staff.controller.js';
 
@@ -48,6 +49,19 @@ const MATRIX: Array<[new (...args: never[]) => object, Record<string, Access>]> 
     { list: 'admin-only', add: 'admin-only', setPermissions: 'admin-only', remove: 'admin-only' },
   ],
   [AdminPermissionsController, { mine: 'any-staff' }],
+  [
+    AdminHiringController,
+    {
+      list: ['hiring.view'],
+      counts: ['hiring.view'],
+      detail: ['hiring.view'],
+      documentUrl: ['hiring.view', 'hiring.documents'],
+      reviewDocument: ['hiring.view', 'hiring.documents'],
+      transition: ['hiring.view', 'hiring.review'],
+      createAccount: ['hiring.view', 'hiring.accounts'],
+      resetPassword: ['hiring.view', 'hiring.accounts'],
+    },
+  ],
 ];
 
 const routesOf = (cls: new (...args: never[]) => object): string[] =>
