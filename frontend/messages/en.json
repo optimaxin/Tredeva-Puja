@@ -115,6 +115,10 @@
     "panditBank": {
       "title": "Bank details",
       "description": "Add the bank account for your payouts."
+    },
+    "adminCatalog": {
+      "title": "Puja catalog",
+      "description": "Manage pujas, categories, deities and festivals."
     }
   },
   "common": {
@@ -960,7 +964,13 @@
     "DUPLICATE_APPLICATION": "An application with these ID details already exists. If it is yours, check its status instead of applying again.",
     "EMAIL_IN_USE": "That login email is already used by another account. Use a different email.",
     "DOCUMENTS_NOT_ACCEPTED": "The photo, Aadhaar and PAN documents must all be accepted before an account can be created.",
-    "PASSWORD_CHANGE_REQUIRED": "Please set a new password first."
+    "PASSWORD_CHANGE_REQUIRED": "Please set a new password first.",
+    "PUJA_NOT_FOUND": "That puja no longer exists.",
+    "CATEGORY_NOT_FOUND": "That category no longer exists.",
+    "DEITY_NOT_FOUND": "That deity no longer exists.",
+    "FESTIVAL_NOT_FOUND": "That festival no longer exists.",
+    "PUBLISH_REQUIREMENTS_UNMET": "This puja is missing details needed to publish it.",
+    "IN_USE": "This is still used by pujas. Move them elsewhere first, then try again."
   },
   "account": {
     "title": "Your account",
@@ -1381,7 +1391,8 @@
         "type": "Use a JPEG, PNG, WebP or PDF file.",
         "size": "This file is larger than 5 MB.",
         "empty": "This file is empty."
-      }
+      },
+      "requiredMark": "Required"
     },
     "training": {
       "title": "Training and policies",
@@ -1576,7 +1587,8 @@
       "policies": "Policies",
       "users": "Users",
       "staff": "Staff and access",
-      "hiring": "Hiring"
+      "hiring": "Hiring",
+      "catalog": "Puja catalog"
     },
     "status": {
       "pending": "Application in progress",
@@ -2039,8 +2051,6 @@
       "pan": "PAN",
       "aadhaar": "Aadhaar",
       "provided": "Provided",
-      "serviceArea": "Service area",
-      "radius": "{km} km around {text}",
       "submitted": "Submitted",
       "scheduleSummary": "{count, plural, one {# weekly time window} other {# weekly time windows}} given.",
       "actionsTitle": "Actions",
@@ -2048,7 +2058,9 @@
       "items": {
         "fullName": "Full name",
         "phone": "Phone number",
+        "email": "Email",
         "dateOfBirth": "Date of birth",
+        "gender": "Gender",
         "photo": "Photo",
         "aadhaar": "Aadhaar number and document",
         "pan": "PAN number and document",
@@ -2056,7 +2068,7 @@
         "experience": "Years of experience",
         "specializations": "Specializations",
         "languages": "Languages",
-        "serviceArea": "Service area",
+        "travel": "Travel preferences",
         "schedule": "Weekly schedule",
         "consent": "Consent given"
       },
@@ -2083,7 +2095,20 @@
         "createdTitle": "Account created",
         "createdHelp": "The pandit’s account exists. If they lost their temporary password, issue a new one.",
         "reset": "Issue a new temporary password"
-      }
+      },
+      "gender": "Gender",
+      "genders": {
+        "male": "Male",
+        "female": "Female",
+        "other": "Other"
+      },
+      "travelOutsideCity": "Travels outside city",
+      "travelOutsideIndia": "Travels outside India",
+      "travelRadius": "Travel radius",
+      "yes": "Yes",
+      "no": "No",
+      "notAnswered": "Not answered",
+      "km": "{km} km"
     },
     "createAccount": {
       "title": "Create pandit account",
@@ -2127,6 +2152,330 @@
       "copyMessage": "Copy message",
       "copied": "Copied",
       "shareLanguage": "Message language"
+    },
+    "catalog": {
+      "title": "Puja catalog",
+      "lead": "The pujas people can find and book: names in English and Hindi, prices, search spellings and pictures.",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load this puja. Please try again.",
+      "cancel": "Cancel",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleting": "Deleting…",
+      "confirmDelete": "Yes, delete",
+      "deleted": "“{name}” was deleted.",
+      "created": "“{name}” was created.",
+      "saved": "“{name}” was saved.",
+      "deleteTitle": "Delete “{name}”?",
+      "positionLabel": "position {n}",
+      "inactive": "Deleted",
+      "fixErrors": "Please fix the highlighted fields.",
+      "tabs": {
+        "label": "Catalog sections",
+        "pujas": "Pujas",
+        "categories": "Categories",
+        "deities": "Deities",
+        "festivals": "Festivals"
+      },
+      "status": {
+        "draft": "Draft",
+        "published": "Published",
+        "archived": "Archived"
+      },
+      "fields": {
+        "slug": "Short name (web address)",
+        "slugHint": "Lowercase letters, numbers and single hyphens, for example satyanarayan-katha. It becomes part of the page address.",
+        "slugLocked": "The short name can’t be changed here.",
+        "nameEn": "Name (English)",
+        "nameHi": "Name (Hindi)",
+        "descriptionEn": "Description (English)",
+        "descriptionHi": "Description (Hindi)",
+        "position": "Order",
+        "positionHint": "Lower numbers come first."
+      },
+      "errors": {
+        "slug": {
+          "required": "Enter a short name.",
+          "invalid": "Use lowercase letters, numbers and single hyphens only (up to 80 characters)."
+        },
+        "nameEn": {
+          "required": "Enter the English name."
+        },
+        "nameHi": {
+          "required": "Enter the Hindi name."
+        },
+        "position": {
+          "invalid": "Enter a whole number, 0 or more."
+        },
+        "startsOn": {
+          "required": "Choose the first day."
+        },
+        "endsOn": {
+          "required": "Choose the last day."
+        },
+        "slugTaken": "That short name is already used. Choose another."
+      },
+      "pujas": {
+        "newPuja": "New puja",
+        "searchLabel": "Search pujas",
+        "searchPlaceholder": "Name or short name",
+        "search": "Search",
+        "statusFilter": "Status",
+        "statusAll": "All statuses",
+        "filterLabel": "Filter pujas",
+        "listLabel": "Pujas",
+        "empty": "No pujas yet. Add the first one.",
+        "emptyFiltered": "No pujas match these filters.",
+        "priced": "Priced",
+        "unpriced": "No price yet",
+        "loadMore": "Load more",
+        "loadingMore": "Loading…"
+      },
+      "puja": {
+        "back": "Back to pujas",
+        "editTitle": "Edit “{name}”",
+        "newTitle": "New puja",
+        "editLead": "Change the details, then save. A puja is shown on the site only while it is published.",
+        "newLead": "Start with the basics. After you save you can add prices, search spellings and a picture.",
+        "basics": "Basics",
+        "slugHint": "Lowercase letters, numbers and single hyphens. It is part of the page address.",
+        "slugWarning": "Changing the short name changes the page address. If the puja is published, the old address keeps forwarding to the new one.",
+        "category": "Category",
+        "deity": "Deity",
+        "none": "None",
+        "shortEn": "Short description (English)",
+        "shortHi": "Short description (Hindi)",
+        "shortHint": "One or two sentences, shown on cards and in search results.",
+        "longEn": "Full description (English)",
+        "longHi": "Full description (Hindi)",
+        "benefits": "Benefits",
+        "benefitsEn": "Benefits (English)",
+        "benefitsHi": "Benefits (Hindi)",
+        "faqs": "Questions and answers",
+        "modes": "Ways to book and prices",
+        "modesLead": "Turn on each way this puja can be done. Prices are in rupees; leave a price empty if it is not decided yet. A puja needs at least one price to be published.",
+        "search": "Search spellings",
+        "image": "Picture",
+        "imageSaved": "The picture was saved.",
+        "create": "Create puja",
+        "saved": "“{name}” was saved.",
+        "statusTitle": "Visibility",
+        "statusLead": {
+          "draft": "This puja is a draft. It is not on the site.",
+          "published": "This puja is live on the site.",
+          "archived": "This puja is archived. It is not on the site."
+        },
+        "saveFirst": "Save your changes before you publish or unpublish.",
+        "publish": "Publish",
+        "unpublish": "Unpublish",
+        "archive": "Archive",
+        "archiveTitle": "Archive “{name}”?",
+        "archiveBody": "It will be taken off the site. You can publish it again later.",
+        "confirmArchive": "Yes, archive",
+        "statusDone": {
+          "publish": "“{name}” is now published.",
+          "unpublish": "“{name}” is no longer published.",
+          "archive": "“{name}” was archived."
+        },
+        "missing": {
+          "title": "This puja can’t be published yet. Still needed:",
+          "unknown": "Some required details are missing.",
+          "items": {
+            "nameEn": "English name",
+            "nameHi": "Hindi name",
+            "shortDescriptionEn": "English short description",
+            "shortDescriptionHi": "Hindi short description",
+            "category": "A category",
+            "mode": "At least one way to book",
+            "price": "A price",
+            "pricedMode": "At least one way to book with a price"
+          }
+        }
+      },
+      "list": {
+        "item": "{legend}, row {n}",
+        "remove": "Remove {legend}, row {n}",
+        "add": "Add a row"
+      },
+      "aliases": {
+        "label": "Add a search spelling",
+        "hint": "Other ways people type this puja, in Devanagari and in English letters (for example “satya narayan”). Up to {max}.",
+        "add": "Add",
+        "listLabel": "Search spellings",
+        "remove": "Remove {alias}",
+        "none": "No search spellings yet."
+      },
+      "faqs": {
+        "none": "No questions yet.",
+        "row": "Question {n}",
+        "incomplete": "Fill in the question and answer in both languages, or remove this row.",
+        "qEn": "Question (English)",
+        "qHi": "Question (Hindi)",
+        "aEn": "Answer (English)",
+        "aHi": "Answer (Hindi)",
+        "remove": "Remove question {n}",
+        "add": "Add a question"
+      },
+      "modes": {
+        "mode": {
+          "offline": "Pandit visits",
+          "online": "Live video"
+        },
+        "offered": "{mode} is available",
+        "duration": "Duration (minutes)",
+        "durationHint": "Between 15 and 1440.",
+        "price": "Base price (₹)",
+        "priceHint": "In rupees, for example 2499 or 2499.50. Empty means no price yet.",
+        "errors": {
+          "duration": "Enter a whole number of minutes between 15 and 1440.",
+          "price": "Enter a price in rupees, up to 2 decimals and not above ₹1,00,000."
+        }
+      },
+      "image": {
+        "label": "Picture",
+        "previewAlt": "Current picture",
+        "none": "No picture yet.",
+        "hint": "JPEG, PNG or WebP, up to 2 MB. It uploads as soon as you choose a file.",
+        "uploading": "Uploading…",
+        "saveFirst": "Save first, then you can add a picture.",
+        "errors": {
+          "type": "Choose a JPEG, PNG or WebP picture.",
+          "size": "This picture is too large. The limit is 2 MB.",
+          "notConfigured": "Picture upload isn’t set up on the server yet."
+        }
+      },
+      "categories": {
+        "lead": "Groups that pujas are listed under, such as Life events or Festivals.",
+        "new": "New category",
+        "empty": "No categories yet. Add the first one.",
+        "listLabel": "Categories",
+        "back": "Back to categories",
+        "newTitle": "New category",
+        "editTitle": "Edit “{name}”",
+        "deleteBody": "It will be hidden from the site. Pujas in it must be moved to another category first."
+      },
+      "deities": {
+        "lead": "The deities that pujas are dedicated to. Each one gets its own page.",
+        "new": "New deity",
+        "empty": "No deities yet. Add the first one.",
+        "listLabel": "Deities",
+        "back": "Back to deities",
+        "newTitle": "New deity",
+        "editTitle": "Edit “{name}”",
+        "deleteBody": "It will be hidden from the site. Pujas for this deity must be moved to another deity first."
+      },
+      "festivals": {
+        "lead": "Festival pages show a festival’s dates and the pujas that suit it.",
+        "new": "New festival",
+        "empty": "No festivals yet. Add the first one.",
+        "listLabel": "Festivals",
+        "back": "Back to festivals",
+        "newTitle": "New festival",
+        "editTitle": "Edit “{name}”",
+        "deleteBody": "Its page will be removed from the site. The pujas themselves are not affected.",
+        "startsOn": "First day",
+        "endsOn": "Last day",
+        "publishedLabel": "Show this festival page on the site",
+        "published": "Published",
+        "hidden": "Hidden",
+        "pujaCount": "{count, plural, one {# puja} other {# pujas}}",
+        "pujas": "Pujas for this festival",
+        "pujasHint": "They appear on the festival page in this order.",
+        "pujasError": "We couldn’t load the list of pujas.",
+        "noPujas": "No pujas added yet.",
+        "linkedLabel": "Pujas on this festival, in order",
+        "moveUp": "Move {name} up",
+        "moveDown": "Move {name} down",
+        "removePuja": "Remove {name}",
+        "addPuja": "Add a puja",
+        "choosePuja": "Choose a puja…",
+        "add": "Add",
+        "errors": {
+          "beforeStart": "The last day can’t be before the first day."
+        }
+      }
+    }
+  },
+  "catalog": {
+    "list": {
+      "eyebrow": "The puja collection",
+      "title": "Choose the ceremony. We prepare the rest.",
+      "lead": "Browse pujas by occasion or deity, or search by name. Spellings like satyanarayan and सत्यनारायण both work.",
+      "metaTitle": "Pujas",
+      "metaDescription": "Browse puja ceremonies by occasion and deity, with their duration and price laid out plainly. Search in Hindi or English.",
+      "count": "{count, plural, one {# puja} other {# pujas}}",
+      "emptyTitle": "No pujas here yet",
+      "emptyBody": "We list a puja only when it is ready. Please check back soon."
+    },
+    "search": {
+      "label": "Search pujas",
+      "placeholder": "Try satyanarayan, सत्यनारायण or griha pravesh",
+      "results": "Matching pujas",
+      "loading": "Searching…",
+      "error": "Search is not available right now. Please try again.",
+      "none": "No puja matches that. Try another spelling.",
+      "count": "{count, plural, one {# puja found} other {# pujas found}}",
+      "alsoKnown": "Also known as {alias}"
+    },
+    "browse": {
+      "label": "Browse the collection",
+      "categories": "By occasion",
+      "deities": "By deity",
+      "festivals": "Pujas for the festivals"
+    },
+    "card": {
+      "from": "From {price}"
+    },
+    "category": {
+      "eyebrow": "Occasion",
+      "metaTitle": "{name} pujas",
+      "metaDescription": "Puja ceremonies for {name}, with duration and price laid out plainly."
+    },
+    "deity": {
+      "eyebrow": "Deity",
+      "metaTitle": "{name} pujas",
+      "metaDescription": "Puja ceremonies dedicated to {name}, with duration and price laid out plainly."
+    },
+    "festival": {
+      "festivals": "Festivals",
+      "metaTitle": "{name}: pujas for the festival",
+      "metaDescription": "Pujas families hold for {name}."
+    },
+    "festivals": {
+      "eyebrow": "Festivals",
+      "title": "Pujas for the festival",
+      "lead": "The ceremonies families hold around each festival, with the dates to plan for.",
+      "metaTitle": "Festivals and their pujas",
+      "metaDescription": "Festival dates and the pujas families hold for each of them.",
+      "emptyTitle": "No festivals listed yet",
+      "emptyBody": "Festival pages appear here as they are added."
+    },
+    "detail": {
+      "native": "In Hindi",
+      "fromPrice": "From {price}",
+      "mode": {
+        "offline": "At your home",
+        "online": "Online, live video"
+      },
+      "modeNote": {
+        "offline": "A verified pandit comes to your address and conducts the puja.",
+        "online": "A pandit guides the ceremony live over video, from anywhere."
+      },
+      "priceSoon": "Price to be announced",
+      "aboutEyebrow": "About this puja",
+      "aboutTitle": "What it is, and why it is done",
+      "benefitsEyebrow": "What families value in it",
+      "benefitsTitle": "Why people hold it",
+      "benefitsNote": "Traditional beliefs, not promises.",
+      "bookingSoonTitle": "Booking opens soon",
+      "bookingSoonBody": "You can read everything about this puja now. Online booking opens once our pandits are verified in your city.",
+      "faqEyebrow": "Questions",
+      "faqTitle": "Good to know",
+      "relatedEyebrow": "More to explore",
+      "relatedTitle": "Related pujas"
     }
   },
   "permissions": {
@@ -2134,7 +2483,8 @@
       "pandits": "Pandit onboarding",
       "content": "Content",
       "people": "People",
-      "hiring": "Pandit hiring"
+      "hiring": "Pandit hiring",
+      "catalog": "Puja catalog"
     },
     "lockedHint": "Needed by the other pandit features you chose.",
     "items": {
@@ -2185,6 +2535,10 @@
       "hiring_accounts": {
         "label": "Create pandit accounts",
         "description": "Create the login for a passed applicant and issue temporary passwords. This hands out credentials, so give it carefully."
+      },
+      "catalog_manage": {
+        "label": "Manage the puja catalog",
+        "description": "Create and edit pujas, categories, deities and festivals, set prices, publish pujas and upload pictures."
       }
     }
   },
@@ -2209,7 +2563,7 @@
       "steps": {
         "apply": {
           "title": "Fill in the form",
-          "body": "Your details, documents, service area and weekly schedule. You can save and continue later on the same phone or computer."
+          "body": "Your details, documents, travel preferences and weekly schedule. You can save and continue later on the same phone or computer."
         },
         "review": {
           "title": "We review",
@@ -2243,7 +2597,7 @@
       "body": "We will give this browser a private code so you can come back and continue. You don’t need to sign in.",
       "needs": {
         "documents": "Photo, Aadhaar and PAN (photos or PDFs, up to 5 MB each)",
-        "schedule": "Your weekly schedule and service area",
+        "schedule": "Your weekly schedule and travel preferences",
         "time": "About 15 minutes"
       },
       "start": "Start application",
@@ -2260,7 +2614,7 @@
         "personal": "About you",
         "documents": "Documents",
         "professional": "Experience",
-        "area": "Service area",
+        "travel": "Travel",
         "schedule": "Schedule",
         "review": "Review"
       },
@@ -2272,8 +2626,8 @@
         "intro": "How can we reach you? We call or message this number about your interview.",
         "phone": "Mobile number",
         "phoneHint": "10 digits. We never share it.",
-        "email": "Email (optional)",
-        "emailHint": "We use it to suggest your login. You can leave it blank.",
+        "email": "Email",
+        "emailHint": "Required. We use it to contact you about your application and to suggest your login.",
         "city": "City or town",
         "state": "State",
         "stateNone": "Choose your state"
@@ -2291,7 +2645,9 @@
         "items": {
           "fullName": "Name",
           "phone": "Mobile number",
+          "email": "Email",
           "dateOfBirth": "Date of birth",
+          "gender": "Gender",
           "photo": "Photo",
           "aadhaar": "Aadhaar number and document",
           "pan": "PAN number and document",
@@ -2299,7 +2655,7 @@
           "experience": "Years of experience",
           "specializations": "Specializations",
           "languages": "Languages",
-          "serviceArea": "Service area",
+          "travel": "Travel preferences",
           "schedule": "Weekly schedule",
           "consent": "Consent"
         },
@@ -2326,6 +2682,22 @@
           "rejected": "This application was not selected.",
           "account_created": "Your pandit account has been created. Sign in to continue."
         }
+      },
+      "personal": {
+        "gender": "Gender",
+        "genderNone": "Select gender"
+      },
+      "travel": {
+        "intro": "Tell us how far you can go for a puja. Your base location is the city and state you gave on the first step.",
+        "outsideCity": "Are you available to travel outside your city?",
+        "outsideIndia": "Are you available to go outside India if needed?",
+        "yes": "Yes",
+        "no": "No",
+        "expensesNote": "All travel expenses will be covered by the company.",
+        "radius": "How far are you willing to travel from your city? (km)",
+        "radiusHint": "Enter a whole number of kilometres, up to {max}.",
+        "quickPicks": "Quick picks",
+        "kmChip": "{km} km"
       }
     },
     "errors": {
@@ -2339,15 +2711,14 @@
       "tooMany": "You chose too many.",
       "year": "Enter a four-digit year from 1950 to this year.",
       "experience": "Enter whole years, from 0 to 80.",
-      "radius": "Enter a whole number from 1 to 100.",
-      "pinRequired": "Tap the map to place your pin.",
       "ifsc": "Enter a valid IFSC, like SBIN0001234.",
       "accountNumber": "Enter 9 to 18 digits.",
       "mismatch": "The account numbers don’t match.",
       "reenter": "To change the holder name or IFSC, enter the account number again.",
       "phone": "Enter a 10-digit Indian mobile number.",
       "email": "Enter a valid email address.",
-      "uploadRequired": "Upload this document to continue."
+      "uploadRequired": "Upload this document to continue.",
+      "travelRadius": "Enter a whole number of kilometres from 1 to 3000."
     },
     "success": {
       "title": "Application submitted",

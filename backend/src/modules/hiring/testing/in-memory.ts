@@ -99,10 +99,9 @@ export class InMemoryHiringRepository implements HiringRepository {
       experienceYears: null,
       specializations: [],
       languages: [],
-      serviceLatitude: null,
-      serviceLongitude: null,
-      serviceRadiusKm: null,
-      serviceAddressText: null,
+      travelOutsideCity: null,
+      travelOutsideIndia: null,
+      travelRadiusKm: null,
       weeklyAvailability: [],
       panEnc: null,
       panHash: null,
@@ -175,14 +174,14 @@ export class InMemoryHiringRepository implements HiringRepository {
     if (patch.aadhaarHash && this.holdsIdentity(id, 'aadhaarHash', patch.aadhaarHash, true)) {
       return Promise.reject(new DuplicateHiringIdentityError('aadhaar'));
     }
-    const { serviceLocation, consentIp, ...rest } = patch;
+    const { consentIp, ...rest } = patch;
     for (const [k, v] of Object.entries(rest)) {
       if (v !== undefined) (a as unknown as Record<string, unknown>)[k] = clone(v);
     }
     if (consentIp !== undefined) a.consentIp = consentIp;
-    if (serviceLocation !== undefined) {
-      a.serviceLatitude = serviceLocation?.latitude ?? null;
-      a.serviceLongitude = serviceLocation?.longitude ?? null;
+    // Mirror the database check: a radius only exists for someone who travels outside their city.
+    if (a.travelRadiusKm !== null && a.travelOutsideCity !== true) {
+      return Promise.reject(new Error('hiring_applications_travel_consistency_check'));
     }
     return Promise.resolve(strip(a));
   }
@@ -501,11 +500,13 @@ export class InMemoryHiringRepository implements HiringRepository {
           experienceYears: app.experienceYears,
           specializations: [...app.specializations],
           languages: [...app.languages],
-          serviceLatitude: app.serviceLatitude,
-          serviceLongitude: app.serviceLongitude,
-          serviceRadiusKm: app.serviceRadiusKm,
-          serviceAddressText:
-            app.serviceAddressText ?? ([app.city, app.state].filter(Boolean).join(', ') || null),
+          serviceLatitude: null,
+          serviceLongitude: null,
+          serviceRadiusKm: null,
+          serviceAddressText: [app.city, app.state].filter(Boolean).join(', ') || null,
+          travelOutsideCity: app.travelOutsideCity,
+          travelOutsideIndia: app.travelOutsideIndia,
+          travelRadiusKm: app.travelRadiusKm,
           panEnc: app.panEnc,
           panHash: app.panHash,
           panLast4: app.panLast4,

@@ -57,8 +57,14 @@ describe('HiringAccountService.create', () => {
       dateOfBirth: '1985-04-12',
       experienceYears: 12,
       languages: ['hi', 'sa'],
-      serviceRadiusKm: 15,
-      serviceLatitude: 25.3176,
+      // addendum 3: travel answers copied, no map pin (the pandit sets it later), city/state as text
+      travelOutsideCity: true,
+      travelOutsideIndia: false,
+      travelRadiusKm: 250,
+      serviceLatitude: null,
+      serviceLongitude: null,
+      serviceRadiusKm: null,
+      serviceAddressText: 'Varanasi, Uttar Pradesh',
     });
     expect(profile.panHash).toBe(record.panHash);
     expect(profile.aadhaarHash).toBe(record.aadhaarHash);

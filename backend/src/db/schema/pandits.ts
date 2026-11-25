@@ -63,6 +63,10 @@ export const panditProfiles = pgTable(
     serviceLocation: geographyPoint('service_location'),
     serviceRadiusKm: integer('service_radius_km'),
     serviceAddressText: text('service_address_text'),
+    /** Travel preferences copied from the hiring application (addendum 3). */
+    travelOutsideCity: boolean('travel_outside_city'),
+    travelOutsideIndia: boolean('travel_outside_india'),
+    travelRadiusKm: integer('travel_radius_km'),
     panEnc: text('pan_enc'),
     panHash: text('pan_hash'),
     panLast4: text('pan_last4'),
@@ -103,6 +107,14 @@ export const panditProfiles = pgTable(
     check(
       'pandit_profiles_service_area_check',
       sql`(${t.serviceLocation} is null) = (${t.serviceRadiusKm} is null)`,
+    ),
+    check(
+      'pandit_profiles_travel_radius_check',
+      sql`${t.travelRadiusKm} is null or ${t.travelRadiusKm} between 1 and 3000`,
+    ),
+    check(
+      'pandit_profiles_travel_consistency_check',
+      sql`${t.travelRadiusKm} is null or ${t.travelOutsideCity} is true`,
     ),
     check('pandit_profiles_online_check', sql`not ${t.isOnline} or ${t.status} = 'approved'`),
     check('pandit_profiles_education_check', sql`jsonb_typeof(${t.education}) = 'array'`),

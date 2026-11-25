@@ -12,6 +12,11 @@ const prodBase = {
   PII_HASH_PEPPER: 'p'.repeat(40),
   SUPABASE_URL: 'https://abc.supabase.co',
   SUPABASE_SERVICE_ROLE_KEY: 's'.repeat(40),
+  R2_ACCOUNT_ID: 'a'.repeat(32),
+  R2_ACCESS_KEY_ID: 'k'.repeat(20),
+  R2_SECRET_ACCESS_KEY: 's'.repeat(40),
+  R2_BUCKET: 'tredeva-public',
+  R2_PUBLIC_BASE_URL: 'https://img.example.com',
 };
 
 const fakeServiceAccount = {
@@ -58,6 +63,11 @@ describe('validateEnv', () => {
     'PII_HASH_PEPPER',
     'SUPABASE_URL',
     'SUPABASE_SERVICE_ROLE_KEY',
+    'R2_ACCOUNT_ID',
+    'R2_ACCESS_KEY_ID',
+    'R2_SECRET_ACCESS_KEY',
+    'R2_BUCKET',
+    'R2_PUBLIC_BASE_URL',
   ])('requires %s in staging/prod', (key) => {
     const raw: Record<string, string | undefined> = { ...prodBase, APP_ENV: 'staging' };
     delete raw[key];
@@ -218,6 +228,27 @@ describe('validateEnv: private KYC storage', () => {
       /SUPABASE_SERVICE_ROLE_KEY/,
     );
     expect(() => validateEnv({ KYC_BUCKET: 'Has Spaces' })).toThrow(/KYC_BUCKET/);
+  });
+});
+
+describe('validateEnv: public image storage (R2)', () => {
+  it('is optional in dev', () => {
+    const env = validateEnv({});
+    expect(env.R2_ACCOUNT_ID).toBeUndefined();
+    expect(env.R2_BUCKET).toBeUndefined();
+    expect(env.R2_PUBLIC_BASE_URL).toBeUndefined();
+  });
+
+  it('treats empty strings as unset', () => {
+    const env = validateEnv({ R2_ACCOUNT_ID: '', R2_BUCKET: '', R2_PUBLIC_BASE_URL: '' });
+    expect(env.R2_ACCOUNT_ID).toBeUndefined();
+    expect(env.R2_PUBLIC_BASE_URL).toBeUndefined();
+  });
+
+  it('rejects a malformed account id, bucket and base URL', () => {
+    expect(() => validateEnv({ R2_ACCOUNT_ID: 'short' })).toThrow(/R2_ACCOUNT_ID/);
+    expect(() => validateEnv({ R2_BUCKET: 'Has Spaces' })).toThrow(/R2_BUCKET/);
+    expect(() => validateEnv({ R2_PUBLIC_BASE_URL: 'not a url' })).toThrow(/R2_PUBLIC_BASE_URL/);
   });
 });
 

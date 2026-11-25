@@ -18,7 +18,7 @@ import { DrizzleUsersRepository } from '../src/modules/users/drizzle/drizzle-use
 /**
  * Opt-in: runs only when TEST_DATABASE_URL points at a disposable Postgres with PostGIS. Builds a
  * throwaway schema from 0001 + 0004 + 0005 (its Storage bucket block is cut out: it writes to the
- * shared `storage` schema) + 0006 + 0007, exercises the constraints and the real Drizzle hiring and
+ * shared `storage` schema) + 0006 + 0007 + 0008, exercises the constraints and the real Drizzle hiring and
  * users repositories, then drops the schema. Nothing is ever written to `public`.
  */
 const url = process.env.TEST_DATABASE_URL;
@@ -28,6 +28,7 @@ const full0005 = read('0005_pandits.sql');
 const marker = full0005.indexOf('-- Private Storage bucket for KYC documents');
 const migration0005 = full0005.slice(0, full0005.lastIndexOf('-- ----', marker));
 const migration0007 = read('0007_hiring.sql');
+const migration0008 = read('0008_hiring_travel.sql');
 
 describe.skipIf(!url)('public hiring (real Postgres)', { timeout: 120_000 }, () => {
   const schemaName = `hr_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
@@ -36,6 +37,7 @@ describe.skipIf(!url)('public hiring (real Postgres)', { timeout: 120_000 }, () 
   let hiring: DrizzleHiringRepository;
   let users: DrizzleUsersRepository;
   let seq = 0;
+  const idx0007 = { before: -1, after: -2 };
 
   const CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   /** A unique, valid reference code per call (base-31 counter). */
@@ -136,6 +138,24 @@ describe.skipIf(!url)('public hiring (real Postgres)', { timeout: 120_000 }, () 
       `insert into staff_permissions (user_id, permission) values ('00000000-0000-4000-8000-0000000000aa', 'pandits.view')`,
     );
     await sql.unsafe(migration0007);
+    // 0007 must be safe to re-run. That can only be shown BEFORE 0008 (which drops what 0007 indexes).
+    const indexCount = async () =>
+      (
+        await sql<
+          { n: number }[]
+        >`select count(*)::int as n from pg_indexes where schemaname = ${schemaName}`
+      )[0]!.n;
+    idx0007.before = await indexCount();
+    await sql.unsafe(migration0007);
+    idx0007.after = await indexCount();
+    // A draft written before 0008 (with the old map data) must survive it, minus the dropped columns.
+    await sql.unsafe(
+      `insert into hiring_applications (id, reference_code, access_token_hash, status, full_name,
+         service_location, service_radius_km, service_address_text)
+       values ('00000000-0000-4000-8000-0000000000bb', 'TP-LEGACY', '${'2'.repeat(64)}', 'draft', 'Legacy Draft',
+         ST_SetSRID(ST_MakePoint(82.9739, 25.3176), 4326)::geography, 15, 'Varanasi')`,
+    );
+    await sql.unsafe(migration0008);
     const db = { client: drizzle(sql, { schema }) } as unknown as DbService;
     hiring = new DrizzleHiringRepository(db);
     users = new DrizzleUsersRepository(db);
@@ -147,8 +167,47 @@ describe.skipIf(!url)('public hiring (real Postgres)', { timeout: 120_000 }, () 
     await admin?.end({ timeout: 5 });
   });
 
-  describe('migration 0007', () => {
-    it('is idempotent', async () => {
+  describe('migration 0008 (travel preferences)', () => {
+    const columns = async (table: string) =>
+      (
+        await sql<
+          { column_name: string }[]
+        >`select column_name from information_schema.columns where table_schema = ${schemaName} and table_name = ${table}`
+      ).map((c) => c.column_name);
+
+    it('adds the travel columns to both tables and drops the old service columns from hiring', async () => {
+      const hiringCols = await columns('hiring_applications');
+      expect(hiringCols).toEqual(
+        expect.arrayContaining(['travel_outside_city', 'travel_outside_india', 'travel_radius_km']),
+      );
+      for (const gone of ['service_location', 'service_radius_km', 'service_address_text']) {
+        expect(hiringCols).not.toContain(gone);
+      }
+      const profileCols = await columns('pandit_profiles');
+      expect(profileCols).toEqual(
+        expect.arrayContaining([
+          'travel_outside_city',
+          'travel_outside_india',
+          'travel_radius_km',
+          'service_location', // the pandit's own base location stays on the profile
+          'service_radius_km',
+        ]),
+      );
+    });
+
+    it('keeps rows written before it (the old map data is simply gone) and is idempotent', async () => {
+      const [legacy] = await sql<
+        {
+          full_name: string;
+          travel_radius_km: number | null;
+          travel_outside_city: boolean | null;
+        }[]
+      >`select full_name, travel_radius_km, travel_outside_city from hiring_applications where reference_code = 'TP-LEGACY'`;
+      expect(legacy).toEqual({
+        full_name: 'Legacy Draft',
+        travel_radius_km: null,
+        travel_outside_city: null,
+      });
       const count = async () =>
         (
           await sql<
@@ -156,8 +215,63 @@ describe.skipIf(!url)('public hiring (real Postgres)', { timeout: 120_000 }, () 
           >`select count(*)::int as n from pg_indexes where schemaname = ${schemaName}`
         )[0]!.n;
       const before = await count();
-      await sql.unsafe(migration0007);
+      await sql.unsafe(migration0008);
       expect(await count()).toBe(before);
+      expect(await columns('hiring_applications')).not.toContain('service_location');
+    });
+
+    it('refuses to drop the old columns while a SUBMITTED application still holds service data, and changes nothing', async () => {
+      const guard = `${schemaName}_g`;
+      await admin.unsafe(`create schema ${guard}`);
+      const g = postgres(url as string, {
+        max: 1,
+        prepare: false,
+        onnotice: () => undefined,
+        connection: { search_path: `${guard},extensions,public` },
+      });
+      try {
+        await g.unsafe(read('0001_identity.sql'));
+        await g.unsafe(read('0004_phone_verified.sql'));
+        await g.unsafe(migration0005);
+        await g.unsafe(read('0006_staff.sql'));
+        await g.unsafe(migration0007);
+        await g.unsafe(
+          `insert into hiring_applications (reference_code, access_token_hash, status,
+             service_location, service_radius_km)
+           values ('TP-GUARD2', '${'1'.repeat(64)}', 'submitted',
+             ST_SetSRID(ST_MakePoint(82.9, 25.3), 4326)::geography, 10)`,
+        );
+        const e = await reject(g.unsafe(migration0008));
+        expect(JSON.stringify(e)).toContain('0008 refused');
+        // all-or-nothing: the new columns were not added either, and the data is intact
+        const cols = (
+          await g<
+            { column_name: string }[]
+          >`select column_name from information_schema.columns where table_schema = ${guard} and table_name = 'hiring_applications'`
+        ).map((c) => c.column_name);
+        expect(cols).toContain('service_radius_km');
+        expect(cols).not.toContain('travel_radius_km');
+        // once the draft-only rule is satisfied (a draft with a pin is fine) it goes through
+        await g.unsafe(`update hiring_applications set status = 'draft'`);
+        await g.unsafe(migration0008);
+        expect(
+          (
+            await g<
+              { column_name: string }[]
+            >`select column_name from information_schema.columns where table_schema = ${guard} and table_name = 'hiring_applications'`
+          ).map((c) => c.column_name),
+        ).toContain('travel_radius_km');
+      } finally {
+        await g.end({ timeout: 5 });
+        await admin.unsafe(`drop schema if exists ${guard} cascade`);
+      }
+    });
+  });
+
+  describe('migration 0007', () => {
+    it('is idempotent (re-run before 0008 leaves the indexes unchanged)', () => {
+      expect(idx0007.before).toBeGreaterThan(0);
+      expect(idx0007.after).toBe(idx0007.before);
     });
 
     it('enables RLS with no policies on the four new tables', async () => {
@@ -199,14 +313,14 @@ describe.skipIf(!url)('public hiring (real Postgres)', { timeout: 120_000 }, () 
       expect(legacy!.permission).toBe('pandits.view');
     });
 
-    it('has the GiST index on the service location and the partial draft index', async () => {
+    it('has the partial draft index and no longer a GiST index on the (dropped) service location', async () => {
       const idx = await sql<
         { indexname: string }[]
       >`select indexname from pg_indexes where schemaname = ${schemaName} and tablename = 'hiring_applications'`;
       const names = idx.map((i) => i.indexname);
+      expect(names).not.toContain('hiring_applications_service_location_gist_idx');
       expect(names).toEqual(
         expect.arrayContaining([
-          'hiring_applications_service_location_gist_idx',
           'hiring_applications_draft_idx',
           'hiring_applications_aadhaar_hash_key',
           'hiring_applications_pan_hash_key',
@@ -227,19 +341,30 @@ describe.skipIf(!url)('public hiring (real Postgres)', { timeout: 120_000 }, () 
       return sql`insert into hiring_applications ${sql(cols)}`;
     };
 
-    it('rejects an unknown status, gender, radius and a half-set service area', async () => {
+    it('rejects an unknown status, gender, travel radius and a radius without travelling', async () => {
       expect(constraintOf(await reject(insertApp({ status: 'approved' })))).toBe(
         'hiring_applications_status_check',
       );
       expect(constraintOf(await reject(insertApp({ gender: 'x' })))).toBe(
         'hiring_applications_gender_check',
       );
-      expect(constraintOf(await reject(insertApp({ service_radius_km: 500 })))).toBe(
-        'hiring_applications_radius_check',
-      );
-      expect(constraintOf(await reject(insertApp({ service_radius_km: 10 })))).toBe(
-        'hiring_applications_service_area_check',
-      );
+      for (const bad of [0, 3001]) {
+        expect(
+          constraintOf(
+            await reject(insertApp({ travel_outside_city: true, travel_radius_km: bad })),
+          ),
+        ).toBe('hiring_applications_travel_radius_check');
+      }
+      // a radius needs travel_outside_city = true (null and false both refuse it)
+      for (const city of [null, false]) {
+        expect(
+          constraintOf(
+            await reject(insertApp({ travel_outside_city: city, travel_radius_km: 10 })),
+          ),
+        ).toBe('hiring_applications_travel_consistency_check');
+      }
+      await insertApp({ travel_outside_city: true, travel_radius_km: 3000 });
+      await insertApp({ travel_outside_city: false, travel_outside_india: true });
       expect(constraintOf(await reject(insertApp({ experience_years: 99 })))).toBe(
         'hiring_applications_experience_check',
       );
@@ -373,8 +498,9 @@ describe.skipIf(!url)('public hiring (real Postgres)', { timeout: 120_000 }, () 
           experienceYears: 12,
           specializations: ['griha-pravesh'],
           languages: ['hi', 'sa'],
-          serviceLocation: { latitude: 25.3176, longitude: 82.9739 },
-          serviceRadiusKm: 15,
+          travelOutsideCity: true,
+          travelOutsideIndia: false,
+          travelRadiusKm: 250,
           weeklyAvailability: [{ weekday: 1, start: '06:00', end: '12:00' }],
           consentAcceptedAt: new Date('2026-05-01T00:00:00Z'),
           consentIp: '203.0.113.5',
@@ -385,20 +511,22 @@ describe.skipIf(!url)('public hiring (real Postgres)', { timeout: 120_000 }, () 
         fullName: 'Pt. Test',
         dateOfBirth: '1985-04-12',
         specializations: ['griha-pravesh'],
-        serviceRadiusKm: 15,
+        travelOutsideCity: true,
+        travelOutsideIndia: false,
+        travelRadiusKm: 250,
         weeklyAvailability: [{ weekday: 1, start: '06:00', end: '12:00' }],
       });
-      expect(out!.serviceLatitude).toBeCloseTo(25.3176, 4);
-      expect(out!.serviceLongitude).toBeCloseTo(82.9739, 4);
       const [row] = await sql<
         { consent_ip: string }[]
       >`select consent_ip from hiring_applications where id = ${rec.id}`;
       expect(row!.consent_ip).toBe('203.0.113.5');
-      // clearing the service area (both null) is allowed
+      // switching to "no" while clearing the radius in the same update is allowed ...
       expect(
-        (await hiring.update(rec.id, { serviceLocation: null, serviceRadiusKm: null }, ['draft']))!
-          .serviceLatitude,
-      ).toBeNull();
+        await hiring.update(rec.id, { travelOutsideCity: false, travelRadiusKm: null }, ['draft']),
+      ).toMatchObject({ travelOutsideCity: false, travelRadiusKm: null });
+      // ... but the database itself refuses to keep a radius for someone who does not travel
+      const e = await reject(hiring.update(rec.id, { travelRadiusKm: 10 }, ['draft']));
+      expect(constraintOf(e)).toBe('hiring_applications_travel_consistency_check');
       // locked statuses
       await sql`update hiring_applications set status = 'submitted' where id = ${rec.id}`;
       expect(await hiring.update(rec.id, { bio: 'x' }, ['draft', 'changes_requested'])).toBeNull();
@@ -704,8 +832,9 @@ describe.skipIf(!url)('public hiring (real Postgres)', { timeout: 120_000 }, () 
           experienceYears: 12,
           specializations: ['griha-pravesh'],
           languages: ['hi'],
-          serviceLocation: { latitude: 25.3176, longitude: 82.9739 },
-          serviceRadiusKm: 15,
+          travelOutsideCity: true,
+          travelOutsideIndia: true,
+          travelRadiusKm: 400,
           weeklyAvailability: [
             { weekday: 1, start: '06:00', end: '12:00' },
             { weekday: 6, start: '06:00', end: '24:00' },
@@ -781,19 +910,23 @@ describe.skipIf(!url)('public hiring (real Postgres)', { timeout: 120_000 }, () 
 
       const [p] = await sql<
         Record<string, unknown>[]
-      >`select *, ST_Y(service_location::geometry) as lat from pandit_profiles where id = ${out.panditId}`;
+      >`select * from pandit_profiles where id = ${out.panditId}`;
       expect(p).toMatchObject({
         user_id: out.userId,
         status: 'trial_puja',
         is_online: false,
         full_name: 'Pt. Ramesh Sharma',
         experience_years: 12,
-        service_radius_km: 15,
+        // no map pin any more: the pandit sets the exact base location + radius later
+        service_location: null,
+        service_radius_km: null,
+        travel_outside_city: true,
+        travel_outside_india: true,
+        travel_radius_km: 400,
         pan_enc: 'v1:pan-envelope',
         pan_last4: '234F',
         service_address_text: 'Varanasi, Uttar Pradesh',
       });
-      expect(Number(p!.lat)).toBeCloseTo(25.3176, 4);
       expect(p!.pan_hash).toBe((await hiring.findById(app.id))!.panHash);
       expect(p!.aadhaar_hash).toBe((await hiring.findById(app.id))!.aadhaarHash);
 

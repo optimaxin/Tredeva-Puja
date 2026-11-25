@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BookOpenIcon,
   ClipboardListIcon,
   GraduationCapIcon,
   LayoutDashboardIcon,
@@ -22,6 +23,7 @@ const ICONS: Record<AdminNavKey, LucideIcon> = {
   dashboard: LayoutDashboardIcon,
   hiring: ClipboardListIcon,
   pandits: UserCheckIcon,
+  catalog: BookOpenIcon,
   training: GraduationCapIcon,
   policies: ScrollTextIcon,
   users: UsersIcon,

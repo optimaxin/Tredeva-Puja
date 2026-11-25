@@ -325,7 +325,7 @@ interface HiringApplication {            // what the applicant sees (needs acces
   status: HiringStatus;
   fullName: string | null;               // 1..100
   phone: string | null;                  // E.164, required to submit
-  email: string | null;                  // optional
+  email: string | null;                  // REQUIRED to submit (cannot be cleared once set); becomes the login-email suggestion
   city: string | null; state: string | null;   // state from the 36-state list
   dateOfBirth: string | null; gender: 'male'|'female'|'other' | null; bio: string | null;
   education: EducationEntry[]; experienceYears: number | null;
@@ -337,7 +337,7 @@ interface HiringApplication {            // what the applicant sees (needs acces
   documents: DocumentSummary[];
   reviewNote: string | null;             // latest admin note (changes_requested / rejected)
   interview: { scheduledAt: string; meetUrl: string } | null;
-  checklist: { complete: boolean; missing: string[] };   // keys: fullName, phone, dateOfBirth, photo, aadhaar, pan, education, experience, specializations, languages, serviceArea, schedule, consent
+  checklist: { complete: boolean; missing: string[] };   // keys (see addendum 3): fullName, phone, email, dateOfBirth, gender, photo, aadhaar, pan, education, experience, specializations, languages, travel, schedule, consent
   submittedAt: string | null; createdAt: string;
 }
 ```
@@ -442,3 +442,31 @@ the `pandit_profiles` row is inserted directly at `trial_puja` with a `pandit_st
 - **Deploy order:** the API reads `users.must_change_password` for EVERY authenticated request, so migrations 0005, 0006 and 0007
   must be applied before this backend runs against a database.
 - Not built: the draft purge job (drafts untouched for 14 days), email delivery of credentials.
+
+---
+
+# Addendum 3 — Hiring form: mandatory gender, Aadhaar upload visibly required, travel preferences instead of the map
+
+Decided 2026-11-24 (user request). Applies to the PUBLIC hiring application only.
+
+1. **Gender is mandatory** (`male|female|other`). New checklist key `gender`.
+2. **Aadhaar document is mandatory** (it already was at submit: number + document). The Documents step must show photo, Aadhaar and PAN uploads as visibly required (marker + "Required" text, error `uploadRequired` under the uploader) and block Next until each has a usable (not rejected) file.
+3. **The "Service area" map step is removed** from the hiring form (no pin, no radius circle, no `serviceLocation`, no `serviceRadiusKm`, no `serviceAddressText` in the hiring API). It becomes the **"Travel"** step:
+   - Q1 `travelOutsideCity` (yes/no, required): "Are you available to travel outside your city?"
+   - Q2 `travelOutsideIndia` (yes/no, required): "Are you available to go outside India if needed?"
+   - A visible line: "All travel expenses will be covered by the company."
+   - Q3 `travelRadiusKm` (integer km, **required when Q1 = yes**, 1..3000): "How far are you willing to travel from your city?" Hidden when Q1 = no; the server then stores null (a client sending a radius with Q1 = false gets it ignored/cleared, never an error).
+   - The applicant's base location is simply the `city` + `state` from the Contact step.
+4. **Checklist keys** (exact, in this order): `fullName, phone, email, dateOfBirth, gender, photo, aadhaar, pan, education, experience, specializations, languages, travel, schedule, consent`. `serviceArea` is gone; `travel` is missing until Q1 and Q2 are answered and (Q1 = no OR radius set).
+5. **`HiringApplication`** loses `serviceLocation`, `serviceRadiusKm`, `serviceAddressText` and gains `travelOutsideCity: boolean | null`, `travelOutsideIndia: boolean | null`, `travelRadiusKm: number | null`. PATCH accepts the same three (booleans/int); unknown old keys are rejected as today (strict).
+6. **Data (migration `0008_hiring_travel.sql`)**: `hiring_applications` gains `travel_outside_city boolean`, `travel_outside_india boolean`, `travel_radius_km integer` (check 1..3000; `travel_radius_km is null or travel_outside_city`); the old `service_*` columns on `hiring_applications` are dropped (the table only holds drafts/tests; guard with `if exists`; it is empty of real data — verify before dropping). `pandit_profiles` gains the same three columns (same checks, nullable).
+7. **Account creation** copies the three travel fields to the new `pandit_profiles`, sets `service_address_text` to "<city>, <state>" and leaves `service_location` / `service_radius_km` null (the DB allows both null). The pandit sets an exact base location + radius later in the portal (existing `PATCH /pandit/application`; must be allowed at `trial_puja` as well as after approval; the checklist item for it is NOT an approval prerequisite yet, noted as a Phase 6 prerequisite).
+8. **Admin detail** shows gender and the three travel answers instead of the service area.
+9. The logged-in pandit wizard (map + radius circle) is unchanged.
+
+### Addendum 3: implementation notes (backend, 2026-11-24)
+- `0008_hiring_travel.sql` also refuses (all-or-nothing) to drop the old `service_*` columns if a NON-draft application still holds service data; drafts are disposable.
+- A radius sent while `travelOutsideCity` is not `true` (answered no, or not answered yet) is stored as null and never an error.
+- `pandit_profiles` has the three travel columns (copied at account creation) but the pandit API does not expose them yet.
+- The pandit portal's own `checklist` still has `serviceArea`: an admin-created account lists `serviceArea` and `bank` as missing until the pandit sets a base location (PATCH `/pandit/application` is allowed at `trial_puja`) and a bank account. It is not an approval prerequisite.
+- `PATCH /pandit/application` at `trial_puja` accepts only `bio, languages, serviceLocation, serviceRadiusKm, serviceAddressText` (error text now says "At this stage"). `verification-state-machine.ts` is unchanged; the service adds `trial_puja` to its own limited-edit list.

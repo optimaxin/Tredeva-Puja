@@ -44,10 +44,6 @@ import type {
   HiringRecord,
 } from '../repositories/records.js';
 
-function nullableNumber(v: unknown): number | null {
-  return v === null || v === undefined ? null : Number(v);
-}
-
 const applicationColumns = {
   id: hiringApplications.id,
   referenceCode: hiringApplications.referenceCode,
@@ -66,14 +62,9 @@ const applicationColumns = {
   experienceYears: hiringApplications.experienceYears,
   specializations: hiringApplications.specializations,
   languages: hiringApplications.languages,
-  serviceLatitude: sql<
-    number | null
-  >`ST_Y(${hiringApplications.serviceLocation}::geometry)`.mapWith(nullableNumber),
-  serviceLongitude: sql<
-    number | null
-  >`ST_X(${hiringApplications.serviceLocation}::geometry)`.mapWith(nullableNumber),
-  serviceRadiusKm: hiringApplications.serviceRadiusKm,
-  serviceAddressText: hiringApplications.serviceAddressText,
+  travelOutsideCity: hiringApplications.travelOutsideCity,
+  travelOutsideIndia: hiringApplications.travelOutsideIndia,
+  travelRadiusKm: hiringApplications.travelRadiusKm,
   weeklyAvailability: hiringApplications.weeklyAvailability,
   panEnc: hiringApplications.panEnc,
   panHash: hiringApplications.panHash,
@@ -195,10 +186,8 @@ export class DrizzleHiringRepository implements HiringRepository {
     patch: HiringPatch,
     onlyStatuses: HiringStatus[],
   ): Promise<HiringRecord | null> {
-    const { serviceLocation, ...rest } = patch;
     const values: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(rest)) if (v !== undefined) values[k] = v;
-    if (serviceLocation !== undefined) values.serviceLocation = serviceLocation;
+    for (const [k, v] of Object.entries(patch)) if (v !== undefined) values[k] = v;
     try {
       return await this.db.transaction(async (tx) => {
         const [current] = await tx
@@ -589,13 +578,13 @@ export class DrizzleHiringRepository implements HiringRepository {
             experienceYears: app.experienceYears,
             specializations: app.specializations,
             languages: app.languages,
-            serviceLocation:
-              app.serviceLatitude !== null && app.serviceLongitude !== null
-                ? { latitude: app.serviceLatitude, longitude: app.serviceLongitude }
-                : null,
-            serviceRadiusKm: app.serviceRadiusKm,
-            serviceAddressText:
-              app.serviceAddressText ?? ([app.city, app.state].filter(Boolean).join(', ') || null),
+            // No map pin any more: the exact base location + radius are set later by the pandit.
+            serviceLocation: null,
+            serviceRadiusKm: null,
+            serviceAddressText: [app.city, app.state].filter(Boolean).join(', ') || null,
+            travelOutsideCity: app.travelOutsideCity,
+            travelOutsideIndia: app.travelOutsideIndia,
+            travelRadiusKm: app.travelRadiusKm,
             panEnc: app.panEnc,
             panHash: app.panHash,
             panLast4: app.panLast4,

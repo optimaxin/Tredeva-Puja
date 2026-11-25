@@ -3,19 +3,15 @@
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { LazyAddressMap } from "@/components/account/address-map-lazy";
 import { ErrorNotice } from "@/components/account/feedback";
 import { DocumentUploader } from "@/components/pandit/document-uploader";
 import { useApiAction } from "@/components/pandit/use-api-action";
 import { Pill } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
-import { Skeleton } from "@/components/ui/skeleton";
 import type { HiringApplication } from "@/lib/api/hiring";
 import type { DocumentSummary } from "@/lib/api/pandit";
 import {
-  areaFromApp,
-  areaPayload,
   contactFromApp,
   contactPayload,
   educationFromApp,
@@ -25,22 +21,28 @@ import {
   personalFromApp,
   personalPayload,
   schedulePayload,
-  validateArea,
+  travelFromApp,
+  travelPayload,
+  TRAVEL_RADIUS_CHOICES,
+  TRAVEL_RADIUS_MAX,
   validateContact,
   validateEducation,
   validateExpertise,
   validateIdentity,
   validatePersonal,
   validateSchedule,
-  type AreaValues,
+  validateTravel,
   type ContactValues,
   type EducationValues,
   type IdentityValues,
   type PersonalValues,
+  type TravelValues,
+  type YesNo,
 } from "@/lib/hiring/application";
 import { hiringApi } from "@/lib/hiring/client";
 import { INDIA_STATES } from "@/lib/india-states";
 import { LANGUAGES, LIMITS, SPECIALIZATIONS } from "@/lib/pandit-constants";
+import { cn } from "@/lib/utils";
 import { WeeklyScheduleFields } from "./weekly-schedule-fields";
 
 export interface HiringStepProps {
@@ -179,6 +181,7 @@ export function ContactStep({ app, onSaved, onBack }: HiringStepProps) {
         </Field>
         <Field
           label={t("contact.email")}
+          required
           error={err(errors.email)}
           hint={t("contact.emailHint")}
         >
@@ -271,14 +274,14 @@ export function PersonalStep({ app, onSaved, onBack }: HiringStepProps) {
             />
           )}
         </Field>
-        <Field label={p("personal.gender")}>
+        <Field label={t("personal.gender")} required error={err(errors.gender)}>
           {(f) => (
             <Select
               {...f}
               value={v.gender}
               onChange={(e) => set("gender", e.target.value as PersonalValues["gender"])}
             >
-              <option value="">{p("personal.genderNone")}</option>
+              <option value="">{t("personal.genderNone")}</option>
               <option value="male">{p("personal.male")}</option>
               <option value="female">{p("personal.female")}</option>
               <option value="other">{p("personal.other")}</option>
@@ -350,6 +353,7 @@ export function DocumentsStep({ app, onSaved, onBack, onDocuments }: HiringStepP
       <div className="flex flex-col gap-2">
         <DocumentUploader
           kind="photo"
+          required
           documents={app.documents}
           onUploaded={onDocuments.uploaded}
           onDeleted={onDocuments.deleted}
@@ -363,7 +367,7 @@ export function DocumentsStep({ app, onSaved, onBack, onDocuments }: HiringStepP
       </div>
       <Field
         label={p("identity.aadhaarNumber")}
-        required={!app.aadhaarProvided}
+        required
         error={err(errors.aadhaarNumber)}
         hint={
           app.aadhaarProvided ? p("identity.aadhaarSaved") : p("identity.aadhaarHint")
@@ -383,6 +387,7 @@ export function DocumentsStep({ app, onSaved, onBack, onDocuments }: HiringStepP
       <div className="flex flex-col gap-2">
         <DocumentUploader
           kind="aadhaar"
+          required
           documents={app.documents}
           onUploaded={onDocuments.uploaded}
           onDeleted={onDocuments.deleted}
@@ -396,7 +401,7 @@ export function DocumentsStep({ app, onSaved, onBack, onDocuments }: HiringStepP
       </div>
       <Field
         label={p("identity.panNumber")}
-        required={app.panLast4 === null}
+        required
         error={err(errors.panNumber)}
         hint={
           app.panLast4
@@ -420,6 +425,7 @@ export function DocumentsStep({ app, onSaved, onBack, onDocuments }: HiringStepP
       <div className="flex flex-col gap-2">
         <DocumentUploader
           kind="pan"
+          required
           documents={app.documents}
           onUploaded={onDocuments.uploaded}
           onDeleted={onDocuments.deleted}
@@ -658,115 +664,146 @@ export function ProfessionalStep({ app, onSaved, onBack, onDocuments }: HiringSt
 }
 
 // ---------------------------------------------------------------------------------------
-// 5. Service area: map pin + radius circle
+// 5. Travel: outside the city, outside India, and how far (no map)
 // ---------------------------------------------------------------------------------------
-export function AreaStep({ app, onSaved, onBack }: HiringStepProps) {
+function YesNoGroup({
+  name,
+  legend,
+  value,
+  onChange,
+  error,
+}: {
+  name: string;
+  legend: string;
+  value: YesNo;
+  onChange: (next: YesNo) => void;
+  error?: string;
+}) {
+  const t = useTranslations("hiring.form.travel");
+  return (
+    <fieldset
+      className="flex flex-col gap-3"
+      aria-describedby={error ? `${name}-err` : undefined}
+    >
+      <legend className="mb-1 type-label text-ctx-heading">
+        {legend}
+        <span aria-hidden="true" className="ml-1 text-ctx-eyebrow">
+          *
+        </span>
+      </legend>
+      <div className="flex flex-wrap gap-3">
+        {(["yes", "no"] as const).map((choice) => (
+          <label
+            key={choice}
+            className={cn(
+              "flex min-h-11 min-w-28 cursor-pointer items-center gap-3 rounded-lg border px-4 type-body text-ctx-heading",
+              "has-[:checked]:border-indigo has-[:checked]:bg-indigo/5",
+              error ? "border-ctx-error" : "border-ctx-line",
+            )}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={choice}
+              checked={value === choice}
+              onChange={() => onChange(choice)}
+              className="size-5 shrink-0 accent-indigo"
+            />
+            {t(choice)}
+          </label>
+        ))}
+      </div>
+      {error ? (
+        <p id={`${name}-err`} role="alert" className="type-body-sm text-ctx-error">
+          {error}
+        </p>
+      ) : null}
+    </fieldset>
+  );
+}
+
+export function TravelStep({ app, onSaved, onBack }: HiringStepProps) {
   const t = useTranslations("hiring.form");
-  const p = useTranslations("pandit.apply");
+  const tr = useTranslations("hiring.form.travel");
   const err = useErr();
-  const [v, setV] = useState<AreaValues>(() => areaFromApp(app));
-  const [mapFailed, setMapFailed] = useState(false);
-  const [errors, setErrors] = useState<ReturnType<typeof validateArea>>({});
+  const [v, setV] = useState<TravelValues>(() => travelFromApp(app));
+  const [errors, setErrors] = useState<ReturnType<typeof validateTravel>>({});
   const { busy, error, run } = useApiAction();
-  const round = (n: number) => Math.round(n * 1e6) / 1e6;
-  const setCoord = (key: "latitude" | "longitude", value: string) =>
-    setV((s) => ({ ...s, [key]: value === "" ? null : Number(value) }));
 
   return (
     <StepForm
-      title={t("steps.area")}
+      title={t("steps.travel")}
       busy={busy}
       error={error}
       onBack={onBack}
       onSubmit={async () => {
-        const e = validateArea(v);
+        const e = validateTravel(v);
         setErrors(e);
         if (hasErrors(e)) return;
-        const result = await run(() => hiringApi.update(areaPayload(v)));
+        const result = await run(() => hiringApi.update(travelPayload(v)));
         if (result.ok) onSaved(result.value);
       }}
     >
-      <p className="type-body-sm text-ctx-muted">{p("area.intro")}</p>
-      {mapFailed ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <p className="type-body-sm text-ctx-muted sm:col-span-2">
-            {p("area.mapFailed")}
-          </p>
-          <Field label={p("area.latitude")}>
+      <p className="type-body-sm text-ctx-muted">{tr("intro")}</p>
+      <YesNoGroup
+        name="travelOutsideCity"
+        legend={tr("outsideCity")}
+        value={v.outsideCity}
+        onChange={(next) =>
+          setV((s) => ({
+            ...s,
+            outsideCity: next,
+            // Not leaving the city: the radius no longer applies, so it is cleared.
+            radiusKm: next === "yes" ? s.radiusKm : "",
+          }))
+        }
+        error={err(errors.outsideCity)}
+      />
+      <YesNoGroup
+        name="travelOutsideIndia"
+        legend={tr("outsideIndia")}
+        value={v.outsideIndia}
+        onChange={(next) => setV((s) => ({ ...s, outsideIndia: next }))}
+        error={err(errors.outsideIndia)}
+      />
+      <p
+        data-testid="travel-expenses-note"
+        className="rounded-lg border border-gold/40 bg-gold/10 p-4 type-body text-ctx-heading"
+      >
+        {tr("expensesNote")}
+      </p>
+      {v.outsideCity === "yes" ? (
+        <div className="flex flex-col gap-3" data-testid="travel-radius">
+          <Field
+            label={tr("radius")}
+            required
+            error={err(errors.radiusKm)}
+            hint={tr("radiusHint", { max: TRAVEL_RADIUS_MAX })}
+          >
             {(f) => (
               <Input
                 {...f}
-                inputMode="decimal"
-                value={v.latitude ?? ""}
-                onChange={(e) => setCoord("latitude", e.target.value)}
+                inputMode="numeric"
+                maxLength={4}
+                className="sm:max-w-48"
+                value={v.radiusKm}
+                onChange={(e) => setV((s) => ({ ...s, radiusKm: e.target.value }))}
               />
             )}
           </Field>
-          <Field label={p("area.longitude")}>
-            {(f) => (
-              <Input
-                {...f}
-                inputMode="decimal"
-                value={v.longitude ?? ""}
-                onChange={(e) => setCoord("longitude", e.target.value)}
-              />
-            )}
-          </Field>
+          <div className="flex flex-wrap gap-2" aria-label={tr("quickPicks")}>
+            {TRAVEL_RADIUS_CHOICES.map((km) => (
+              <Pill
+                key={km}
+                selected={v.radiusKm.trim() === String(km)}
+                onClick={() => setV((s) => ({ ...s, radiusKm: String(km) }))}
+              >
+                {tr("kmChip", { km })}
+              </Pill>
+            ))}
+          </div>
         </div>
-      ) : (
-        <LazyAddressMap
-          latitude={v.latitude}
-          longitude={v.longitude}
-          label={p("area.mapLabel")}
-          radiusKm={Number(v.radiusKm) > 0 ? Number(v.radiusKm) : null}
-          onPick={(lat, lng) =>
-            setV((s) => ({ ...s, latitude: round(lat), longitude: round(lng) }))
-          }
-          onError={() => setMapFailed(true)}
-          fallback={<Skeleton className="h-64 w-full rounded-lg sm:h-80" />}
-        />
-      )}
-      {errors.location ? (
-        <p role="alert" className="type-body-sm text-ctx-error">
-          {err(errors.location === "required" ? "pinRequired" : errors.location)}
-        </p>
-      ) : v.latitude !== null && v.longitude !== null ? (
-        <p className="type-body-sm text-ctx-muted">
-          {p("area.pinSet", { lat: v.latitude.toFixed(4), lng: v.longitude.toFixed(4) })}
-        </p>
       ) : null}
-      <div className="grid gap-6 sm:grid-cols-2">
-        <Field
-          label={p("area.radius")}
-          required
-          error={err(errors.radiusKm)}
-          hint={p("area.radiusHint")}
-        >
-          {(f) => (
-            <Input
-              {...f}
-              inputMode="numeric"
-              maxLength={3}
-              value={v.radiusKm}
-              onChange={(e) => setV((s) => ({ ...s, radiusKm: e.target.value }))}
-            />
-          )}
-        </Field>
-        <Field
-          label={p("area.addressText")}
-          error={err(errors.addressText)}
-          hint={p("area.addressTextHint")}
-        >
-          {(f) => (
-            <Input
-              {...f}
-              maxLength={LIMITS.serviceAddressText + 50}
-              value={v.addressText}
-              onChange={(e) => setV((s) => ({ ...s, addressText: e.target.value }))}
-            />
-          )}
-        </Field>
-      </div>
     </StepForm>
   );
 }

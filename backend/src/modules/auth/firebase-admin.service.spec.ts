@@ -174,6 +174,11 @@ describe('FirebaseAdminService dev fallback (project id, no credentials)', () =>
       PII_HASH_PEPPER: 'p'.repeat(40),
       SUPABASE_URL: 'https://abc.supabase.co',
       SUPABASE_SERVICE_ROLE_KEY: 's'.repeat(40),
+      R2_ACCOUNT_ID: 'a'.repeat(32),
+      R2_ACCESS_KEY_ID: 'k'.repeat(20),
+      R2_SECRET_ACCESS_KEY: 's'.repeat(40),
+      R2_BUCKET: 'tredeva-public',
+      R2_PUBLIC_BASE_URL: 'https://img.example.com',
       FIREBASE_PROJECT_ID: 'demo-fallback-project',
     });
     expect(new FirebaseAdminService(env).isConfigured()).toBe(false);

@@ -29,6 +29,8 @@ export interface DocumentUploaderProps {
   documents: DocumentSummary[];
   /** The application can no longer be edited. */
   disabled?: boolean;
+  /** Shows a "Required" marker (asterisk + text) next to the title. */
+  required?: boolean;
   onUploaded: (doc: DocumentSummary) => void;
   onDeleted: (documentId: string) => void;
   /**
@@ -44,6 +46,7 @@ export function DocumentUploader({
   kind,
   documents,
   disabled,
+  required,
   onUploaded,
   onDeleted,
   upload = (k, file) => panditApi.uploadDocument(k, file),
@@ -79,7 +82,19 @@ export function DocumentUploader({
       data-testid={`doc-${kind}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="type-label text-ctx-heading">{t(`kind.${kind}`)}</p>
+        <p className="type-label text-ctx-heading">
+          {t(`kind.${kind}`)}
+          {required ? (
+            <>
+              <span aria-hidden="true" className="ml-1 text-ctx-eyebrow">
+                *
+              </span>
+              <span className="ml-2 type-body-sm text-ctx-muted">
+                {t("requiredMark")}
+              </span>
+            </>
+          ) : null}
+        </p>
         {single && mine[0] ? (
           <Badge variant={REVIEW_VARIANT[mine[0].review]}>
             {t(`review.${mine[0].review}`)}

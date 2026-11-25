@@ -15,5 +15,6 @@ export const PERMISSIONS = [
   'hiring.documents',
   'hiring.review',
   'hiring.accounts',
+  'catalog.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];

@@ -82,6 +82,8 @@ function DetailBody({
   const names = useTranslations("pandit.constants");
   const statusNames = useTranslations("hiring.statusNames");
   const locale = useLocale();
+  const yesNo = (v: boolean | null) =>
+    v === null ? t("notAnswered") : t(v ? "yes" : "no");
   const [detail, setDetail] = useState(initial);
   const [accountOpen, setAccountOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
@@ -143,12 +145,14 @@ function DetailBody({
             {detail.panLast4 ? `••••••${detail.panLast4}` : "—"}
           </Fact>
           <Fact label={t("aadhaar")}>{detail.aadhaarProvided ? t("provided") : "—"}</Fact>
-          <Fact label={t("serviceArea")}>
-            {detail.serviceRadiusKm !== null
-              ? t("radius", {
-                  km: detail.serviceRadiusKm,
-                  text: detail.serviceAddressText ?? "",
-                })
+          <Fact label={t("gender")}>
+            {detail.gender ? t(`genders.${detail.gender}`) : "—"}
+          </Fact>
+          <Fact label={t("travelOutsideCity")}>{yesNo(detail.travelOutsideCity)}</Fact>
+          <Fact label={t("travelOutsideIndia")}>{yesNo(detail.travelOutsideIndia)}</Fact>
+          <Fact label={t("travelRadius")}>
+            {detail.travelRadiusKm !== null
+              ? t("km", { km: detail.travelRadiusKm })
               : "—"}
           </Fact>
           <Fact label={t("submitted")}>

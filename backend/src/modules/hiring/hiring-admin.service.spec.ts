@@ -75,11 +75,13 @@ describe('HiringAdminService: queue and detail', () => {
     expect(asReviewer.events.map((e) => e.action)).toEqual(['submit']);
   });
 
-  it('no loginEmailSuggestion when the applicant gave no email', async () => {
+  it('loginEmailSuggestion is the applicant email (always present: email is mandatory)', async () => {
     const kit = createHiringKit();
     const root = kit.adminUser();
-    const s = await kit.submitted({ email: null });
-    expect((await kit.admin.detail(root, s.record.id)).loginEmailSuggestion).toBeNull();
+    const s = await kit.submitted({ email: 'pandit@example.com' });
+    expect((await kit.admin.detail(root, s.record.id)).loginEmailSuggestion).toBe(
+      'pandit@example.com',
+    );
   });
 
   it('404 for an unknown application', async () => {

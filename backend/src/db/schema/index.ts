@@ -12,3 +12,4 @@ export * from './permissions.js';
 export * from './staff.js';
 export * from './hiring-enums.js';
 export * from './hiring.js';
+export * from './catalog.js';

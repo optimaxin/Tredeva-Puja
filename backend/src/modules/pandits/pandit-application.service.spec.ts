@@ -101,6 +101,28 @@ describe('PanditApplicationService', () => {
         'APPLICATION_LOCKED',
       );
     });
+    it('at trial_puja (admin-created accounts) the pandit can set the base location and radius, nothing else', async () => {
+      const kit = createPanditsKit();
+      const u = kit.applicant();
+      kit.mem.pandits.seed(u.id, { status: 'trial_puja', fullName: 'Pt. A' });
+      const ok = await kit.application.patch(u.id, {
+        serviceLocation: { latitude: 25.3176, longitude: 82.9739 },
+        serviceRadiusKm: 20,
+        serviceAddressText: 'Assi Ghat, Varanasi',
+        bio: 'Hello',
+      });
+      expect(ok).toMatchObject({
+        serviceLocation: { latitude: 25.3176, longitude: 82.9739 },
+        serviceRadiusKm: 20,
+        serviceAddressText: 'Assi Ghat, Varanasi',
+      });
+      expect(await codeOf(kit.application.patch(u.id, { fullName: 'Changed' }))).toBe(
+        'APPLICATION_LOCKED',
+      );
+      expect(await codeOf(kit.application.patch(u.id, { panNumber: PAN }))).toBe(
+        'APPLICATION_LOCKED',
+      );
+    });
   });
 
   describe('documents', () => {

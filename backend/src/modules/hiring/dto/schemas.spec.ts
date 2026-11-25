@@ -59,7 +59,8 @@ describe('patchHiringSchema', () => {
     expect(ok(patchHiringSchema.safeParse({ panNumber: '12345' }))).toBe(false);
     expect(ok(patchHiringSchema.safeParse({ aadhaarNumber: '1234' }))).toBe(false);
     expect(ok(patchHiringSchema.safeParse({ email: 'not-an-email' }))).toBe(false);
-    expect(ok(patchHiringSchema.safeParse({ email: null }))).toBe(true);
+    // email is mandatory for an application: it can be changed but never cleared
+    expect(ok(patchHiringSchema.safeParse({ email: null }))).toBe(false);
     expect(ok(patchHiringSchema.safeParse({ dateOfBirth: '2015-01-01' }))).toBe(false);
     expect(ok(patchHiringSchema.safeParse({ specializations: ['not-a-puja'] }))).toBe(false);
   });
@@ -68,19 +69,37 @@ describe('patchHiringSchema', () => {
     expect(ok(patchHiringSchema.safeParse({ consent: false }))).toBe(false);
     expect(ok(patchHiringSchema.safeParse({ consent: 'yes' }))).toBe(false);
   });
-  it('the service centre and radius travel together', () => {
+  it('the map fields are gone: the old service area keys are rejected', () => {
     const point = { latitude: 25.3, longitude: 82.9 };
-    expect(ok(patchHiringSchema.safeParse({ serviceLocation: point, serviceRadiusKm: 10 }))).toBe(
-      true,
-    );
     expect(ok(patchHiringSchema.safeParse({ serviceLocation: point }))).toBe(false);
     expect(ok(patchHiringSchema.safeParse({ serviceRadiusKm: 10 }))).toBe(false);
-    expect(ok(patchHiringSchema.safeParse({ serviceLocation: null, serviceRadiusKm: null }))).toBe(
-      true,
-    );
-    expect(ok(patchHiringSchema.safeParse({ serviceLocation: point, serviceRadiusKm: 500 }))).toBe(
-      false,
-    );
+    expect(ok(patchHiringSchema.safeParse({ serviceAddressText: 'Varanasi' }))).toBe(false);
+  });
+  it('accepts the travel answers and bounds the radius to 1..3000 km', () => {
+    expect(
+      ok(
+        patchHiringSchema.safeParse({
+          travelOutsideCity: true,
+          travelOutsideIndia: false,
+          travelRadiusKm: 250,
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      ok(patchHiringSchema.safeParse({ travelOutsideCity: false, travelRadiusKm: null })),
+    ).toBe(true);
+    expect(ok(patchHiringSchema.safeParse({ travelRadiusKm: 1 }))).toBe(true);
+    expect(ok(patchHiringSchema.safeParse({ travelRadiusKm: 3000 }))).toBe(true);
+    expect(ok(patchHiringSchema.safeParse({ travelRadiusKm: 0 }))).toBe(false);
+    expect(ok(patchHiringSchema.safeParse({ travelRadiusKm: 3001 }))).toBe(false);
+    expect(ok(patchHiringSchema.safeParse({ travelRadiusKm: 10.5 }))).toBe(false);
+    expect(ok(patchHiringSchema.safeParse({ travelOutsideCity: 'yes' }))).toBe(false);
+    expect(ok(patchHiringSchema.safeParse({ travelOutsideIndia: null }))).toBe(false);
+  });
+  it('gender can be set but never cleared', () => {
+    expect(ok(patchHiringSchema.safeParse({ gender: 'female' }))).toBe(true);
+    expect(ok(patchHiringSchema.safeParse({ gender: null }))).toBe(false);
+    expect(ok(patchHiringSchema.safeParse({ gender: 'x' }))).toBe(false);
   });
   it('validates the weekly schedule like the pandit portal does', () => {
     const w = (weekday: number, start: string, end: string) => ({ weekday, start, end });

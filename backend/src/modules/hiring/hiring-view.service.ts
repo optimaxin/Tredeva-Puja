@@ -88,12 +88,9 @@ export class HiringViewService {
       experienceYears: a.experienceYears,
       specializations: a.specializations,
       languages: a.languages as HiringApplicationView['languages'],
-      serviceLocation:
-        a.serviceLatitude !== null && a.serviceLongitude !== null
-          ? { latitude: a.serviceLatitude, longitude: a.serviceLongitude }
-          : null,
-      serviceRadiusKm: a.serviceRadiusKm,
-      serviceAddressText: a.serviceAddressText,
+      travelOutsideCity: a.travelOutsideCity,
+      travelOutsideIndia: a.travelOutsideIndia,
+      travelRadiusKm: a.travelRadiusKm,
       weeklyAvailability: a.weeklyAvailability,
       panLast4: a.panLast4,
       aadhaarProvided: a.aadhaarHash !== null,

@@ -37,7 +37,14 @@ import { toBankSummary, toDocumentSummary, PanditViewService } from './view.serv
 import { isApplicationEditable, isPostApprovalEditable } from './verification-state-machine.js';
 
 const PENDING: PanditStatus[] = ['pending'];
-const POST_APPROVAL: PanditStatus[] = ['approved', 'suspended'];
+/**
+ * Statuses in which only the small POST_APPROVAL_FIELDS set (bio, languages, base location + radius) can
+ * change. `trial_puja` is included because admin-created accounts start there (the pandit has no map pin
+ * yet and must be able to set one). verification-state-machine.ts is deliberately untouched.
+ */
+const POST_APPROVAL: PanditStatus[] = ['trial_puja', 'approved', 'suspended'];
+const isLimitedEdit = (status: PanditStatus): boolean =>
+  isPostApprovalEditable(status) || status === 'trial_puja';
 /**
  * Bank details are entered AFTER the account exists (admin-created from a hiring application, so the
  * profile starts at trial_puja) and may be corrected later; saving always resets the bank status to
@@ -78,11 +85,11 @@ export class PanditApplicationService {
     const keys = Object.keys(input);
     if (isApplicationEditable(record.status)) {
       // all fields editable
-    } else if (isPostApprovalEditable(record.status)) {
+    } else if (isLimitedEdit(record.status)) {
       const locked = keys.filter((k) => !(POST_APPROVAL_FIELDS as readonly string[]).includes(k));
       if (locked.length > 0) {
         throw applicationLocked(
-          `After approval only ${POST_APPROVAL_FIELDS.join(', ')} can be changed (not: ${locked.join(', ')})`,
+          `At this stage only ${POST_APPROVAL_FIELDS.join(', ')} can be changed (not: ${locked.join(', ')})`,
         );
       }
     } else {

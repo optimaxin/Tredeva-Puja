@@ -42,9 +42,9 @@ const detail = (over: Partial<AdminHiringDetail> = {}): AdminHiringDetail => ({
   experienceYears: 8,
   specializations: ["havan"],
   languages: ["hi"],
-  serviceLocation: { latitude: 26.4, longitude: 80.3 },
-  serviceRadiusKm: 25,
-  serviceAddressText: "Kanpur",
+  travelOutsideCity: true,
+  travelOutsideIndia: false,
+  travelRadiusKm: 250,
   weeklyAvailability: [{ weekday: 1, start: "06:00", end: "12:00" }],
   panLast4: "234F",
   aadhaarProvided: true,
@@ -168,9 +168,27 @@ describe("HiringDetail permissions", () => {
     await screen.findByRole("heading", { name: "Ravi Sharma" });
     expect(
       within(screen.getByTestId("admin-checklist")).getAllByRole("listitem"),
-    ).toHaveLength(13);
+    ).toHaveLength(15);
     expect(
       within(screen.getByTestId("timeline")).getByText("Great interview"),
     ).toBeInTheDocument();
+  });
+
+  it("shows gender and the travel answers instead of a service area", async () => {
+    renderWithIntl(<HiringDetail id="h1" />);
+    await screen.findByRole("heading", { name: "Ravi Sharma" });
+    expect(
+      screen.getByText("Gender", { selector: "dt" }).nextElementSibling,
+    ).toHaveTextContent("Male");
+    expect(
+      screen.getByText("Travels outside city", { selector: "dt" }).nextElementSibling,
+    ).toHaveTextContent("Yes");
+    expect(
+      screen.getByText("Travels outside India", { selector: "dt" }).nextElementSibling,
+    ).toHaveTextContent("No");
+    expect(
+      screen.getByText("Travel radius", { selector: "dt" }).nextElementSibling,
+    ).toHaveTextContent("250 km");
+    expect(screen.queryByText("Service area")).not.toBeInTheDocument();
   });
 });

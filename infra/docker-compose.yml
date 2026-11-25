@@ -42,6 +42,12 @@ x-backend-env: &backend-env
   SUPABASE_URL: ${SUPABASE_URL:?set SUPABASE_URL}
   SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?set SUPABASE_SERVICE_ROLE_KEY}
   KYC_BUCKET: ${KYC_BUCKET:-kyc-documents}
+  # Public catalog images (Cloudflare R2, S3-compatible). Server only: never ship the secret to the web image.
+  R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:?set R2_ACCOUNT_ID}
+  R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?set R2_ACCESS_KEY_ID}
+  R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?set R2_SECRET_ACCESS_KEY}
+  R2_BUCKET: ${R2_BUCKET:?set R2_BUCKET}
+  R2_PUBLIC_BASE_URL: ${R2_PUBLIC_BASE_URL:?set R2_PUBLIC_BASE_URL}
   # Optional: Cloudflare Turnstile secret for the public hiring form. Without it the bot check is skipped.
   # (FIREBASE_WEB_API_KEY is deliberately NOT passed: it is dev-only and the API refuses it in staging/prod.
   # Admin-created pandit logins need FIREBASE_SERVICE_ACCOUNT_JSON above.)

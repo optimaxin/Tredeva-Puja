@@ -12,6 +12,7 @@ describe("visibleNavItems", () => {
       "dashboard",
       "hiring",
       "pandits",
+      "catalog",
       "training",
       "policies",
       "users",
@@ -37,6 +38,11 @@ describe("visibleNavItems", () => {
     expect(keys(["staff"], ["hiring.view"])).toEqual(["dashboard", "hiring"]);
     expect(keys(["staff"], ["pandits.view"])).toEqual(["dashboard", "pandits"]);
     expect(keys(["staff"], ["hiring.accounts"])).toEqual(["dashboard"]);
+  });
+
+  it("catalog.manage opens the catalog section on its own", () => {
+    expect(keys(["staff"], ["catalog.manage"])).toEqual(["dashboard", "catalog"]);
+    expect(navItemForPath("/admin/catalog")?.key).toBe("catalog");
   });
 
   it("staff never see the Staff and access page, whatever they hold", () => {

@@ -90,6 +90,26 @@ export interface paths {
         patch: operations["MeController_update"];
         trace?: never;
     };
+    "/api/v1/me/phone/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record the OTP-verified phone from the (fresh) ID token; idempotent
+         * @description Requires the ID token to carry a phone number that Firebase verified by OTP. Sets phoneVerifiedAt once and keeps the earliest value.
+         */
+        post: operations["MeController_verifyPhone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/addresses": {
         parameters: {
             query?: never;
@@ -162,6 +182,40 @@ export interface paths {
         patch: operations["FamilyMembersController_update"];
         trace?: never;
     };
+    "/api/v1/geo/geocode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find the coordinates of an address. found=false when nothing matched; 503 GEOCODING_NOT_CONFIGURED without an AWS key; 502 GEOCODING_UNAVAILABLE when AWS is down. */
+        post: operations["GeoController_geocode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/geo/pincodes/{pincode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** State, district and place names (City / Village options) for a 6-digit PIN code. 404 PINCODE_NOT_FOUND for an unknown PIN; 502 PINCODE_LOOKUP_UNAVAILABLE when India Post and the AWS fallback both fail. */
+        get: operations["GeoController_pincode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -195,6 +249,1155 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staff members and their feature permissions (newest first) */
+        get: operations["AdminStaffController_list"];
+        put?: never;
+        /** Make an existing user (found by email) a staff member with a set of features. 404 USER_NOT_FOUND, 409 ALREADY_STAFF / ALREADY_ADMIN. */
+        post: operations["AdminStaffController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{userId}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the staff member’s feature set (may be empty) */
+        put: operations["AdminStaffController_setPermissions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/staff/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove staff access: the staff role and every permission */
+        delete: operations["AdminStaffController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My effective feature permissions */
+        get: operations["AdminPermissionsController_mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pandit/application": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My pandit application (404 APPLICATION_NOT_FOUND before it is started) */
+        get: operations["PanditApplicationController_get"];
+        put?: never;
+        /**
+         * Retired: pandit accounts are created from a hiring application (403 HIRING_REQUIRED)
+         * @description Self-service profile creation was replaced by the public hiring form (POST /hiring/applications). After an admin creates the account the profile already exists: use GET.
+         */
+        post: operations["PanditApplicationController_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Save application fields. Only while pending; after approval only bio, languages and the service area.
+         * @description panNumber is stored encrypted (only the last 4 are returned); aadhaarNumber is hashed and never stored or returned.
+         */
+        patch: operations["PanditApplicationController_patch"];
+        trace?: never;
+    };
+    "/api/v1/pandit/application/documents/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload a KYC document (raw file body, max 5 MB, JPEG/PNG/WebP/PDF)
+         * @description Send the file bytes as the request body with a matching Content-Type. photo/aadhaar/pan keep one current file (a new upload replaces it); education/experience/other allow 5 each (?replace=<documentId> swaps one).
+         */
+        put: operations["PanditApplicationController_upload"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pandit/application/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete one of my documents (only while the application is pending) */
+        delete: operations["PanditApplicationController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pandit/application/bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save my bank account (only while pending). Status starts as unverified. */
+        put: operations["PanditApplicationController_saveBank"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pandit/application/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit the application for review (pending -> documents_submitted)
+         * @description 409 APPLICATION_INCOMPLETE lists what is missing in details.missing.
+         */
+        post: operations["PanditApplicationController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pandit/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My online flag, weekly schedule and blocked dates */
+        get: operations["PanditAvailabilityController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pandit/availability/weekly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the weekly schedule (IST, 30-minute steps, max 3 windows a day) */
+        put: operations["PanditAvailabilityController_weekly"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pandit/availability/blocked-dates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the list of blocked dates (today or later, max 120) */
+        put: operations["PanditAvailabilityController_blocked"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pandit/availability/online": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Go online or offline. Approved pandits only; going online needs a weekly schedule. */
+        put: operations["PanditAvailabilityController_online"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pandit/training": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Training modules, policies and whether approval prerequisites are met */
+        get: operations["PanditTrainingController_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pandit/training/modules/{id}/quiz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quiz questions (correct answers are never sent) */
+        get: operations["PanditTrainingController_quiz"];
+        put?: never;
+        /** Submit quiz answers (max 10 attempts per module, 429 QUIZ_ATTEMPTS_EXHAUSTED) */
+        post: operations["PanditTrainingController_submitQuiz"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pandit/training/modules/{id}/video-complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark the module video as watched (idempotent) */
+        post: operations["PanditTrainingController_videoComplete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pandit/policies/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Acknowledge the newest version of a policy (stores time, IP and user agent) */
+        post: operations["PanditTrainingController_acknowledge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pandits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pandit applications. status=documents_submitted is the review queue (oldest first); otherwise newest first. */
+        get: operations["AdminPanditsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pandits/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Applications per status (queue badges) */
+        get: operations["AdminPanditsController_counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pandits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One application with documents, timeline, training and policies */
+        get: operations["AdminPanditsController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pandits/{id}/documents/{docId}/url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A 5-minute signed URL for one KYC document (the view is audited) */
+        get: operations["AdminPanditsController_documentUrl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pandits/{id}/documents/{docId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Accept or reject a document */
+        patch: operations["AdminPanditsController_reviewDocument"];
+        trace?: never;
+    };
+    "/api/v1/admin/pandits/{id}/bank/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark the bank account verified or failed (manual, until Razorpay validation) */
+        put: operations["AdminPanditsController_bankStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pandits/{id}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move an application through the verification state machine
+         * @description Actions: request_changes, schedule_interview (scheduledAt + meetUrl), pass_interview, approve, reject, reopen, suspend, reinstate, deactivate. 409 INVALID_TRANSITION / STATE_CHANGED / APPROVAL_PREREQUISITES_UNMET.
+         */
+        post: operations["AdminPanditsController_transition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/training/modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active training modules in order, quizzes with correct answers */
+        get: operations["AdminTrainingController_list"];
+        put?: never;
+        /** Create a module (video + optional quiz). 409 SLUG_TAKEN. */
+        post: operations["AdminTrainingController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/training/modules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retire a module (soft delete; pandit progress is kept) */
+        delete: operations["AdminTrainingController_remove"];
+        options?: never;
+        head?: never;
+        /** Edit a module. `quiz: null` makes it video-only. */
+        patch: operations["AdminTrainingController_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every version of every policy */
+        get: operations["AdminPoliciesController_list"];
+        put?: never;
+        /** Publish the next version of a policy kind. Pandits must acknowledge the latest version of every required kind. */
+        post: operations["AdminPoliciesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hiring/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a hiring application (no login). Returns the access token ONCE.
+         * @description Keep the accessToken: it resumes the application, uploads documents, submits it and checks its status. 400 CAPTCHA_FAILED when Turnstile is enabled and the check failed.
+         */
+        post: operations["HiringPublicController_createDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hiring/applications/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My application (with the checklist of what is still missing) */
+        get: operations["HiringPublicController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Save application fields (only in draft or changes_requested)
+         * @description panNumber is stored encrypted (only the last 4 are returned); aadhaarNumber is hashed and never stored or returned. consent: true records the DPDP consent with a timestamp and your IP. 409 DUPLICATE_APPLICATION when the PAN/Aadhaar belongs to another open application.
+         */
+        patch: operations["HiringPublicController_patch"];
+        trace?: never;
+    };
+    "/api/v1/hiring/applications/me/documents/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload a KYC document (raw file body, max 5 MB, JPEG/PNG/WebP/PDF)
+         * @description Send the file bytes as the request body with a matching Content-Type. photo/aadhaar/pan keep one current file (a new upload replaces it); education/experience/other allow 5 each (?replace=<documentId> swaps one).
+         */
+        put: operations["HiringPublicController_upload"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hiring/applications/me/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete one of my documents (only in draft or changes_requested) */
+        delete: operations["HiringPublicController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hiring/applications/me/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit the application for review
+         * @description 409 APPLICATION_INCOMPLETE lists what is missing in details.missing.
+         */
+        post: operations["HiringPublicController_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hiring/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check an application by reference code + access token
+         * @description The token may be sent as the X-Hiring-Token header (preferred: URLs end up in logs) or the `token` query parameter (redacted from the API logs). Any mismatch is the same 404 APPLICATION_NOT_FOUND.
+         */
+        get: operations["HiringPublicController_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/hiring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hiring applications. status=submitted is the review queue (oldest first); otherwise newest first. q = name prefix or reference code. */
+        get: operations["AdminHiringController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/hiring/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Applications per status (queue badges) */
+        get: operations["AdminHiringController_counts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/hiring/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One application with documents, timeline and the next actions */
+        get: operations["AdminHiringController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/hiring/{id}/documents/{docId}/url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A 5-minute signed URL for one KYC document (the view is audited) */
+        get: operations["AdminHiringController_documentUrl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/hiring/{id}/documents/{docId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Accept or reject a document */
+        patch: operations["AdminHiringController_reviewDocument"];
+        trace?: never;
+    };
+    "/api/v1/admin/hiring/{id}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move an application through screening
+         * @description Actions: request_changes (note), schedule_interview (scheduledAt + meetUrl), pass, reject (note), reopen (note). 409 INVALID_TRANSITION / STATE_CHANGED.
+         */
+        post: operations["AdminHiringController_transition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/hiring/{id}/create-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create the pandit account for a passed application (login email + temporary password)
+         * @description Creates the Firebase login, the user, the pandit role and the pandit profile at trial_puja. The temporary password is in this response ONLY: it is never stored or logged. 409 EMAIL_IN_USE / DOCUMENTS_NOT_ACCEPTED / INVALID_TRANSITION.
+         */
+        post: operations["AdminHiringController_createAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/hiring/{id}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a new temporary password for a created pandit account
+         * @description The password is in this response ONLY. The pandit must change it at next login (403 PASSWORD_CHANGE_REQUIRED until then).
+         */
+        post: operations["AdminHiringController_resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/password-changed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the temporary password was replaced; clears mustChangePassword
+         * @description 409 PASSWORD_NOT_CHANGED when Firebase shows the password has not changed yet.
+         */
+        post: operations["MePasswordController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active puja categories with the number of published pujas */
+        get: operations["CatalogPublicController_categories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/deities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active deities with the number of published pujas */
+        get: operations["CatalogPublicController_deities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/festivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published festivals, upcoming first */
+        get: operations["CatalogPublicController_festivals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/festivals/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A festival landing page with its published pujas. 404 FESTIVAL_NOT_FOUND. */
+        get: operations["CatalogPublicController_festival"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pujas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published pujas (filter by category, deity, mode), keyset pagination */
+        get: operations["CatalogPublicController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pujas/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Typo-tolerant search / autocomplete over names and aliases (Hindi and English) */
+        get: operations["CatalogPublicController_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pujas/slugs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every published slug with its last update, for the sitemap */
+        get: operations["CatalogPublicController_slugs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pujas/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A published puja, or `{ redirectTo }` when the slug was retired. 404 PUJA_NOT_FOUND. */
+        get: operations["CatalogPublicController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/pujas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pujas of any status (filter by status / text), keyset pagination by slug */
+        get: operations["AdminCatalogController_listPujas"];
+        put?: never;
+        /** Create a draft puja. 409 SLUG_TAKEN, 400 BAD_REFERENCE. */
+        post: operations["AdminCatalogController_createPuja"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/pujas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One puja with modes, aliases and image */
+        get: operations["AdminCatalogController_getPuja"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit fields. A changed slug of a published puja is kept as a redirect. */
+        patch: operations["AdminCatalogController_updatePuja"];
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/pujas/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish. 409 PUBLISH_REQUIREMENTS_UNMET with details.missing[]. */
+        post: operations["AdminCatalogController_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/pujas/{id}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a published puja back to draft */
+        post: operations["AdminCatalogController_unpublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/pujas/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive (hidden everywhere, kept for old bookings) */
+        post: operations["AdminCatalogController_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/pujas/{id}/modes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the modes (offline / online) with duration and base price in paise */
+        put: operations["AdminCatalogController_setModes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/pujas/{id}/aliases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the search aliases (transliterations, spellings) */
+        put: operations["AdminCatalogController_setAliases"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/festivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every festival, published or not */
+        get: operations["AdminCatalogController_listFestivals"];
+        put?: never;
+        /** Create a festival (ordered pujaIds link its pujas) */
+        post: operations["AdminCatalogController_createFestival"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/festivals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a festival (its puja links go with it) */
+        delete: operations["AdminCatalogController_deleteFestival"];
+        options?: never;
+        head?: never;
+        /** Edit a festival; `pujaIds` replaces the linked pujas */
+        patch: operations["AdminCatalogController_updateFestival"];
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/{kind}/{id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload the image of a puja / category / deity / festival (raw body, max 2 MB)
+         * @description kind = pujas | categories | deities | festivals. Send the bytes with a matching image Content-Type (JPEG, PNG or WebP).
+         */
+        put: operations["AdminCatalogController_setImage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every categories item including inactive ones */
+        get: operations["AdminCategoriesController_list"];
+        put?: never;
+        /** Create. 409 SLUG_TAKEN. */
+        post: operations["AdminCategoriesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Soft delete. 409 IN_USE while any puja still references it. */
+        delete: operations["AdminCategoriesController_remove"];
+        options?: never;
+        head?: never;
+        /** Edit (`active: true` brings a deleted item back) */
+        patch: operations["AdminCategoriesController_update"];
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/deities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every deities item including inactive ones */
+        get: operations["AdminDeitiesController_list"];
+        put?: never;
+        /** Create. 409 SLUG_TAKEN. */
+        post: operations["AdminDeitiesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/catalog/deities/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Soft delete. 409 IN_USE while any puja still references it. */
+        delete: operations["AdminDeitiesController_remove"];
+        options?: never;
+        head?: never;
+        /** Edit (`active: true` brings a deleted item back) */
+        patch: operations["AdminDeitiesController_update"];
         trace?: never;
     };
 }
@@ -333,7 +1536,11 @@ export interface operations {
                         photoUrl: string | null;
                         /** @enum {string} */
                         locale: "en" | "hi";
-                        roles: ("customer" | "pandit" | "admin" | "super_admin" | "temple_admin")[];
+                        phoneVerified: boolean;
+                        phoneVerifiedAt: string | null;
+                        mustChangePassword: boolean;
+                        roles: ("customer" | "pandit" | "admin" | "super_admin" | "temple_admin" | "staff")[];
+                        permissions: ("pandits.view" | "pandits.documents" | "pandits.review" | "pandits.approve" | "pandits.manage" | "training.manage" | "policies.manage" | "users.view" | "hiring.view" | "hiring.documents" | "hiring.review" | "hiring.accounts" | "catalog.manage")[];
                         /** Format: date-time */
                         createdAt: string;
                     };
@@ -365,7 +1572,11 @@ export interface operations {
                         photoUrl: string | null;
                         /** @enum {string} */
                         locale: "en" | "hi";
-                        roles: ("customer" | "pandit" | "admin" | "super_admin" | "temple_admin")[];
+                        phoneVerified: boolean;
+                        phoneVerifiedAt: string | null;
+                        mustChangePassword: boolean;
+                        roles: ("customer" | "pandit" | "admin" | "super_admin" | "temple_admin" | "staff")[];
+                        permissions: ("pandits.view" | "pandits.documents" | "pandits.review" | "pandits.approve" | "pandits.manage" | "training.manage" | "policies.manage" | "users.view" | "hiring.view" | "hiring.documents" | "hiring.review" | "hiring.accounts" | "catalog.manage")[];
                         /** Format: date-time */
                         createdAt: string;
                     };
@@ -405,11 +1616,58 @@ export interface operations {
                         photoUrl: string | null;
                         /** @enum {string} */
                         locale: "en" | "hi";
-                        roles: ("customer" | "pandit" | "admin" | "super_admin" | "temple_admin")[];
+                        phoneVerified: boolean;
+                        phoneVerifiedAt: string | null;
+                        mustChangePassword: boolean;
+                        roles: ("customer" | "pandit" | "admin" | "super_admin" | "temple_admin" | "staff")[];
+                        permissions: ("pandits.view" | "pandits.documents" | "pandits.review" | "pandits.approve" | "pandits.manage" | "training.manage" | "policies.manage" | "users.view" | "hiring.view" | "hiring.documents" | "hiring.review" | "hiring.accounts" | "catalog.manage")[];
                         /** Format: date-time */
                         createdAt: string;
                     };
                 };
+            };
+        };
+    };
+    MeController_verifyPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        firebaseUid: string;
+                        displayName: string | null;
+                        email: string | null;
+                        phone: string | null;
+                        photoUrl: string | null;
+                        /** @enum {string} */
+                        locale: "en" | "hi";
+                        phoneVerified: boolean;
+                        phoneVerifiedAt: string | null;
+                        mustChangePassword: boolean;
+                        roles: ("customer" | "pandit" | "admin" | "super_admin" | "temple_admin" | "staff")[];
+                        permissions: ("pandits.view" | "pandits.documents" | "pandits.review" | "pandits.approve" | "pandits.manage" | "training.manage" | "policies.manage" | "users.view" | "hiring.view" | "hiring.documents" | "hiring.review" | "hiring.accounts" | "catalog.manage")[];
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description 400 PHONE_TOKEN_MISSING: the token has no OTP-verified phone yet */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -464,7 +1722,8 @@ export interface operations {
                     line2?: string | null;
                     landmark?: string | null;
                     city: string;
-                    state: string;
+                    /** @enum {string} */
+                    state: "Andhra Pradesh" | "Arunachal Pradesh" | "Assam" | "Bihar" | "Chhattisgarh" | "Goa" | "Gujarat" | "Haryana" | "Himachal Pradesh" | "Jharkhand" | "Karnataka" | "Kerala" | "Madhya Pradesh" | "Maharashtra" | "Manipur" | "Meghalaya" | "Mizoram" | "Nagaland" | "Odisha" | "Punjab" | "Rajasthan" | "Sikkim" | "Tamil Nadu" | "Telangana" | "Tripura" | "Uttar Pradesh" | "Uttarakhand" | "West Bengal" | "Andaman and Nicobar Islands" | "Chandigarh" | "Dadra and Nagar Haveli and Daman and Diu" | "Delhi" | "Jammu and Kashmir" | "Ladakh" | "Lakshadweep" | "Puducherry";
                     pincode: string;
                     /** @default null */
                     latitude?: number | null;
@@ -537,7 +1796,8 @@ export interface operations {
                     line2?: string | null;
                     landmark?: string | null;
                     city?: string;
-                    state?: string;
+                    /** @enum {string} */
+                    state?: "Andhra Pradesh" | "Arunachal Pradesh" | "Assam" | "Bihar" | "Chhattisgarh" | "Goa" | "Gujarat" | "Haryana" | "Himachal Pradesh" | "Jharkhand" | "Karnataka" | "Kerala" | "Madhya Pradesh" | "Maharashtra" | "Manipur" | "Meghalaya" | "Mizoram" | "Nagaland" | "Odisha" | "Punjab" | "Rajasthan" | "Sikkim" | "Tamil Nadu" | "Telangana" | "Tripura" | "Uttar Pradesh" | "Uttarakhand" | "West Bengal" | "Andaman and Nicobar Islands" | "Chandigarh" | "Dadra and Nagar Haveli and Daman and Diu" | "Delhi" | "Jammu and Kashmir" | "Ladakh" | "Lakshadweep" | "Puducherry";
                     pincode?: string;
                     latitude?: number | null;
                     longitude?: number | null;
@@ -707,6 +1967,73 @@ export interface operations {
             };
         };
     };
+    GeoController_geocode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    line1: string;
+                    line2?: string | null;
+                    landmark?: string | null;
+                    city: string;
+                    state: string;
+                    pincode: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        found: boolean;
+                        latitude: number | null;
+                        longitude: number | null;
+                        precision: ("address" | "street" | "area") | null;
+                        approximate: boolean;
+                        confidence: number | null;
+                        matchedTitle: string | null;
+                    };
+                };
+            };
+        };
+    };
+    GeoController_pincode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 6-digit Indian PIN code */
+                pincode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        pincode: string;
+                        state: ("Andhra Pradesh" | "Arunachal Pradesh" | "Assam" | "Bihar" | "Chhattisgarh" | "Goa" | "Gujarat" | "Haryana" | "Himachal Pradesh" | "Jharkhand" | "Karnataka" | "Kerala" | "Madhya Pradesh" | "Maharashtra" | "Manipur" | "Meghalaya" | "Mizoram" | "Nagaland" | "Odisha" | "Punjab" | "Rajasthan" | "Sikkim" | "Tamil Nadu" | "Telangana" | "Tripura" | "Uttar Pradesh" | "Uttarakhand" | "West Bengal" | "Andaman and Nicobar Islands" | "Chandigarh" | "Dadra and Nagar Haveli and Daman and Diu" | "Delhi" | "Jammu and Kashmir" | "Ladakh" | "Lakshadweep" | "Puducherry") | null;
+                        district: string | null;
+                        places: string[];
+                        /** @enum {string} */
+                        source: "cache" | "indiapost" | "aws";
+                    };
+                };
+            };
+        };
+    };
     AdminUsersController_list: {
         parameters: {
             query?: {
@@ -735,7 +2062,7 @@ export interface operations {
                             phone: string | null;
                             /** @enum {string} */
                             locale: "en" | "hi";
-                            roles: ("customer" | "pandit" | "admin" | "super_admin" | "temple_admin")[];
+                            roles: ("customer" | "pandit" | "admin" | "super_admin" | "temple_admin" | "staff")[];
                             /** Format: date-time */
                             createdAt: string;
                         }[];
@@ -763,7 +2090,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        roles: ("customer" | "pandit" | "admin" | "super_admin" | "temple_admin")[];
+                        roles: ("customer" | "pandit" | "admin" | "super_admin" | "temple_admin" | "staff")[];
                     };
                 };
             };
@@ -787,7 +2114,3999 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        roles: ("customer" | "pandit" | "admin" | "super_admin" | "temple_admin")[];
+                        roles: ("customer" | "pandit" | "admin" | "super_admin" | "temple_admin" | "staff")[];
+                    };
+                };
+            };
+        };
+    };
+    AdminStaffController_list: {
+        parameters: {
+            query?: {
+                /** @description 1..100, default 20 */
+                limit?: unknown;
+                cursor?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            userId: string;
+                            displayName: string | null;
+                            email: string | null;
+                            permissions: ("pandits.view" | "pandits.documents" | "pandits.review" | "pandits.approve" | "pandits.manage" | "training.manage" | "policies.manage" | "users.view" | "hiring.view" | "hiring.documents" | "hiring.review" | "hiring.accounts" | "catalog.manage")[];
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+        };
+    };
+    AdminStaffController_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    email: string;
+                    permissions: ("pandits.view" | "pandits.documents" | "pandits.review" | "pandits.approve" | "pandits.manage" | "training.manage" | "policies.manage" | "users.view" | "hiring.view" | "hiring.documents" | "hiring.review" | "hiring.accounts" | "catalog.manage")[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        userId: string;
+                        displayName: string | null;
+                        email: string | null;
+                        permissions: ("pandits.view" | "pandits.documents" | "pandits.review" | "pandits.approve" | "pandits.manage" | "training.manage" | "policies.manage" | "users.view" | "hiring.view" | "hiring.documents" | "hiring.review" | "hiring.accounts" | "catalog.manage")[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminStaffController_setPermissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    permissions: ("pandits.view" | "pandits.documents" | "pandits.review" | "pandits.approve" | "pandits.manage" | "training.manage" | "policies.manage" | "users.view" | "hiring.view" | "hiring.documents" | "hiring.review" | "hiring.accounts" | "catalog.manage")[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        userId: string;
+                        displayName: string | null;
+                        email: string | null;
+                        permissions: ("pandits.view" | "pandits.documents" | "pandits.review" | "pandits.approve" | "pandits.manage" | "training.manage" | "policies.manage" | "users.view" | "hiring.view" | "hiring.documents" | "hiring.review" | "hiring.accounts" | "catalog.manage")[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminStaffController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminPermissionsController_mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        permissions: ("pandits.view" | "pandits.documents" | "pandits.review" | "pandits.approve" | "pandits.manage" | "training.manage" | "policies.manage" | "users.view" | "hiring.view" | "hiring.documents" | "hiring.review" | "hiring.accounts" | "catalog.manage")[];
+                    };
+                };
+            };
+        };
+    };
+    PanditApplicationController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "pending" | "documents_submitted" | "interview_scheduled" | "trial_puja" | "approved" | "rejected" | "suspended" | "deactivated";
+                        fullName: string | null;
+                        dateOfBirth: string | null;
+                        gender: ("male" | "female" | "other") | null;
+                        bio: string | null;
+                        education: {
+                            degree: string;
+                            institution: string;
+                            year: number;
+                        }[];
+                        experienceYears: number | null;
+                        specializations: string[];
+                        languages: string[];
+                        serviceLocation: {
+                            latitude: number;
+                            longitude: number;
+                        } | null;
+                        serviceRadiusKm: number | null;
+                        serviceAddressText: string | null;
+                        panLast4: string | null;
+                        aadhaarProvided: boolean;
+                        isOnline: boolean;
+                        reviewNote: string | null;
+                        interview: {
+                            /** Format: date-time */
+                            scheduledAt: string;
+                            meetUrl: string;
+                        } | null;
+                        documents: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "photo" | "aadhaar" | "pan" | "education" | "experience" | "other";
+                            mimeType: string;
+                            sizeBytes: number;
+                            /** @enum {string} */
+                            review: "uploaded" | "accepted" | "rejected";
+                            reviewNote: string | null;
+                            /** Format: date-time */
+                            uploadedAt: string;
+                        }[];
+                        bank: {
+                            accountHolder: string;
+                            bankName: string | null;
+                            ifsc: string;
+                            last4: string;
+                            /** @enum {string} */
+                            status: "unverified" | "verified" | "failed";
+                            statusNote: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        } | null;
+                        checklist: {
+                            complete: boolean;
+                            missing: string[];
+                        };
+                        submittedAt: string | null;
+                        approvedAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description 403 PASSWORD_CHANGE_REQUIRED: change the temporary password first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PanditApplicationController_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 403 HIRING_REQUIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PanditApplicationController_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fullName?: string;
+                    dateOfBirth?: string;
+                    /** @enum {string} */
+                    gender?: "male" | "female" | "other";
+                    bio?: string | null;
+                    education?: {
+                        degree: string;
+                        institution: string;
+                        year: number;
+                    }[];
+                    experienceYears?: number;
+                    specializations?: ("satyanarayan-katha" | "griha-pravesh" | "vastu-shanti" | "navagraha-shanti" | "rudrabhishek" | "maha-mrityunjaya-jaap" | "ganesh-puja" | "lakshmi-puja" | "durga-puja" | "hanuman-puja" | "kaal-sarp-dosh" | "mangal-dosh" | "pitru-paksha-shraddh" | "vivah" | "namkaran" | "mundan" | "upanayan" | "bhoomi-pujan" | "vahan-puja" | "office-shop-puja" | "sundarkand-path" | "ramayan-path" | "bhagwat-katha" | "havan" | "akhand-jaap")[];
+                    languages?: ("hi" | "en" | "sa" | "mr" | "gu" | "bn" | "ta" | "te" | "kn" | "ml" | "pa" | "or" | "as" | "ne")[];
+                    serviceLocation?: {
+                        latitude: number;
+                        longitude: number;
+                    } | null;
+                    serviceRadiusKm?: number | null;
+                    serviceAddressText?: string | null;
+                    panNumber?: string;
+                    aadhaarNumber?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "pending" | "documents_submitted" | "interview_scheduled" | "trial_puja" | "approved" | "rejected" | "suspended" | "deactivated";
+                        fullName: string | null;
+                        dateOfBirth: string | null;
+                        gender: ("male" | "female" | "other") | null;
+                        bio: string | null;
+                        education: {
+                            degree: string;
+                            institution: string;
+                            year: number;
+                        }[];
+                        experienceYears: number | null;
+                        specializations: string[];
+                        languages: string[];
+                        serviceLocation: {
+                            latitude: number;
+                            longitude: number;
+                        } | null;
+                        serviceRadiusKm: number | null;
+                        serviceAddressText: string | null;
+                        panLast4: string | null;
+                        aadhaarProvided: boolean;
+                        isOnline: boolean;
+                        reviewNote: string | null;
+                        interview: {
+                            /** Format: date-time */
+                            scheduledAt: string;
+                            meetUrl: string;
+                        } | null;
+                        documents: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "photo" | "aadhaar" | "pan" | "education" | "experience" | "other";
+                            mimeType: string;
+                            sizeBytes: number;
+                            /** @enum {string} */
+                            review: "uploaded" | "accepted" | "rejected";
+                            reviewNote: string | null;
+                            /** Format: date-time */
+                            uploadedAt: string;
+                        }[];
+                        bank: {
+                            accountHolder: string;
+                            bankName: string | null;
+                            ifsc: string;
+                            last4: string;
+                            /** @enum {string} */
+                            status: "unverified" | "verified" | "failed";
+                            statusNote: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        } | null;
+                        checklist: {
+                            complete: boolean;
+                            missing: string[];
+                        };
+                        submittedAt: string | null;
+                        approvedAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description 403 PASSWORD_CHANGE_REQUIRED: change the temporary password first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PanditApplicationController_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        kind: "photo" | "aadhaar" | "pan" | "education" | "experience" | "other";
+                        mimeType: string;
+                        sizeBytes: number;
+                        /** @enum {string} */
+                        review: "uploaded" | "accepted" | "rejected";
+                        reviewNote: string | null;
+                        /** Format: date-time */
+                        uploadedAt: string;
+                    };
+                };
+            };
+            /** @description 403 PASSWORD_CHANGE_REQUIRED: change the temporary password first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PanditApplicationController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 403 PASSWORD_CHANGE_REQUIRED: change the temporary password first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PanditApplicationController_saveBank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    accountHolder: string;
+                    accountNumber: string;
+                    ifsc: string;
+                    bankName?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accountHolder: string;
+                        bankName: string | null;
+                        ifsc: string;
+                        last4: string;
+                        /** @enum {string} */
+                        status: "unverified" | "verified" | "failed";
+                        statusNote: string | null;
+                        /** Format: date-time */
+                        updatedAt: string;
+                    };
+                };
+            };
+            /** @description 403 PASSWORD_CHANGE_REQUIRED: change the temporary password first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PanditApplicationController_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "pending" | "documents_submitted" | "interview_scheduled" | "trial_puja" | "approved" | "rejected" | "suspended" | "deactivated";
+                        fullName: string | null;
+                        dateOfBirth: string | null;
+                        gender: ("male" | "female" | "other") | null;
+                        bio: string | null;
+                        education: {
+                            degree: string;
+                            institution: string;
+                            year: number;
+                        }[];
+                        experienceYears: number | null;
+                        specializations: string[];
+                        languages: string[];
+                        serviceLocation: {
+                            latitude: number;
+                            longitude: number;
+                        } | null;
+                        serviceRadiusKm: number | null;
+                        serviceAddressText: string | null;
+                        panLast4: string | null;
+                        aadhaarProvided: boolean;
+                        isOnline: boolean;
+                        reviewNote: string | null;
+                        interview: {
+                            /** Format: date-time */
+                            scheduledAt: string;
+                            meetUrl: string;
+                        } | null;
+                        documents: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "photo" | "aadhaar" | "pan" | "education" | "experience" | "other";
+                            mimeType: string;
+                            sizeBytes: number;
+                            /** @enum {string} */
+                            review: "uploaded" | "accepted" | "rejected";
+                            reviewNote: string | null;
+                            /** Format: date-time */
+                            uploadedAt: string;
+                        }[];
+                        bank: {
+                            accountHolder: string;
+                            bankName: string | null;
+                            ifsc: string;
+                            last4: string;
+                            /** @enum {string} */
+                            status: "unverified" | "verified" | "failed";
+                            statusNote: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        } | null;
+                        checklist: {
+                            complete: boolean;
+                            missing: string[];
+                        };
+                        submittedAt: string | null;
+                        approvedAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description 403 PASSWORD_CHANGE_REQUIRED: change the temporary password first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PanditAvailabilityController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        isOnline: boolean;
+                        weekly: {
+                            weekday: number;
+                            start: string;
+                            end: string;
+                        }[];
+                        blockedDates: {
+                            date: string;
+                            reason: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description 403 PASSWORD_CHANGE_REQUIRED: change the temporary password first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PanditAvailabilityController_weekly: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    windows: {
+                        weekday: number;
+                        start: string;
+                        end: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        weekly: {
+                            weekday: number;
+                            start: string;
+                            end: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description 403 PASSWORD_CHANGE_REQUIRED: change the temporary password first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PanditAvailabilityController_blocked: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    dates: {
+                        date: string;
+                        reason?: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        blockedDates: {
+                            date: string;
+                            reason: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description 403 PASSWORD_CHANGE_REQUIRED: change the temporary password first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PanditAvailabilityController_online: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    online: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        isOnline: boolean;
+                    };
+                };
+            };
+            /** @description 403 PASSWORD_CHANGE_REQUIRED: change the temporary password first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PanditTrainingController_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        modules: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            title: string;
+                            description: string | null;
+                            videoUrl: string;
+                            required: boolean;
+                            position: number;
+                            videoCompleted: boolean;
+                            quiz: {
+                                questionCount: number;
+                                passPercent: number;
+                                attempts: number;
+                                passed: boolean;
+                                bestScorePercent: number | null;
+                            } | null;
+                        }[];
+                        policies: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "pandit_agreement" | "code_of_conduct" | "privacy";
+                            version: number;
+                            title: string;
+                            bodyMarkdown: string;
+                            required: boolean;
+                            acknowledgedAt: string | null;
+                        }[];
+                        prerequisitesMet: boolean;
+                    };
+                };
+            };
+            /** @description 403 PASSWORD_CHANGE_REQUIRED: change the temporary password first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PanditTrainingController_quiz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        questions: {
+                            id: string;
+                            text: string;
+                            options: string[];
+                        }[];
+                    };
+                };
+            };
+            /** @description 403 PASSWORD_CHANGE_REQUIRED: change the temporary password first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PanditTrainingController_submitQuiz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    answers: {
+                        questionId: string;
+                        optionIndex: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        scorePercent: number;
+                        passed: boolean;
+                        attempts: number;
+                    };
+                };
+            };
+            /** @description 403 PASSWORD_CHANGE_REQUIRED: change the temporary password first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PanditTrainingController_videoComplete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        title: string;
+                        description: string | null;
+                        videoUrl: string;
+                        required: boolean;
+                        position: number;
+                        videoCompleted: boolean;
+                        quiz: {
+                            questionCount: number;
+                            passPercent: number;
+                            attempts: number;
+                            passed: boolean;
+                            bestScorePercent: number | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description 403 PASSWORD_CHANGE_REQUIRED: change the temporary password first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PanditTrainingController_acknowledge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        kind: "pandit_agreement" | "code_of_conduct" | "privacy";
+                        version: number;
+                        title: string;
+                        bodyMarkdown: string;
+                        required: boolean;
+                        acknowledgedAt: string | null;
+                    };
+                };
+            };
+            /** @description 403 PASSWORD_CHANGE_REQUIRED: change the temporary password first */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminPanditsController_list: {
+        parameters: {
+            query?: {
+                /** @description 1..50, default 20 */
+                limit?: unknown;
+                cursor?: unknown;
+                /** @description name prefix */
+                q?: unknown;
+                status?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            userId: string;
+                            fullName: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "documents_submitted" | "interview_scheduled" | "trial_puja" | "approved" | "rejected" | "suspended" | "deactivated";
+                            serviceAddressText: string | null;
+                            specializations: string[];
+                            languages: string[];
+                            submittedAt: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            documentsAccepted: number;
+                            documentsTotal: number;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+        };
+    };
+    AdminPanditsController_counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        counts: {
+                            [key: string]: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    AdminPanditsController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "pending" | "documents_submitted" | "interview_scheduled" | "trial_puja" | "approved" | "rejected" | "suspended" | "deactivated";
+                        fullName: string | null;
+                        dateOfBirth: string | null;
+                        gender: ("male" | "female" | "other") | null;
+                        bio: string | null;
+                        education: {
+                            degree: string;
+                            institution: string;
+                            year: number;
+                        }[];
+                        experienceYears: number | null;
+                        specializations: string[];
+                        languages: string[];
+                        serviceLocation: {
+                            latitude: number;
+                            longitude: number;
+                        } | null;
+                        serviceRadiusKm: number | null;
+                        serviceAddressText: string | null;
+                        panLast4: string | null;
+                        aadhaarProvided: boolean;
+                        isOnline: boolean;
+                        reviewNote: string | null;
+                        interview: {
+                            /** Format: date-time */
+                            scheduledAt: string;
+                            meetUrl: string;
+                        } | null;
+                        documents: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "photo" | "aadhaar" | "pan" | "education" | "experience" | "other";
+                            mimeType: string;
+                            sizeBytes: number;
+                            /** @enum {string} */
+                            review: "uploaded" | "accepted" | "rejected";
+                            reviewNote: string | null;
+                            /** Format: date-time */
+                            uploadedAt: string;
+                        }[];
+                        bank: {
+                            accountHolder: string;
+                            bankName: string | null;
+                            ifsc: string;
+                            last4: string;
+                            /** @enum {string} */
+                            status: "unverified" | "verified" | "failed";
+                            statusNote: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        } | null;
+                        checklist: {
+                            complete: boolean;
+                            missing: string[];
+                        };
+                        submittedAt: string | null;
+                        approvedAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                        user: {
+                            /** Format: uuid */
+                            id: string;
+                            displayName: string | null;
+                            email: string | null;
+                            phone: string | null;
+                        };
+                        aadhaarDuplicateOf: null;
+                        availableActions: ("submit" | "request_changes" | "schedule_interview" | "pass_interview" | "approve" | "reject" | "reopen" | "suspend" | "reinstate" | "deactivate")[];
+                        events: {
+                            /** Format: uuid */
+                            id: string;
+                            fromStatus: ("pending" | "documents_submitted" | "interview_scheduled" | "trial_puja" | "approved" | "rejected" | "suspended" | "deactivated") | null;
+                            /** @enum {string} */
+                            toStatus: "pending" | "documents_submitted" | "interview_scheduled" | "trial_puja" | "approved" | "rejected" | "suspended" | "deactivated";
+                            action: string;
+                            note: string | null;
+                            actorUserId: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                        interviews: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date-time */
+                            scheduledAt: string;
+                            meetUrl: string;
+                            /** @enum {string} */
+                            outcome: "scheduled" | "passed" | "failed" | "no_show";
+                            note: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                        training: {
+                            modules: {
+                                /** Format: uuid */
+                                moduleId: string;
+                                title: string;
+                                required: boolean;
+                                videoCompleted: boolean;
+                                passed: boolean;
+                                attempts: number;
+                                bestScorePercent: number | null;
+                            }[];
+                        };
+                        policies: {
+                            /** Format: uuid */
+                            policyId: string;
+                            /** @enum {string} */
+                            kind: "pandit_agreement" | "code_of_conduct" | "privacy";
+                            version: number;
+                            required: boolean;
+                            acknowledgedAt: string | null;
+                        }[];
+                        prerequisites: {
+                            met: boolean;
+                            missing: string[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    AdminPanditsController_documentUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                        /** Format: date-time */
+                        expiresAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminPanditsController_reviewDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    review: "accepted" | "rejected";
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        kind: "photo" | "aadhaar" | "pan" | "education" | "experience" | "other";
+                        mimeType: string;
+                        sizeBytes: number;
+                        /** @enum {string} */
+                        review: "uploaded" | "accepted" | "rejected";
+                        reviewNote: string | null;
+                        /** Format: date-time */
+                        uploadedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminPanditsController_bankStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "verified" | "failed";
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accountHolder: string;
+                        bankName: string | null;
+                        ifsc: string;
+                        last4: string;
+                        /** @enum {string} */
+                        status: "unverified" | "verified" | "failed";
+                        statusNote: string | null;
+                        /** Format: date-time */
+                        updatedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminPanditsController_transition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "request_changes" | "schedule_interview" | "pass_interview" | "approve" | "reject" | "reopen" | "suspend" | "reinstate" | "deactivate";
+                    note?: string;
+                    /** Format: date-time */
+                    scheduledAt?: string;
+                    /** Format: uri */
+                    meetUrl?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "pending" | "documents_submitted" | "interview_scheduled" | "trial_puja" | "approved" | "rejected" | "suspended" | "deactivated";
+                        fullName: string | null;
+                        dateOfBirth: string | null;
+                        gender: ("male" | "female" | "other") | null;
+                        bio: string | null;
+                        education: {
+                            degree: string;
+                            institution: string;
+                            year: number;
+                        }[];
+                        experienceYears: number | null;
+                        specializations: string[];
+                        languages: string[];
+                        serviceLocation: {
+                            latitude: number;
+                            longitude: number;
+                        } | null;
+                        serviceRadiusKm: number | null;
+                        serviceAddressText: string | null;
+                        panLast4: string | null;
+                        aadhaarProvided: boolean;
+                        isOnline: boolean;
+                        reviewNote: string | null;
+                        interview: {
+                            /** Format: date-time */
+                            scheduledAt: string;
+                            meetUrl: string;
+                        } | null;
+                        documents: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "photo" | "aadhaar" | "pan" | "education" | "experience" | "other";
+                            mimeType: string;
+                            sizeBytes: number;
+                            /** @enum {string} */
+                            review: "uploaded" | "accepted" | "rejected";
+                            reviewNote: string | null;
+                            /** Format: date-time */
+                            uploadedAt: string;
+                        }[];
+                        bank: {
+                            accountHolder: string;
+                            bankName: string | null;
+                            ifsc: string;
+                            last4: string;
+                            /** @enum {string} */
+                            status: "unverified" | "verified" | "failed";
+                            statusNote: string | null;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        } | null;
+                        checklist: {
+                            complete: boolean;
+                            missing: string[];
+                        };
+                        submittedAt: string | null;
+                        approvedAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                        user: {
+                            /** Format: uuid */
+                            id: string;
+                            displayName: string | null;
+                            email: string | null;
+                            phone: string | null;
+                        };
+                        aadhaarDuplicateOf: null;
+                        availableActions: ("submit" | "request_changes" | "schedule_interview" | "pass_interview" | "approve" | "reject" | "reopen" | "suspend" | "reinstate" | "deactivate")[];
+                        events: {
+                            /** Format: uuid */
+                            id: string;
+                            fromStatus: ("pending" | "documents_submitted" | "interview_scheduled" | "trial_puja" | "approved" | "rejected" | "suspended" | "deactivated") | null;
+                            /** @enum {string} */
+                            toStatus: "pending" | "documents_submitted" | "interview_scheduled" | "trial_puja" | "approved" | "rejected" | "suspended" | "deactivated";
+                            action: string;
+                            note: string | null;
+                            actorUserId: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                        interviews: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date-time */
+                            scheduledAt: string;
+                            meetUrl: string;
+                            /** @enum {string} */
+                            outcome: "scheduled" | "passed" | "failed" | "no_show";
+                            note: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                        training: {
+                            modules: {
+                                /** Format: uuid */
+                                moduleId: string;
+                                title: string;
+                                required: boolean;
+                                videoCompleted: boolean;
+                                passed: boolean;
+                                attempts: number;
+                                bestScorePercent: number | null;
+                            }[];
+                        };
+                        policies: {
+                            /** Format: uuid */
+                            policyId: string;
+                            /** @enum {string} */
+                            kind: "pandit_agreement" | "code_of_conduct" | "privacy";
+                            version: number;
+                            required: boolean;
+                            acknowledgedAt: string | null;
+                        }[];
+                        prerequisites: {
+                            met: boolean;
+                            missing: string[];
+                        };
+                    };
+                };
+            };
+        };
+    };
+    AdminTrainingController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            titleEn: string;
+                            titleHi: string | null;
+                            descriptionEn: string | null;
+                            descriptionHi: string | null;
+                            videoUrl: string;
+                            required: boolean;
+                            position: number;
+                            passPercent: number;
+                            quiz: {
+                                id: string;
+                                text: {
+                                    en: string;
+                                    hi?: string;
+                                };
+                                options: {
+                                    en: string;
+                                    hi?: string;
+                                }[];
+                                correctIndex: number;
+                            }[] | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminTrainingController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slug: string;
+                    titleEn: string;
+                    titleHi?: string | null;
+                    descriptionEn?: string | null;
+                    descriptionHi?: string | null;
+                    /** Format: uri */
+                    videoUrl: string;
+                    /** @default true */
+                    required?: boolean;
+                    /** @default 0 */
+                    position?: number;
+                    /** @default 70 */
+                    passPercent?: number;
+                    /** @default null */
+                    quiz?: {
+                        id: string;
+                        text: {
+                            en: string;
+                            hi?: string;
+                        };
+                        options: {
+                            en: string;
+                            hi?: string;
+                        }[];
+                        correctIndex: number;
+                    }[] | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        titleEn: string;
+                        titleHi: string | null;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        videoUrl: string;
+                        required: boolean;
+                        position: number;
+                        passPercent: number;
+                        quiz: {
+                            id: string;
+                            text: {
+                                en: string;
+                                hi?: string;
+                            };
+                            options: {
+                                en: string;
+                                hi?: string;
+                            }[];
+                            correctIndex: number;
+                        }[] | null;
+                    };
+                };
+            };
+        };
+    };
+    AdminTrainingController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminTrainingController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slug?: string;
+                    titleEn?: string;
+                    titleHi?: string | null;
+                    descriptionEn?: string | null;
+                    descriptionHi?: string | null;
+                    /** Format: uri */
+                    videoUrl?: string;
+                    required?: boolean;
+                    position?: number;
+                    passPercent?: number;
+                    quiz?: {
+                        id: string;
+                        text: {
+                            en: string;
+                            hi?: string;
+                        };
+                        options: {
+                            en: string;
+                            hi?: string;
+                        }[];
+                        correctIndex: number;
+                    }[] | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        titleEn: string;
+                        titleHi: string | null;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        videoUrl: string;
+                        required: boolean;
+                        position: number;
+                        passPercent: number;
+                        quiz: {
+                            id: string;
+                            text: {
+                                en: string;
+                                hi?: string;
+                            };
+                            options: {
+                                en: string;
+                                hi?: string;
+                            }[];
+                            correctIndex: number;
+                        }[] | null;
+                    };
+                };
+            };
+        };
+    };
+    AdminPoliciesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "pandit_agreement" | "code_of_conduct" | "privacy";
+                            version: number;
+                            titleEn: string;
+                            titleHi: string | null;
+                            bodyEn: string;
+                            bodyHi: string | null;
+                            required: boolean;
+                            /** Format: date-time */
+                            effectiveAt: string;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminPoliciesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "pandit_agreement" | "code_of_conduct" | "privacy";
+                    titleEn: string;
+                    titleHi?: string | null;
+                    bodyEn: string;
+                    bodyHi?: string | null;
+                    /** @default true */
+                    required?: boolean;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        kind: "pandit_agreement" | "code_of_conduct" | "privacy";
+                        version: number;
+                        titleEn: string;
+                        titleHi: string | null;
+                        bodyEn: string;
+                        bodyHi: string | null;
+                        required: boolean;
+                        /** Format: date-time */
+                        effectiveAt: string;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+        };
+    };
+    HiringPublicController_createDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    turnstileToken?: string;
+                    website?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        referenceCode: string;
+                        accessToken: string;
+                    };
+                };
+            };
+        };
+    };
+    HiringPublicController_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The access token returned when the draft was created (or send it as a Bearer token) */
+                "X-Hiring-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        referenceCode: string;
+                        /** @enum {string} */
+                        status: "draft" | "submitted" | "changes_requested" | "interview_scheduled" | "passed" | "rejected" | "account_created";
+                        fullName: string | null;
+                        phone: string | null;
+                        email: string | null;
+                        city: string | null;
+                        state: string | null;
+                        dateOfBirth: string | null;
+                        gender: ("male" | "female" | "other") | null;
+                        bio: string | null;
+                        education: {
+                            degree: string;
+                            institution: string;
+                            year: number;
+                        }[];
+                        experienceYears: number | null;
+                        specializations: string[];
+                        languages: ("hi" | "en" | "sa" | "mr" | "gu" | "bn" | "ta" | "te" | "kn" | "ml" | "pa" | "or" | "as" | "ne")[];
+                        travelOutsideCity: boolean | null;
+                        travelOutsideIndia: boolean | null;
+                        travelRadiusKm: number | null;
+                        weeklyAvailability: {
+                            weekday: number;
+                            start: string;
+                            end: string;
+                        }[];
+                        panLast4: string | null;
+                        aadhaarProvided: boolean;
+                        consentAcceptedAt: string | null;
+                        documents: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "photo" | "aadhaar" | "pan" | "education" | "experience" | "other";
+                            mimeType: string;
+                            sizeBytes: number;
+                            /** @enum {string} */
+                            review: "uploaded" | "accepted" | "rejected";
+                            reviewNote: string | null;
+                            /** Format: date-time */
+                            uploadedAt: string;
+                        }[];
+                        reviewNote: string | null;
+                        interview: {
+                            /** Format: date-time */
+                            scheduledAt: string;
+                            meetUrl: string;
+                        } | null;
+                        checklist: {
+                            complete: boolean;
+                            missing: string[];
+                        };
+                        submittedAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+        };
+    };
+    HiringPublicController_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The access token returned when the draft was created (or send it as a Bearer token) */
+                "X-Hiring-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fullName?: string;
+                    phone?: string;
+                    email?: string;
+                    city?: string;
+                    /** @enum {string} */
+                    state?: "Andhra Pradesh" | "Arunachal Pradesh" | "Assam" | "Bihar" | "Chhattisgarh" | "Goa" | "Gujarat" | "Haryana" | "Himachal Pradesh" | "Jharkhand" | "Karnataka" | "Kerala" | "Madhya Pradesh" | "Maharashtra" | "Manipur" | "Meghalaya" | "Mizoram" | "Nagaland" | "Odisha" | "Punjab" | "Rajasthan" | "Sikkim" | "Tamil Nadu" | "Telangana" | "Tripura" | "Uttar Pradesh" | "Uttarakhand" | "West Bengal" | "Andaman and Nicobar Islands" | "Chandigarh" | "Dadra and Nagar Haveli and Daman and Diu" | "Delhi" | "Jammu and Kashmir" | "Ladakh" | "Lakshadweep" | "Puducherry";
+                    dateOfBirth?: string;
+                    /** @enum {string} */
+                    gender?: "male" | "female" | "other";
+                    bio?: string | null;
+                    education?: {
+                        degree: string;
+                        institution: string;
+                        year: number;
+                    }[];
+                    experienceYears?: number;
+                    specializations?: ("satyanarayan-katha" | "griha-pravesh" | "vastu-shanti" | "navagraha-shanti" | "rudrabhishek" | "maha-mrityunjaya-jaap" | "ganesh-puja" | "lakshmi-puja" | "durga-puja" | "hanuman-puja" | "kaal-sarp-dosh" | "mangal-dosh" | "pitru-paksha-shraddh" | "vivah" | "namkaran" | "mundan" | "upanayan" | "bhoomi-pujan" | "vahan-puja" | "office-shop-puja" | "sundarkand-path" | "ramayan-path" | "bhagwat-katha" | "havan" | "akhand-jaap")[];
+                    languages?: ("hi" | "en" | "sa" | "mr" | "gu" | "bn" | "ta" | "te" | "kn" | "ml" | "pa" | "or" | "as" | "ne")[];
+                    travelOutsideCity?: boolean;
+                    travelOutsideIndia?: boolean;
+                    travelRadiusKm?: number | null;
+                    weeklyAvailability?: {
+                        weekday: number;
+                        start: string;
+                        end: string;
+                    }[];
+                    panNumber?: string;
+                    aadhaarNumber?: string;
+                    /** @constant */
+                    consent?: true;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        referenceCode: string;
+                        /** @enum {string} */
+                        status: "draft" | "submitted" | "changes_requested" | "interview_scheduled" | "passed" | "rejected" | "account_created";
+                        fullName: string | null;
+                        phone: string | null;
+                        email: string | null;
+                        city: string | null;
+                        state: string | null;
+                        dateOfBirth: string | null;
+                        gender: ("male" | "female" | "other") | null;
+                        bio: string | null;
+                        education: {
+                            degree: string;
+                            institution: string;
+                            year: number;
+                        }[];
+                        experienceYears: number | null;
+                        specializations: string[];
+                        languages: ("hi" | "en" | "sa" | "mr" | "gu" | "bn" | "ta" | "te" | "kn" | "ml" | "pa" | "or" | "as" | "ne")[];
+                        travelOutsideCity: boolean | null;
+                        travelOutsideIndia: boolean | null;
+                        travelRadiusKm: number | null;
+                        weeklyAvailability: {
+                            weekday: number;
+                            start: string;
+                            end: string;
+                        }[];
+                        panLast4: string | null;
+                        aadhaarProvided: boolean;
+                        consentAcceptedAt: string | null;
+                        documents: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "photo" | "aadhaar" | "pan" | "education" | "experience" | "other";
+                            mimeType: string;
+                            sizeBytes: number;
+                            /** @enum {string} */
+                            review: "uploaded" | "accepted" | "rejected";
+                            reviewNote: string | null;
+                            /** Format: date-time */
+                            uploadedAt: string;
+                        }[];
+                        reviewNote: string | null;
+                        interview: {
+                            /** Format: date-time */
+                            scheduledAt: string;
+                            meetUrl: string;
+                        } | null;
+                        checklist: {
+                            complete: boolean;
+                            missing: string[];
+                        };
+                        submittedAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+        };
+    };
+    HiringPublicController_upload: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The access token returned when the draft was created (or send it as a Bearer token) */
+                "X-Hiring-Token"?: string;
+            };
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+                "application/pdf": string;
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        kind: "photo" | "aadhaar" | "pan" | "education" | "experience" | "other";
+                        mimeType: string;
+                        sizeBytes: number;
+                        /** @enum {string} */
+                        review: "uploaded" | "accepted" | "rejected";
+                        reviewNote: string | null;
+                        /** Format: date-time */
+                        uploadedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    HiringPublicController_remove: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The access token returned when the draft was created (or send it as a Bearer token) */
+                "X-Hiring-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HiringPublicController_submit: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The access token returned when the draft was created (or send it as a Bearer token) */
+                "X-Hiring-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        referenceCode: string;
+                        /** @enum {string} */
+                        status: "draft" | "submitted" | "changes_requested" | "interview_scheduled" | "passed" | "rejected" | "account_created";
+                        fullName: string | null;
+                        phone: string | null;
+                        email: string | null;
+                        city: string | null;
+                        state: string | null;
+                        dateOfBirth: string | null;
+                        gender: ("male" | "female" | "other") | null;
+                        bio: string | null;
+                        education: {
+                            degree: string;
+                            institution: string;
+                            year: number;
+                        }[];
+                        experienceYears: number | null;
+                        specializations: string[];
+                        languages: ("hi" | "en" | "sa" | "mr" | "gu" | "bn" | "ta" | "te" | "kn" | "ml" | "pa" | "or" | "as" | "ne")[];
+                        travelOutsideCity: boolean | null;
+                        travelOutsideIndia: boolean | null;
+                        travelRadiusKm: number | null;
+                        weeklyAvailability: {
+                            weekday: number;
+                            start: string;
+                            end: string;
+                        }[];
+                        panLast4: string | null;
+                        aadhaarProvided: boolean;
+                        consentAcceptedAt: string | null;
+                        documents: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "photo" | "aadhaar" | "pan" | "education" | "experience" | "other";
+                            mimeType: string;
+                            sizeBytes: number;
+                            /** @enum {string} */
+                            review: "uploaded" | "accepted" | "rejected";
+                            reviewNote: string | null;
+                            /** Format: date-time */
+                            uploadedAt: string;
+                        }[];
+                        reviewNote: string | null;
+                        interview: {
+                            /** Format: date-time */
+                            scheduledAt: string;
+                            meetUrl: string;
+                        } | null;
+                        checklist: {
+                            complete: boolean;
+                            missing: string[];
+                        };
+                        submittedAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+        };
+    };
+    HiringPublicController_status: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The access token returned when the draft was created (or send it as a Bearer token) */
+                "X-Hiring-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "draft" | "submitted" | "changes_requested" | "interview_scheduled" | "passed" | "rejected" | "account_created";
+                        reviewNote: string | null;
+                        interview: {
+                            /** Format: date-time */
+                            scheduledAt: string;
+                            meetUrl: string;
+                        } | null;
+                    };
+                };
+            };
+        };
+    };
+    AdminHiringController_list: {
+        parameters: {
+            query?: {
+                /** @description 1..50, default 20 */
+                limit?: unknown;
+                cursor?: unknown;
+                q?: unknown;
+                status?: unknown;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            referenceCode: string;
+                            fullName: string | null;
+                            /** @enum {string} */
+                            status: "draft" | "submitted" | "changes_requested" | "interview_scheduled" | "passed" | "rejected" | "account_created";
+                            city: string | null;
+                            state: string | null;
+                            specializations: string[];
+                            languages: string[];
+                            submittedAt: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            documentsAccepted: number;
+                            documentsTotal: number;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+        };
+    };
+    AdminHiringController_counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        counts: {
+                            [key: string]: number;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    AdminHiringController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        referenceCode: string;
+                        /** @enum {string} */
+                        status: "draft" | "submitted" | "changes_requested" | "interview_scheduled" | "passed" | "rejected" | "account_created";
+                        fullName: string | null;
+                        phone: string | null;
+                        email: string | null;
+                        city: string | null;
+                        state: string | null;
+                        dateOfBirth: string | null;
+                        gender: ("male" | "female" | "other") | null;
+                        bio: string | null;
+                        education: {
+                            degree: string;
+                            institution: string;
+                            year: number;
+                        }[];
+                        experienceYears: number | null;
+                        specializations: string[];
+                        languages: ("hi" | "en" | "sa" | "mr" | "gu" | "bn" | "ta" | "te" | "kn" | "ml" | "pa" | "or" | "as" | "ne")[];
+                        travelOutsideCity: boolean | null;
+                        travelOutsideIndia: boolean | null;
+                        travelRadiusKm: number | null;
+                        weeklyAvailability: {
+                            weekday: number;
+                            start: string;
+                            end: string;
+                        }[];
+                        panLast4: string | null;
+                        aadhaarProvided: boolean;
+                        consentAcceptedAt: string | null;
+                        documents: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "photo" | "aadhaar" | "pan" | "education" | "experience" | "other";
+                            mimeType: string;
+                            sizeBytes: number;
+                            /** @enum {string} */
+                            review: "uploaded" | "accepted" | "rejected";
+                            reviewNote: string | null;
+                            /** Format: date-time */
+                            uploadedAt: string;
+                        }[];
+                        reviewNote: string | null;
+                        interview: {
+                            /** Format: date-time */
+                            scheduledAt: string;
+                            meetUrl: string;
+                        } | null;
+                        checklist: {
+                            complete: boolean;
+                            missing: string[];
+                        };
+                        submittedAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                        events: {
+                            /** Format: uuid */
+                            id: string;
+                            fromStatus: ("draft" | "submitted" | "changes_requested" | "interview_scheduled" | "passed" | "rejected" | "account_created") | null;
+                            /** @enum {string} */
+                            toStatus: "draft" | "submitted" | "changes_requested" | "interview_scheduled" | "passed" | "rejected" | "account_created";
+                            action: string;
+                            note: string | null;
+                            actorUserId: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                        interviews: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date-time */
+                            scheduledAt: string;
+                            meetUrl: string;
+                            /** @enum {string} */
+                            outcome: "scheduled" | "passed" | "failed" | "no_show";
+                            note: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                        aadhaarDuplicate: boolean;
+                        userId: string | null;
+                        loginEmailSuggestion: string | null;
+                        availableActions: string[];
+                    };
+                };
+            };
+        };
+    };
+    AdminHiringController_documentUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        url: string;
+                        /** Format: date-time */
+                        expiresAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminHiringController_reviewDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    review: "accepted" | "rejected";
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        kind: "photo" | "aadhaar" | "pan" | "education" | "experience" | "other";
+                        mimeType: string;
+                        sizeBytes: number;
+                        /** @enum {string} */
+                        review: "uploaded" | "accepted" | "rejected";
+                        reviewNote: string | null;
+                        /** Format: date-time */
+                        uploadedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminHiringController_transition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    action: "request_changes" | "schedule_interview" | "pass" | "reject" | "reopen";
+                    note?: string;
+                    /** Format: date-time */
+                    scheduledAt?: string;
+                    /** Format: uri */
+                    meetUrl?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        referenceCode: string;
+                        /** @enum {string} */
+                        status: "draft" | "submitted" | "changes_requested" | "interview_scheduled" | "passed" | "rejected" | "account_created";
+                        fullName: string | null;
+                        phone: string | null;
+                        email: string | null;
+                        city: string | null;
+                        state: string | null;
+                        dateOfBirth: string | null;
+                        gender: ("male" | "female" | "other") | null;
+                        bio: string | null;
+                        education: {
+                            degree: string;
+                            institution: string;
+                            year: number;
+                        }[];
+                        experienceYears: number | null;
+                        specializations: string[];
+                        languages: ("hi" | "en" | "sa" | "mr" | "gu" | "bn" | "ta" | "te" | "kn" | "ml" | "pa" | "or" | "as" | "ne")[];
+                        travelOutsideCity: boolean | null;
+                        travelOutsideIndia: boolean | null;
+                        travelRadiusKm: number | null;
+                        weeklyAvailability: {
+                            weekday: number;
+                            start: string;
+                            end: string;
+                        }[];
+                        panLast4: string | null;
+                        aadhaarProvided: boolean;
+                        consentAcceptedAt: string | null;
+                        documents: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "photo" | "aadhaar" | "pan" | "education" | "experience" | "other";
+                            mimeType: string;
+                            sizeBytes: number;
+                            /** @enum {string} */
+                            review: "uploaded" | "accepted" | "rejected";
+                            reviewNote: string | null;
+                            /** Format: date-time */
+                            uploadedAt: string;
+                        }[];
+                        reviewNote: string | null;
+                        interview: {
+                            /** Format: date-time */
+                            scheduledAt: string;
+                            meetUrl: string;
+                        } | null;
+                        checklist: {
+                            complete: boolean;
+                            missing: string[];
+                        };
+                        submittedAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                        events: {
+                            /** Format: uuid */
+                            id: string;
+                            fromStatus: ("draft" | "submitted" | "changes_requested" | "interview_scheduled" | "passed" | "rejected" | "account_created") | null;
+                            /** @enum {string} */
+                            toStatus: "draft" | "submitted" | "changes_requested" | "interview_scheduled" | "passed" | "rejected" | "account_created";
+                            action: string;
+                            note: string | null;
+                            actorUserId: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                        interviews: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: date-time */
+                            scheduledAt: string;
+                            meetUrl: string;
+                            /** @enum {string} */
+                            outcome: "scheduled" | "passed" | "failed" | "no_show";
+                            note: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                        aadhaarDuplicate: boolean;
+                        userId: string | null;
+                        loginEmailSuggestion: string | null;
+                        availableActions: string[];
+                    };
+                };
+            };
+        };
+    };
+    AdminHiringController_createAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    loginEmail: string;
+                    temporaryPassword?: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        userId: string;
+                        /** Format: uuid */
+                        panditId: string;
+                        loginEmail: string;
+                        temporaryPassword: string;
+                        loginUrl: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminHiringController_resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    temporaryPassword?: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        temporaryPassword: string;
+                    };
+                };
+            };
+        };
+    };
+    MePasswordController_confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        firebaseUid: string;
+                        displayName: string | null;
+                        email: string | null;
+                        phone: string | null;
+                        photoUrl: string | null;
+                        /** @enum {string} */
+                        locale: "en" | "hi";
+                        phoneVerified: boolean;
+                        phoneVerifiedAt: string | null;
+                        mustChangePassword: boolean;
+                        roles: ("customer" | "pandit" | "admin" | "super_admin" | "temple_admin" | "staff")[];
+                        permissions: ("pandits.view" | "pandits.documents" | "pandits.review" | "pandits.approve" | "pandits.manage" | "training.manage" | "policies.manage" | "users.view" | "hiring.view" | "hiring.documents" | "hiring.review" | "hiring.accounts" | "catalog.manage")[];
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+        };
+    };
+    CatalogPublicController_categories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            nameEn: string;
+                            nameHi: string;
+                            descriptionEn: string | null;
+                            descriptionHi: string | null;
+                            imageUrl: string | null;
+                            pujaCount: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CatalogPublicController_deities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            nameEn: string;
+                            nameHi: string;
+                            descriptionEn: string | null;
+                            descriptionHi: string | null;
+                            imageUrl: string | null;
+                            pujaCount: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CatalogPublicController_festivals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            nameEn: string;
+                            nameHi: string;
+                            descriptionEn: string | null;
+                            descriptionHi: string | null;
+                            startsOn: string;
+                            endsOn: string;
+                            imageUrl: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CatalogPublicController_festival: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        nameEn: string;
+                        nameHi: string;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        startsOn: string;
+                        endsOn: string;
+                        imageUrl: string | null;
+                        pujas: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            nameEn: string;
+                            nameHi: string;
+                            shortDescriptionEn: string | null;
+                            shortDescriptionHi: string | null;
+                            imageUrl: string | null;
+                            category: {
+                                slug: string;
+                                nameEn: string;
+                                nameHi: string;
+                            } | null;
+                            deity: {
+                                slug: string;
+                                nameEn: string;
+                                nameHi: string;
+                            } | null;
+                            modes: {
+                                /** @enum {string} */
+                                mode: "offline" | "online";
+                                durationMinutes: number;
+                                basePricePaise: number | null;
+                            }[];
+                            fromPricePaise: number | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CatalogPublicController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            nameEn: string;
+                            nameHi: string;
+                            shortDescriptionEn: string | null;
+                            shortDescriptionHi: string | null;
+                            imageUrl: string | null;
+                            category: {
+                                slug: string;
+                                nameEn: string;
+                                nameHi: string;
+                            } | null;
+                            deity: {
+                                slug: string;
+                                nameEn: string;
+                                nameHi: string;
+                            } | null;
+                            modes: {
+                                /** @enum {string} */
+                                mode: "offline" | "online";
+                                durationMinutes: number;
+                                basePricePaise: number | null;
+                            }[];
+                            fromPricePaise: number | null;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+        };
+    };
+    CatalogPublicController_search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            nameEn: string;
+                            nameHi: string;
+                            shortDescriptionEn: string | null;
+                            shortDescriptionHi: string | null;
+                            imageUrl: string | null;
+                            category: {
+                                slug: string;
+                                nameEn: string;
+                                nameHi: string;
+                            } | null;
+                            deity: {
+                                slug: string;
+                                nameEn: string;
+                                nameHi: string;
+                            } | null;
+                            modes: {
+                                /** @enum {string} */
+                                mode: "offline" | "online";
+                                durationMinutes: number;
+                                basePricePaise: number | null;
+                            }[];
+                            fromPricePaise: number | null;
+                            matchedAlias: string | null;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CatalogPublicController_slugs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            slug: string;
+                            updatedAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    CatalogPublicController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        nameEn: string;
+                        nameHi: string;
+                        shortDescriptionEn: string | null;
+                        shortDescriptionHi: string | null;
+                        imageUrl: string | null;
+                        category: {
+                            slug: string;
+                            nameEn: string;
+                            nameHi: string;
+                        } | null;
+                        deity: {
+                            slug: string;
+                            nameEn: string;
+                            nameHi: string;
+                        } | null;
+                        modes: {
+                            /** @enum {string} */
+                            mode: "offline" | "online";
+                            durationMinutes: number;
+                            basePricePaise: number | null;
+                        }[];
+                        fromPricePaise: number | null;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        benefitsEn: string[];
+                        benefitsHi: string[];
+                        faqs: {
+                            qEn: string;
+                            qHi: string;
+                            aEn: string;
+                            aHi: string;
+                        }[];
+                        aliases: string[];
+                        related: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            nameEn: string;
+                            nameHi: string;
+                            shortDescriptionEn: string | null;
+                            shortDescriptionHi: string | null;
+                            imageUrl: string | null;
+                            category: {
+                                slug: string;
+                                nameEn: string;
+                                nameHi: string;
+                            } | null;
+                            deity: {
+                                slug: string;
+                                nameEn: string;
+                                nameHi: string;
+                            } | null;
+                            modes: {
+                                /** @enum {string} */
+                                mode: "offline" | "online";
+                                durationMinutes: number;
+                                basePricePaise: number | null;
+                            }[];
+                            fromPricePaise: number | null;
+                        }[];
+                        publishedAt: string;
+                        updatedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminCatalogController_listPujas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            /** @enum {string} */
+                            status: "draft" | "published" | "archived";
+                            nameEn: string;
+                            nameHi: string;
+                            categoryId: string | null;
+                            deityId: string | null;
+                            priced: boolean;
+                            updatedAt: string;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+        };
+    };
+    AdminCatalogController_createPuja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slug: string;
+                    nameEn: string;
+                    nameHi: string;
+                    /** @default null */
+                    categoryId?: string | null;
+                    /** @default null */
+                    deityId?: string | null;
+                    shortDescriptionEn?: string | null;
+                    shortDescriptionHi?: string | null;
+                    descriptionEn?: string | null;
+                    descriptionHi?: string | null;
+                    /** @default [] */
+                    benefitsEn?: string[];
+                    /** @default [] */
+                    benefitsHi?: string[];
+                    /** @default [] */
+                    faqs?: {
+                        qEn: string;
+                        qHi: string;
+                        aEn: string;
+                        aHi: string;
+                    }[];
+                    /** @default null */
+                    samagriKitId?: string | null;
+                    /** @default {} */
+                    attributes?: {
+                        [key: string]: unknown;
+                    };
+                    /** @default 0 */
+                    position?: number;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        /** @enum {string} */
+                        status: "draft" | "published" | "archived";
+                        categoryId: string | null;
+                        deityId: string | null;
+                        nameEn: string;
+                        nameHi: string;
+                        shortDescriptionEn: string | null;
+                        shortDescriptionHi: string | null;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        benefitsEn: string[];
+                        benefitsHi: string[];
+                        faqs: {
+                            qEn: string;
+                            qHi: string;
+                            aEn: string;
+                            aHi: string;
+                        }[];
+                        imageKey: string | null;
+                        imageUrl: string | null;
+                        samagriKitId: string | null;
+                        attributes: {
+                            [key: string]: unknown;
+                        };
+                        position: number;
+                        modes: {
+                            /** @enum {string} */
+                            mode: "offline" | "online";
+                            durationMinutes: number;
+                            basePricePaise: number | null;
+                        }[];
+                        aliases: string[];
+                        publishedAt: string | null;
+                        createdAt: string;
+                        updatedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminCatalogController_getPuja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        /** @enum {string} */
+                        status: "draft" | "published" | "archived";
+                        categoryId: string | null;
+                        deityId: string | null;
+                        nameEn: string;
+                        nameHi: string;
+                        shortDescriptionEn: string | null;
+                        shortDescriptionHi: string | null;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        benefitsEn: string[];
+                        benefitsHi: string[];
+                        faqs: {
+                            qEn: string;
+                            qHi: string;
+                            aEn: string;
+                            aHi: string;
+                        }[];
+                        imageKey: string | null;
+                        imageUrl: string | null;
+                        samagriKitId: string | null;
+                        attributes: {
+                            [key: string]: unknown;
+                        };
+                        position: number;
+                        modes: {
+                            /** @enum {string} */
+                            mode: "offline" | "online";
+                            durationMinutes: number;
+                            basePricePaise: number | null;
+                        }[];
+                        aliases: string[];
+                        publishedAt: string | null;
+                        createdAt: string;
+                        updatedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminCatalogController_updatePuja: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slug?: string;
+                    categoryId?: string | null;
+                    deityId?: string | null;
+                    nameEn?: string;
+                    nameHi?: string;
+                    shortDescriptionEn?: string | null;
+                    shortDescriptionHi?: string | null;
+                    descriptionEn?: string | null;
+                    descriptionHi?: string | null;
+                    benefitsEn?: string[];
+                    benefitsHi?: string[];
+                    faqs?: {
+                        qEn: string;
+                        qHi: string;
+                        aEn: string;
+                        aHi: string;
+                    }[];
+                    samagriKitId?: string | null;
+                    attributes?: {
+                        [key: string]: unknown;
+                    };
+                    position?: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        /** @enum {string} */
+                        status: "draft" | "published" | "archived";
+                        categoryId: string | null;
+                        deityId: string | null;
+                        nameEn: string;
+                        nameHi: string;
+                        shortDescriptionEn: string | null;
+                        shortDescriptionHi: string | null;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        benefitsEn: string[];
+                        benefitsHi: string[];
+                        faqs: {
+                            qEn: string;
+                            qHi: string;
+                            aEn: string;
+                            aHi: string;
+                        }[];
+                        imageKey: string | null;
+                        imageUrl: string | null;
+                        samagriKitId: string | null;
+                        attributes: {
+                            [key: string]: unknown;
+                        };
+                        position: number;
+                        modes: {
+                            /** @enum {string} */
+                            mode: "offline" | "online";
+                            durationMinutes: number;
+                            basePricePaise: number | null;
+                        }[];
+                        aliases: string[];
+                        publishedAt: string | null;
+                        createdAt: string;
+                        updatedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminCatalogController_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        /** @enum {string} */
+                        status: "draft" | "published" | "archived";
+                        categoryId: string | null;
+                        deityId: string | null;
+                        nameEn: string;
+                        nameHi: string;
+                        shortDescriptionEn: string | null;
+                        shortDescriptionHi: string | null;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        benefitsEn: string[];
+                        benefitsHi: string[];
+                        faqs: {
+                            qEn: string;
+                            qHi: string;
+                            aEn: string;
+                            aHi: string;
+                        }[];
+                        imageKey: string | null;
+                        imageUrl: string | null;
+                        samagriKitId: string | null;
+                        attributes: {
+                            [key: string]: unknown;
+                        };
+                        position: number;
+                        modes: {
+                            /** @enum {string} */
+                            mode: "offline" | "online";
+                            durationMinutes: number;
+                            basePricePaise: number | null;
+                        }[];
+                        aliases: string[];
+                        publishedAt: string | null;
+                        createdAt: string;
+                        updatedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminCatalogController_unpublish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        /** @enum {string} */
+                        status: "draft" | "published" | "archived";
+                        categoryId: string | null;
+                        deityId: string | null;
+                        nameEn: string;
+                        nameHi: string;
+                        shortDescriptionEn: string | null;
+                        shortDescriptionHi: string | null;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        benefitsEn: string[];
+                        benefitsHi: string[];
+                        faqs: {
+                            qEn: string;
+                            qHi: string;
+                            aEn: string;
+                            aHi: string;
+                        }[];
+                        imageKey: string | null;
+                        imageUrl: string | null;
+                        samagriKitId: string | null;
+                        attributes: {
+                            [key: string]: unknown;
+                        };
+                        position: number;
+                        modes: {
+                            /** @enum {string} */
+                            mode: "offline" | "online";
+                            durationMinutes: number;
+                            basePricePaise: number | null;
+                        }[];
+                        aliases: string[];
+                        publishedAt: string | null;
+                        createdAt: string;
+                        updatedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminCatalogController_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        /** @enum {string} */
+                        status: "draft" | "published" | "archived";
+                        categoryId: string | null;
+                        deityId: string | null;
+                        nameEn: string;
+                        nameHi: string;
+                        shortDescriptionEn: string | null;
+                        shortDescriptionHi: string | null;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        benefitsEn: string[];
+                        benefitsHi: string[];
+                        faqs: {
+                            qEn: string;
+                            qHi: string;
+                            aEn: string;
+                            aHi: string;
+                        }[];
+                        imageKey: string | null;
+                        imageUrl: string | null;
+                        samagriKitId: string | null;
+                        attributes: {
+                            [key: string]: unknown;
+                        };
+                        position: number;
+                        modes: {
+                            /** @enum {string} */
+                            mode: "offline" | "online";
+                            durationMinutes: number;
+                            basePricePaise: number | null;
+                        }[];
+                        aliases: string[];
+                        publishedAt: string | null;
+                        createdAt: string;
+                        updatedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminCatalogController_setModes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    modes: {
+                        /** @enum {string} */
+                        mode: "offline" | "online";
+                        durationMinutes: number;
+                        basePricePaise: number | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        /** @enum {string} */
+                        status: "draft" | "published" | "archived";
+                        categoryId: string | null;
+                        deityId: string | null;
+                        nameEn: string;
+                        nameHi: string;
+                        shortDescriptionEn: string | null;
+                        shortDescriptionHi: string | null;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        benefitsEn: string[];
+                        benefitsHi: string[];
+                        faqs: {
+                            qEn: string;
+                            qHi: string;
+                            aEn: string;
+                            aHi: string;
+                        }[];
+                        imageKey: string | null;
+                        imageUrl: string | null;
+                        samagriKitId: string | null;
+                        attributes: {
+                            [key: string]: unknown;
+                        };
+                        position: number;
+                        modes: {
+                            /** @enum {string} */
+                            mode: "offline" | "online";
+                            durationMinutes: number;
+                            basePricePaise: number | null;
+                        }[];
+                        aliases: string[];
+                        publishedAt: string | null;
+                        createdAt: string;
+                        updatedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminCatalogController_setAliases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    aliases: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        /** @enum {string} */
+                        status: "draft" | "published" | "archived";
+                        categoryId: string | null;
+                        deityId: string | null;
+                        nameEn: string;
+                        nameHi: string;
+                        shortDescriptionEn: string | null;
+                        shortDescriptionHi: string | null;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        benefitsEn: string[];
+                        benefitsHi: string[];
+                        faqs: {
+                            qEn: string;
+                            qHi: string;
+                            aEn: string;
+                            aHi: string;
+                        }[];
+                        imageKey: string | null;
+                        imageUrl: string | null;
+                        samagriKitId: string | null;
+                        attributes: {
+                            [key: string]: unknown;
+                        };
+                        position: number;
+                        modes: {
+                            /** @enum {string} */
+                            mode: "offline" | "online";
+                            durationMinutes: number;
+                            basePricePaise: number | null;
+                        }[];
+                        aliases: string[];
+                        publishedAt: string | null;
+                        createdAt: string;
+                        updatedAt: string;
+                    };
+                };
+            };
+        };
+    };
+    AdminCatalogController_listFestivals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            nameEn: string;
+                            nameHi: string;
+                            descriptionEn: string | null;
+                            descriptionHi: string | null;
+                            startsOn: string;
+                            endsOn: string;
+                            imageUrl: string | null;
+                            imageKey: string | null;
+                            published: boolean;
+                            pujaIds: string[];
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminCatalogController_createFestival: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slug: string;
+                    nameEn: string;
+                    nameHi: string;
+                    descriptionEn?: string | null;
+                    descriptionHi?: string | null;
+                    startsOn: string;
+                    endsOn: string;
+                    /** @default false */
+                    published?: boolean;
+                    /** @default [] */
+                    pujaIds?: string[];
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        nameEn: string;
+                        nameHi: string;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        startsOn: string;
+                        endsOn: string;
+                        imageUrl: string | null;
+                        imageKey: string | null;
+                        published: boolean;
+                        pujaIds: string[];
+                    };
+                };
+            };
+        };
+    };
+    AdminCatalogController_deleteFestival: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCatalogController_updateFestival: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slug?: string;
+                    nameEn?: string;
+                    nameHi?: string;
+                    descriptionEn?: string | null;
+                    descriptionHi?: string | null;
+                    startsOn?: string;
+                    endsOn?: string;
+                    published?: boolean;
+                    pujaIds?: string[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        nameEn: string;
+                        nameHi: string;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        startsOn: string;
+                        endsOn: string;
+                        imageUrl: string | null;
+                        imageKey: string | null;
+                        published: boolean;
+                        pujaIds: string[];
+                    };
+                };
+            };
+        };
+    };
+    AdminCatalogController_setImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        imageKey: string;
+                        imageUrl: string | null;
+                    };
+                };
+            };
+        };
+    };
+    AdminCategoriesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            nameEn: string;
+                            nameHi: string;
+                            descriptionEn: string | null;
+                            descriptionHi: string | null;
+                            imageUrl: string | null;
+                            imageKey: string | null;
+                            position: number;
+                            active: boolean;
+                            pujaCount: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminCategoriesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slug: string;
+                    nameEn: string;
+                    nameHi: string;
+                    descriptionEn?: string | null;
+                    descriptionHi?: string | null;
+                    /** @default 0 */
+                    position?: number;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        nameEn: string;
+                        nameHi: string;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        imageUrl: string | null;
+                        imageKey: string | null;
+                        position: number;
+                        active: boolean;
+                        pujaCount: number;
+                    };
+                };
+            };
+        };
+    };
+    AdminCategoriesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminCategoriesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slug?: string;
+                    nameEn?: string;
+                    nameHi?: string;
+                    descriptionEn?: string | null;
+                    descriptionHi?: string | null;
+                    position?: number;
+                    active?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        nameEn: string;
+                        nameHi: string;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        imageUrl: string | null;
+                        imageKey: string | null;
+                        position: number;
+                        active: boolean;
+                        pujaCount: number;
+                    };
+                };
+            };
+        };
+    };
+    AdminDeitiesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            slug: string;
+                            nameEn: string;
+                            nameHi: string;
+                            descriptionEn: string | null;
+                            descriptionHi: string | null;
+                            imageUrl: string | null;
+                            imageKey: string | null;
+                            position: number;
+                            active: boolean;
+                            pujaCount: number;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    AdminDeitiesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slug: string;
+                    nameEn: string;
+                    nameHi: string;
+                    descriptionEn?: string | null;
+                    descriptionHi?: string | null;
+                    /** @default 0 */
+                    position?: number;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        nameEn: string;
+                        nameHi: string;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        imageUrl: string | null;
+                        imageKey: string | null;
+                        position: number;
+                        active: boolean;
+                        pujaCount: number;
+                    };
+                };
+            };
+        };
+    };
+    AdminDeitiesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AdminDeitiesController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    slug?: string;
+                    nameEn?: string;
+                    nameHi?: string;
+                    descriptionEn?: string | null;
+                    descriptionHi?: string | null;
+                    position?: number;
+                    active?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        slug: string;
+                        nameEn: string;
+                        nameHi: string;
+                        descriptionEn: string | null;
+                        descriptionHi: string | null;
+                        imageUrl: string | null;
+                        imageKey: string | null;
+                        position: number;
+                        active: boolean;
+                        pujaCount: number;
                     };
                 };
             };

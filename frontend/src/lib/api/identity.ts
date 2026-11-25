@@ -216,6 +216,13 @@ export const API_ERROR_CODES = [
   "EMAIL_IN_USE",
   "DOCUMENTS_NOT_ACCEPTED",
   "PASSWORD_CHANGE_REQUIRED",
+  // Phase 4: puja catalog (docs/PHASE4_CONTRACT.md)
+  "PUJA_NOT_FOUND",
+  "CATEGORY_NOT_FOUND",
+  "DEITY_NOT_FOUND",
+  "FESTIVAL_NOT_FOUND",
+  "PUBLISH_REQUIREMENTS_UNMET",
+  "IN_USE",
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

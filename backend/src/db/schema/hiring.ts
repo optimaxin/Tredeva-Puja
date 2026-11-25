@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   date,
   index,
@@ -22,7 +23,6 @@ import {
   type Gender,
   type InterviewOutcome,
 } from './pandit-enums.js';
-import { geographyPoint } from './geography.js';
 import type { EducationEntryRow } from './pandits.js';
 import { users } from './users.js';
 
@@ -60,9 +60,10 @@ export const hiringApplications = pgTable(
     experienceYears: integer('experience_years'),
     specializations: text('specializations').array().notNull().default([]),
     languages: text('languages').array().notNull().default([]),
-    serviceLocation: geographyPoint('service_location'),
-    serviceRadiusKm: integer('service_radius_km'),
-    serviceAddressText: text('service_address_text'),
+    /** Travel preferences (addendum 3). The radius only applies when travelOutsideCity is true. */
+    travelOutsideCity: boolean('travel_outside_city'),
+    travelOutsideIndia: boolean('travel_outside_india'),
+    travelRadiusKm: integer('travel_radius_km'),
     weeklyAvailability: jsonb('weekly_availability')
       .$type<WeeklyWindowJson[]>()
       .notNull()
@@ -96,7 +97,6 @@ export const hiringApplications = pgTable(
     index('hiring_applications_draft_idx')
       .on(t.updatedAt)
       .where(sql`${t.status} = 'draft'`),
-    index('hiring_applications_service_location_gist_idx').using('gist', t.serviceLocation),
     check('hiring_applications_status_check', sql`${t.status} in (${inList(HIRING_STATUSES)})`),
     check(
       'hiring_applications_gender_check',
@@ -107,12 +107,12 @@ export const hiringApplications = pgTable(
       sql`${t.experienceYears} is null or ${t.experienceYears} between 0 and 80`,
     ),
     check(
-      'hiring_applications_radius_check',
-      sql`${t.serviceRadiusKm} is null or ${t.serviceRadiusKm} between 1 and 100`,
+      'hiring_applications_travel_radius_check',
+      sql`${t.travelRadiusKm} is null or ${t.travelRadiusKm} between 1 and 3000`,
     ),
     check(
-      'hiring_applications_service_area_check',
-      sql`(${t.serviceLocation} is null) = (${t.serviceRadiusKm} is null)`,
+      'hiring_applications_travel_consistency_check',
+      sql`${t.travelRadiusKm} is null or ${t.travelOutsideCity} is true`,
     ),
     check('hiring_applications_education_check', sql`jsonb_typeof(${t.education}) = 'array'`),
     check('hiring_applications_weekly_check', sql`jsonb_typeof(${t.weeklyAvailability}) = 'array'`),

@@ -102,6 +102,7 @@ describe.skipIf(!url)(
       );
       await sql.unsafe(migration0006);
       await sql.unsafe(read('0007_hiring.sql')); // the users columns the repositories read
+      await sql.unsafe(read('0008_hiring_travel.sql')); // the pandit_profiles travel columns they map
       const db = { client: drizzle(sql, { schema }) } as unknown as DbService;
       staff = new DrizzleStaffRepository(db);
       users = new DrizzleUsersRepository(db);

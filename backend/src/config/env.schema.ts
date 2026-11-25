@@ -146,6 +146,29 @@ export const envSchema = z
         .default('kyc-documents'),
     ),
 
+    /**
+     * Cloudflare R2 (S3-compatible) for PUBLIC catalog images (docs/PHASE4_CONTRACT.md, decision 8). Server
+     * only. Without the four R2_* credentials in dev, image uploads answer 503 STORAGE_NOT_CONFIGURED.
+     */
+    R2_ACCOUNT_ID: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^[a-f0-9]{32}$/i, 'must be the 32-character Cloudflare account id')
+        .optional(),
+    ),
+    R2_ACCESS_KEY_ID: optionalString,
+    R2_SECRET_ACCESS_KEY: optionalString,
+    R2_BUCKET: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, 'must be an R2 bucket name')
+        .optional(),
+    ),
+    /** Public origin that serves the bucket (custom domain or r2.dev), e.g. https://img.tredevapuja.com */
+    R2_PUBLIC_BASE_URL: urlWithProtocol(['https:', 'http:'], 'R2 public base URL'),
+
     RATE_LIMIT_TTL_SECONDS: z.coerce.number().int().min(1).default(60),
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(120),
 
@@ -199,6 +222,14 @@ export const envSchema = z
         'SUPABASE_SERVICE_ROLE_KEY',
         'required when APP_ENV is staging or prod (private KYC bucket; server only)',
       ],
+      ['R2_ACCOUNT_ID', 'required when APP_ENV is staging or prod (public catalog images)'],
+      ['R2_ACCESS_KEY_ID', 'required when APP_ENV is staging or prod (public catalog images)'],
+      [
+        'R2_SECRET_ACCESS_KEY',
+        'required when APP_ENV is staging or prod (public catalog images; server only)',
+      ],
+      ['R2_BUCKET', 'required when APP_ENV is staging or prod (public catalog images)'],
+      ['R2_PUBLIC_BASE_URL', 'required when APP_ENV is staging or prod (public catalog images)'],
     ];
     for (const [key, message] of required) {
       const value = env[key];

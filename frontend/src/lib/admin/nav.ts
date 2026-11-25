@@ -2,7 +2,14 @@ import type { Role } from "@/lib/api/identity";
 import { hasPermission, isFullAccess, type Permission } from "@/lib/permissions";
 
 export type AdminNavKey =
-  "dashboard" | "hiring" | "pandits" | "training" | "policies" | "users" | "staff";
+  | "dashboard"
+  | "hiring"
+  | "pandits"
+  | "catalog"
+  | "training"
+  | "policies"
+  | "users"
+  | "staff";
 
 export interface AdminNavItem {
   href: string;
@@ -20,6 +27,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { href: "/admin", key: "dashboard", exact: true },
   { href: "/admin/hiring", key: "hiring", exact: false, permission: "hiring.view" },
   { href: "/admin/pandits", key: "pandits", exact: false, permission: "pandits.view" },
+  { href: "/admin/catalog", key: "catalog", exact: false, permission: "catalog.manage" },
   {
     href: "/admin/training",
     key: "training",

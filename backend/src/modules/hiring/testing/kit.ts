@@ -26,7 +26,7 @@ import { createInMemoryHiring } from './in-memory.js';
 export interface FillOverrides {
   aadhaar?: string;
   pan?: string;
-  email?: string | null;
+  email?: string;
 }
 
 let seq = 0;
@@ -149,9 +149,9 @@ export function createHiringKit(options: { captcha?: CaptchaVerifier; env?: Part
           experienceYears: 12,
           specializations: ['satyanarayan-katha', 'griha-pravesh'],
           languages: ['hi', 'sa'],
-          serviceLocation: { latitude: 25.3176, longitude: 82.9739 },
-          serviceRadiusKm: 15,
-          serviceAddressText: 'Varanasi, Uttar Pradesh',
+          travelOutsideCity: true,
+          travelOutsideIndia: false,
+          travelRadiusKm: 250,
           weeklyAvailability: [
             { weekday: 1, start: '06:00', end: '12:00' },
             { weekday: 6, start: '06:00', end: '18:00' },

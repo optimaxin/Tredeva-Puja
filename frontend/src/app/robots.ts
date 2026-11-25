@@ -11,7 +11,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        // The generated OpenGraph cards live under /api/og; the longer rule wins over the /api/ disallow.
+        allow: ["/", "/api/og/"],
         disallow: [
           "/api/",
           ...locales.flatMap((l) => privatePaths.map((p) => `/${l}/${p}`)),

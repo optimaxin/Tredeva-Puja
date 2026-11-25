@@ -27,6 +27,10 @@ export interface PanditRecord {
   serviceLongitude: number | null;
   serviceRadiusKm: number | null;
   serviceAddressText: string | null;
+  /** Travel preferences copied from the hiring application (not exposed by the pandit API yet). */
+  travelOutsideCity: boolean | null;
+  travelOutsideIndia: boolean | null;
+  travelRadiusKm: number | null;
   /** AES-GCM envelope. Never leaves the service layer. */
   panEnc: string | null;
   panHash: string | null;

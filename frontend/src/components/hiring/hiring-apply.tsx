@@ -32,12 +32,12 @@ import {
 import { cn } from "@/lib/utils";
 import { HiringShell } from "./hiring-shell";
 import {
-  AreaStep,
   ContactStep,
   DocumentsStep,
   PersonalStep,
   ProfessionalStep,
   ScheduleStep,
+  TravelStep,
   type HiringStepProps,
 } from "./hiring-steps";
 import { getTurnstileSiteKey, Turnstile } from "./turnstile";
@@ -51,7 +51,7 @@ const STEP_COMPONENTS: Record<
   personal: PersonalStep,
   documents: DocumentsStep,
   professional: ProfessionalStep,
-  area: AreaStep,
+  travel: TravelStep,
   schedule: ScheduleStep,
 };
 

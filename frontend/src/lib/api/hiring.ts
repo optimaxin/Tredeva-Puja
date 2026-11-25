@@ -4,13 +4,7 @@
  * Firebase `Authorization` header (so a signed-in visitor's session is not sent along).
  */
 import type { DocumentKind } from "@/lib/pandit-constants";
-import type {
-  DocumentSummary,
-  EducationEntry,
-  Gender,
-  GeoPoint,
-  WeeklyWindow,
-} from "./pandit";
+import type { DocumentSummary, EducationEntry, Gender, WeeklyWindow } from "./pandit";
 import { createSender, enc, query, type ApiOptions } from "./send";
 
 export const HIRING_STATUSES = [
@@ -42,9 +36,11 @@ export interface HiringApplication {
   experienceYears: number | null;
   specializations: string[];
   languages: string[];
-  serviceLocation: GeoPoint | null;
-  serviceRadiusKm: number | null;
-  serviceAddressText: string | null;
+  /** Answers from the Travel step (null = not answered yet). Base location is city + state. */
+  travelOutsideCity: boolean | null;
+  travelOutsideIndia: boolean | null;
+  /** 1..3000 km; only set while `travelOutsideCity` is true. */
+  travelRadiusKm: number | null;
   weeklyAvailability: WeeklyWindow[];
   panLast4: string | null;
   aadhaarProvided: boolean;
@@ -61,7 +57,7 @@ export interface HiringApplication {
 export interface UpdateHiringInput {
   fullName?: string;
   phone?: string;
-  email?: string | null;
+  email?: string;
   city?: string;
   state?: string;
   dateOfBirth?: string;
@@ -71,9 +67,10 @@ export interface UpdateHiringInput {
   experienceYears?: number;
   specializations?: string[];
   languages?: string[];
-  serviceLocation?: GeoPoint;
-  serviceRadiusKm?: number;
-  serviceAddressText?: string | null;
+  travelOutsideCity?: boolean;
+  travelOutsideIndia?: boolean;
+  /** null clears it (sent when outside-city is "no"). */
+  travelRadiusKm?: number | null;
   weeklyAvailability?: WeeklyWindow[];
   panNumber?: string;
   aadhaarNumber?: string;

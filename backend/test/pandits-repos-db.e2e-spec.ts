@@ -90,6 +90,10 @@ describe.skipIf(!url)('pandit repositories (real Postgres)', { timeout: 90_000 }
     });
     await sql.unsafe(read('0001_identity.sql'));
     await sql.unsafe(migration0005);
+    // 0006 -> 0008 add the staff/hiring tables and the pandit travel columns the drizzle schema now maps.
+    await sql.unsafe(read('0006_staff.sql'));
+    await sql.unsafe(read('0007_hiring.sql'));
+    await sql.unsafe(read('0008_hiring_travel.sql'));
     const db = { client: drizzle(sql, { schema }) } as unknown as DbService;
     pandits = new DrizzlePanditsRepository(db);
     training = new DrizzleTrainingRepository(db);

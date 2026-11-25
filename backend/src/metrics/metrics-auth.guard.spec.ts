@@ -18,6 +18,11 @@ const prodEnv = validateEnv({
   PII_HASH_PEPPER: 'p'.repeat(32),
   SUPABASE_URL: 'https://abc.supabase.co',
   SUPABASE_SERVICE_ROLE_KEY: 's'.repeat(40),
+  R2_ACCOUNT_ID: 'a'.repeat(32),
+  R2_ACCESS_KEY_ID: 'k'.repeat(20),
+  R2_SECRET_ACCESS_KEY: 's'.repeat(40),
+  R2_BUCKET: 'tredeva-public',
+  R2_PUBLIC_BASE_URL: 'https://img.example.com',
 });
 
 describe('MetricsAuthGuard', () => {

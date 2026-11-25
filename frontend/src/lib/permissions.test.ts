@@ -21,7 +21,7 @@ import {
 } from "./permissions";
 
 describe("catalogue", () => {
-  it("matches the contract's permissions (eight staff features plus four hiring ones)", () => {
+  it("matches the contract's permissions (eight staff features, four hiring ones and catalog.manage)", () => {
     expect([...PERMISSIONS]).toEqual([
       "pandits.view",
       "pandits.documents",
@@ -35,6 +35,7 @@ describe("catalogue", () => {
       "hiring.documents",
       "hiring.review",
       "hiring.accounts",
+      "catalog.manage",
     ]);
   });
 

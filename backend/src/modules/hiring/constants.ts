@@ -20,6 +20,10 @@ export const DRAFT_TTL_DAYS = 14;
 export const MAX_HIRING_DOCUMENTS_PER_MULTI_KIND = 5;
 export const MAX_WEEKLY_WINDOWS = 21;
 
+/** How far (km) a pandit who travels outside their city may say they will go. */
+export const MIN_TRAVEL_RADIUS_KM = 1;
+export const MAX_TRAVEL_RADIUS_KM = 3000;
+
 /** Documents that must be accepted before an account can be created. */
 export const REQUIRED_ACCEPTED_KINDS = ['photo', 'aadhaar', 'pan'] as const;
 

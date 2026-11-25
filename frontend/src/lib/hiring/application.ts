@@ -14,24 +14,21 @@ import type { DocumentKind } from "@/lib/pandit-constants";
 import { LIMITS } from "@/lib/pandit-constants";
 import {
   ageOn,
-  validateArea,
   validateEducation,
   validateExpertise,
   validateIdentity,
-  type AreaValues,
   type EducationValues,
   type IdentityValues,
 } from "@/lib/pandit/application";
 import { validateWeekly, type WeeklyProblem } from "@/lib/pandit/availability";
 
 export {
-  areaPayload,
   educationPayload,
   hasErrors,
   identityPayload,
   checkFile,
 } from "@/lib/pandit/application";
-export type { AreaValues, EducationValues, IdentityValues };
+export type { EducationValues, IdentityValues };
 
 // ---------------------------------------------------------------------------------------
 // Steps and checklist
@@ -42,7 +39,7 @@ export const HIRING_STEPS = [
   "personal",
   "documents",
   "professional",
-  "area",
+  "travel",
   "schedule",
   "review",
 ] as const;
@@ -52,7 +49,9 @@ export type HiringStep = (typeof HIRING_STEPS)[number];
 export const HIRING_CHECKLIST_KEYS = [
   "fullName",
   "phone",
+  "email",
   "dateOfBirth",
+  "gender",
   "photo",
   "aadhaar",
   "pan",
@@ -60,7 +59,7 @@ export const HIRING_CHECKLIST_KEYS = [
   "experience",
   "specializations",
   "languages",
-  "serviceArea",
+  "travel",
   "schedule",
   "consent",
 ] as const;
@@ -69,7 +68,9 @@ export type HiringChecklistKey = (typeof HIRING_CHECKLIST_KEYS)[number];
 export const STEP_FOR_ITEM: Record<HiringChecklistKey, HiringStep> = {
   fullName: "contact",
   phone: "contact",
+  email: "contact",
   dateOfBirth: "personal",
+  gender: "personal",
   photo: "documents",
   aadhaar: "documents",
   pan: "documents",
@@ -77,7 +78,7 @@ export const STEP_FOR_ITEM: Record<HiringChecklistKey, HiringStep> = {
   experience: "professional",
   specializations: "professional",
   languages: "professional",
-  serviceArea: "area",
+  travel: "travel",
   schedule: "schedule",
   consent: "review",
 };
@@ -89,7 +90,9 @@ export type HiringChecklistSource = Pick<
   HiringApplication,
   | "fullName"
   | "phone"
+  | "email"
   | "dateOfBirth"
+  | "gender"
   | "documents"
   | "aadhaarProvided"
   | "panLast4"
@@ -97,8 +100,9 @@ export type HiringChecklistSource = Pick<
   | "experienceYears"
   | "specializations"
   | "languages"
-  | "serviceLocation"
-  | "serviceRadiusKm"
+  | "travelOutsideCity"
+  | "travelOutsideIndia"
+  | "travelRadiusKm"
   | "weeklyAvailability"
   | "consentAcceptedAt"
 >;
@@ -108,7 +112,9 @@ export function computeMissing(app: HiringChecklistSource): HiringChecklistKey[]
   const missing: HiringChecklistKey[] = [];
   if (!app.fullName?.trim()) missing.push("fullName");
   if (!app.phone) missing.push("phone");
+  if (!app.email) missing.push("email");
   if (!app.dateOfBirth) missing.push("dateOfBirth");
+  if (!app.gender) missing.push("gender");
   if (!hasDoc(app.documents, "photo")) missing.push("photo");
   if (!hasDoc(app.documents, "aadhaar") || !app.aadhaarProvided) missing.push("aadhaar");
   if (!hasDoc(app.documents, "pan") || !app.panLast4) missing.push("pan");
@@ -116,7 +122,7 @@ export function computeMissing(app: HiringChecklistSource): HiringChecklistKey[]
   if (app.experienceYears === null) missing.push("experience");
   if (app.specializations.length < 1) missing.push("specializations");
   if (app.languages.length < 1) missing.push("languages");
-  if (!app.serviceLocation || app.serviceRadiusKm === null) missing.push("serviceArea");
+  if (!isTravelAnswered(app)) missing.push("travel");
   if (app.weeklyAvailability.length < 1) missing.push("schedule");
   if (!app.consentAcceptedAt) missing.push("consent");
   return missing;
@@ -201,7 +207,8 @@ export function validateContact(
   if (!v.phone.trim()) e.phone = "required";
   else if (!normalisePhone(v.phone)) e.phone = "phone";
   const email = v.email.trim();
-  if (email && !EMAIL_PATTERN.test(email)) e.email = "email";
+  if (!email) e.email = "required";
+  else if (!EMAIL_PATTERN.test(email)) e.email = "email";
   else if (email.length > 160) e.email = "tooLong";
   const city = v.city.trim();
   if (!city) e.city = "required";
@@ -215,7 +222,7 @@ export function contactPayload(v: ContactValues): UpdateHiringInput {
   return {
     fullName: v.fullName.trim(),
     phone: normalisePhone(v.phone) ?? v.phone.trim(),
-    email: v.email.trim() === "" ? null : v.email.trim(),
+    email: v.email.trim(),
     city: v.city.trim(),
     state: v.state,
   };
@@ -248,6 +255,7 @@ export function validatePersonal(
     if (age === null) e.dateOfBirth = "invalidDate";
     else if (age < 18 || age > 90) e.dateOfBirth = "ageRange";
   }
+  if (!v.gender) e.gender = "required";
   if (v.bio.length > LIMITS.bio) e.bio = "tooLong";
   return e;
 }
@@ -261,10 +269,10 @@ export function personalPayload(v: PersonalValues): UpdateHiringInput {
 }
 
 // ---------------------------------------------------------------------------------------
-// Documents + identity numbers, professional, area: reuse the pandit validators
+// Documents + identity numbers, professional: reuse the pandit validators
 // ---------------------------------------------------------------------------------------
 
-export { validateIdentity, validateEducation, validateExpertise, validateArea };
+export { validateIdentity, validateEducation, validateExpertise };
 
 export const educationFromApp = (app: HiringApplication): EducationValues => ({
   entries: app.education.map((e) => ({
@@ -275,12 +283,71 @@ export const educationFromApp = (app: HiringApplication): EducationValues => ({
   experienceYears: app.experienceYears === null ? "" : String(app.experienceYears),
 });
 
-export const areaFromApp = (app: HiringApplication): AreaValues => ({
-  latitude: app.serviceLocation?.latitude ?? null,
-  longitude: app.serviceLocation?.longitude ?? null,
-  radiusKm: app.serviceRadiusKm === null ? "25" : String(app.serviceRadiusKm),
-  addressText: app.serviceAddressText ?? "",
+// ---------------------------------------------------------------------------------------
+// Travel: outside the city / outside India / how far (replaces the old map + radius step)
+// ---------------------------------------------------------------------------------------
+
+export const TRAVEL_RADIUS_MIN = 1;
+export const TRAVEL_RADIUS_MAX = 3000;
+/** Quick picks shown next to the radius input (km). */
+export const TRAVEL_RADIUS_CHOICES = [25, 50, 100, 250, 500, 1000] as const;
+
+export type YesNo = "" | "yes" | "no";
+
+export interface TravelValues {
+  outsideCity: YesNo;
+  outsideIndia: YesNo;
+  /** Typed text; only meaningful while `outsideCity` is "yes". */
+  radiusKm: string;
+}
+
+const toYesNo = (v: boolean | null): YesNo => (v === null ? "" : v ? "yes" : "no");
+
+export const travelFromApp = (app: HiringApplication): TravelValues => ({
+  outsideCity: toYesNo(app.travelOutsideCity),
+  outsideIndia: toYesNo(app.travelOutsideIndia),
+  radiusKm: app.travelRadiusKm === null ? "" : String(app.travelRadiusKm),
 });
+
+/** Same rule as the API: both questions answered, and a radius whenever "outside city" is yes. */
+export function isTravelAnswered(
+  app: Pick<
+    HiringApplication,
+    "travelOutsideCity" | "travelOutsideIndia" | "travelRadiusKm"
+  >,
+): boolean {
+  if (app.travelOutsideCity === null || app.travelOutsideIndia === null) return false;
+  return app.travelOutsideCity ? app.travelRadiusKm !== null : true;
+}
+
+const WHOLE_NUMBER = /^[0-9]{1,4}$/;
+
+export function validateTravel(
+  v: TravelValues,
+): Partial<Record<keyof TravelValues, string>> {
+  const e: Partial<Record<keyof TravelValues, string>> = {};
+  if (!v.outsideCity) e.outsideCity = "required";
+  if (!v.outsideIndia) e.outsideIndia = "required";
+  if (v.outsideCity === "yes") {
+    const text = v.radiusKm.trim();
+    const n = Number(text);
+    if (!text) e.radiusKm = "required";
+    else if (!WHOLE_NUMBER.test(text) || n < TRAVEL_RADIUS_MIN || n > TRAVEL_RADIUS_MAX) {
+      e.radiusKm = "travelRadius";
+    }
+  }
+  return e;
+}
+
+/** The radius is dropped (sent as null) whenever the applicant will not leave the city. */
+export function travelPayload(v: TravelValues): UpdateHiringInput {
+  const outsideCity = v.outsideCity === "yes";
+  return {
+    travelOutsideCity: outsideCity,
+    travelOutsideIndia: v.outsideIndia === "yes",
+    travelRadiusKm: outsideCity ? Number(v.radiusKm.trim()) : null,
+  };
+}
 
 // ---------------------------------------------------------------------------------------
 // Weekly schedule

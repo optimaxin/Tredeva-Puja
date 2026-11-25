@@ -26,7 +26,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "prepare": "node scripts/prepare.mjs",
-    "db:apply": "node scripts/migrate.mjs"
+    "db:apply": "node scripts/migrate.mjs",
+    "db:seed:catalog": "node scripts/seed-catalog.mjs"
   },
   "lint-staged": {
     "*.ts": [

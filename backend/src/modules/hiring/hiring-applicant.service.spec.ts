@@ -117,7 +117,9 @@ describe('HiringApplicantService: saving the application', () => {
     expect(empty.checklist.missing).toEqual([
       'fullName',
       'phone',
+      'email',
       'dateOfBirth',
+      'gender',
       'photo',
       'aadhaar',
       'pan',
@@ -125,12 +127,37 @@ describe('HiringApplicantService: saving the application', () => {
       'experience',
       'specializations',
       'languages',
-      'serviceArea',
+      'travel',
       'schedule',
       'consent',
     ]);
     const filled = await kit.fill(record);
     expect((await kit.applicant.get(filled)).checklist).toEqual({ complete: true, missing: [] });
+  });
+
+  it('email is mandatory: a complete application without it cannot be submitted', async () => {
+    const kit = createHiringKit();
+    const { record } = await kit.draft();
+    const filled = await kit.fill(record);
+    // Everything else complete; strip only the email the way a stale/legacy row would look.
+    await kit.mem.hiring.update(filled.id, { emailEnc: null, emailHash: null }, ['draft']);
+    const fresh = (await kit.mem.hiring.findById(filled.id))!;
+    expect((await kit.applicant.get(fresh)).checklist.missing).toEqual(['email']);
+    const err = await errorOf(kit.applicant.submit(fresh));
+    expect(err.code).toBe('APPLICATION_INCOMPLETE');
+    expect((err.details as { missing: string[] }).missing).toEqual(['email']);
+  });
+
+  it('gender is mandatory: a complete application without it cannot be submitted', async () => {
+    const kit = createHiringKit();
+    const { record } = await kit.draft();
+    const filled = await kit.fill(record);
+    await kit.mem.hiring.update(filled.id, { gender: null }, ['draft']);
+    const fresh = (await kit.mem.hiring.findById(filled.id))!;
+    expect((await kit.applicant.get(fresh)).checklist.missing).toEqual(['gender']);
+    const err = await errorOf(kit.applicant.submit(fresh));
+    expect(err.code).toBe('APPLICATION_INCOMPLETE');
+    expect((err.details as { missing: string[] }).missing).toEqual(['gender']);
   });
 
   it('aadhaar and pan stay missing until BOTH the number and the document are on file', async () => {
@@ -298,6 +325,84 @@ describe('HiringApplicantService: documents', () => {
       'db down',
     );
     expect(kit.storage.objects.size).toBe(0);
+  });
+});
+
+describe('HiringApplicantService: travel preferences', () => {
+  async function setup() {
+    const kit = createHiringKit();
+    const { record } = await kit.draft();
+    const travel = async (body: Parameters<typeof kit.applicant.patch>[1]) => {
+      const fresh = (await kit.mem.hiring.findById(record.id))!;
+      return kit.applicant.patch(fresh, body, IP);
+    };
+    return { kit, travel };
+  }
+
+  it('is missing until both questions are answered', async () => {
+    const { travel } = await setup();
+    expect((await travel({ bio: 'x' })).checklist.missing).toContain('travel');
+    expect((await travel({ travelOutsideCity: false })).checklist.missing).toContain('travel');
+    expect((await travel({ travelOutsideIndia: false })).checklist.missing).not.toContain('travel');
+  });
+
+  it('outside city = yes needs a radius', async () => {
+    const { travel } = await setup();
+    await travel({ travelOutsideIndia: false });
+    const noRadius = await travel({ travelOutsideCity: true });
+    expect(noRadius.travelRadiusKm).toBeNull();
+    expect(noRadius.checklist.missing).toContain('travel');
+    const withRadius = await travel({ travelRadiusKm: 250 });
+    expect(withRadius).toMatchObject({ travelOutsideCity: true, travelRadiusKm: 250 });
+    expect(withRadius.checklist.missing).not.toContain('travel');
+  });
+
+  it('outside city = no clears the radius, also when one is sent along with it', async () => {
+    const { travel } = await setup();
+    await travel({ travelOutsideIndia: true, travelOutsideCity: true, travelRadiusKm: 400 });
+    const cleared = await travel({ travelOutsideCity: false });
+    expect(cleared).toMatchObject({ travelOutsideCity: false, travelRadiusKm: null });
+    expect(cleared.checklist.missing).not.toContain('travel');
+
+    const ignored = await travel({ travelOutsideCity: false, travelRadiusKm: 100 });
+    expect(ignored.travelRadiusKm).toBeNull();
+  });
+
+  it('a radius sent while outside city is not yes is ignored, never an error', async () => {
+    const { travel } = await setup();
+    // unanswered
+    expect((await travel({ travelRadiusKm: 50 })).travelRadiusKm).toBeNull();
+    // answered no
+    await travel({ travelOutsideCity: false });
+    expect((await travel({ travelRadiusKm: 50 })).travelRadiusKm).toBeNull();
+  });
+
+  it('going outside India is independent of travelling outside the city', async () => {
+    const { travel } = await setup();
+    const a = await travel({ travelOutsideCity: false, travelOutsideIndia: true });
+    expect(a).toMatchObject({ travelOutsideCity: false, travelOutsideIndia: true });
+    expect(a.checklist.missing).not.toContain('travel');
+    const b = await travel({
+      travelOutsideCity: true,
+      travelRadiusKm: 80,
+      travelOutsideIndia: false,
+    });
+    expect(b).toMatchObject({
+      travelOutsideCity: true,
+      travelOutsideIndia: false,
+      travelRadiusKm: 80,
+    });
+  });
+
+  it('keeps the radius when only the answer to the India question changes', async () => {
+    const { travel } = await setup();
+    await travel({ travelOutsideCity: true, travelOutsideIndia: false, travelRadiusKm: 300 });
+    const v = await travel({ travelOutsideIndia: true });
+    expect(v).toMatchObject({
+      travelOutsideCity: true,
+      travelOutsideIndia: true,
+      travelRadiusKm: 300,
+    });
   });
 });
 

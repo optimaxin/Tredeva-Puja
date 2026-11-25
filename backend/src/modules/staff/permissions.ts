@@ -26,6 +26,8 @@ export const PERMISSION_DESCRIPTIONS: Readonly<Record<Permission, string>> = {
   'hiring.review':
     'Request changes, schedule interviews, pass, reject or reopen hiring applications',
   'hiring.accounts': 'Create pandit accounts for passed applicants and reset their passwords',
+  'catalog.manage':
+    'Create and edit pujas, categories, deities and festivals; publish pujas; upload images',
 };
 
 /** Sorted in catalogue order, de-duplicated. */

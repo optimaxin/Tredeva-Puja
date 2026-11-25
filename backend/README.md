@@ -358,7 +358,7 @@ Contract: `docs/PHASE3_CONTRACT.md` ("Phase 3 addendum"). Migration:
 ## Public pandit hiring (Phase 3 addendum 2, `src/modules/hiring`)
 
 Contract: `docs/PHASE3_CONTRACT.md` ("Phase 3 addendum 2"). Migration:
-`infra/supabase/migrations/0007_hiring.sql` (apply with `npm run db:apply`; needs 0005 and 0006 first).
+`infra/supabase/migrations/0007_hiring.sql` and `0008_hiring_travel.sql` (apply with `npm run db:apply`; need 0005 and 0006 first; 0008 replaces the hiring map fields with travel preferences).
 
 **Flow.** Anyone (no login) fills the public form -> staff screen it -> an admin creates the pandit's
 account (login email + temporary password) -> the pandit logs in, must change the password, finishes

@@ -10,8 +10,10 @@ import { SHOW_SAMPLE_CONTENT } from "./sample-content";
  *   invented content on them, so those builds stay out of search results.
  * - "/become-a-pandit" (the hiring landing page) is a plain explainer with no sample data,
  *   so it follows the same rule. Its /apply and /status pages are always noindex.
- * - "/pujas" and "/temples" (Temple Pujas) are launching-soon pages: noindex everywhere,
- *   hence never listed.
+ * - "/temples" (Temple Pujas) is a launching-soon page: noindex everywhere, hence never listed.
+ * - The puja catalog pages (/pujas and everything under it, /puja-category, /deity, /festivals) are real
+ *   data from the API and are added to the sitemap dynamically (src/app/sitemap.ts) once published pujas
+ *   exist. Their robots metadata comes from src/lib/catalog/metadata.ts (noindex on sample/staging builds).
  */
 const ALWAYS = ["/"] as const;
 const PRODUCTION_ONLY = ["/about", "/chadava", "/become-a-pandit"] as const;

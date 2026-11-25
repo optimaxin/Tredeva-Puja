@@ -59,6 +59,10 @@ describe.skipIf(!url)('0005_pandits.sql (real Postgres)', { timeout: 90_000 }, (
     });
     await sql.unsafe(read('0001_identity.sql'));
     await sql.unsafe(migrationWithoutBucket);
+    // 0006 -> 0008 add the staff/hiring tables and the pandit travel columns the drizzle schema now maps.
+    await sql.unsafe(read('0006_staff.sql'));
+    await sql.unsafe(read('0007_hiring.sql'));
+    await sql.unsafe(read('0008_hiring_travel.sql'));
     db = drizzle(sql, { schema });
   });
 

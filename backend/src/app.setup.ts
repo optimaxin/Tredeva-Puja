@@ -11,6 +11,10 @@ import type { Env } from './config/env.schema.js';
 import { createHttpMetricsMiddleware } from './metrics/http-metrics.middleware.js';
 import { MetricsService } from './metrics/metrics.service.js';
 import {
+  CATALOG_ADMIN_PATH,
+  createImageUploadParser,
+} from './modules/catalog/image-upload.middleware.js';
+import {
   createDocumentUploadParser,
   DOCUMENT_UPLOAD_PATH,
   HIRING_UPLOAD_PATH,
@@ -58,7 +62,13 @@ export async function configureApp(app: INestApplication, env: Env): Promise<voi
     origin: env.CORS_ORIGINS.length > 0 ? env.CORS_ORIGINS : DEFAULT_DEV_ORIGINS,
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key', 'X-Request-Id'],
+    allowedHeaders: [
+      'Authorization',
+      'Content-Type',
+      'Idempotency-Key',
+      'X-Request-Id',
+      'X-Hiring-Token',
+    ],
     exposedHeaders: ['X-Request-Id', 'Idempotent-Replayed', 'Retry-After'],
     maxAge: 600,
   });
@@ -67,6 +77,7 @@ export async function configureApp(app: INestApplication, env: Env): Promise<voi
   // everything else keeps Nest's JSON parser.
   express.use(DOCUMENT_UPLOAD_PATH, createDocumentUploadParser());
   express.use(HIRING_UPLOAD_PATH, createDocumentUploadParser(['authorization', 'x-hiring-token']));
+  express.use(CATALOG_ADMIN_PATH, createImageUploadParser());
 
   express.setGlobalPrefix(API_PREFIX, { exclude: UNPREFIXED_ROUTES });
   express.enableShutdownHooks();

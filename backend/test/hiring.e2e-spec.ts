@@ -169,9 +169,9 @@ describe('Public pandit hiring (e2e)', () => {
         experienceYears: 12,
         specializations: ['satyanarayan-katha', 'griha-pravesh'],
         languages: ['hi', 'sa'],
-        serviceLocation: { latitude: 25.3176, longitude: 82.9739 },
-        serviceRadiusKm: 15,
-        serviceAddressText: 'Varanasi, Uttar Pradesh',
+        travelOutsideCity: true,
+        travelOutsideIndia: false,
+        travelRadiusKm: 250,
         weeklyAvailability: [
           { weekday: 1, start: '06:00', end: '12:00' },
           { weekday: 6, start: '06:00', end: '18:00' },
@@ -361,17 +361,24 @@ describe('Public pandit hiring (e2e)', () => {
       const res = await pub('post', '/hiring/applications/me/submit', d.accessToken);
       expect(res.status).toBe(409);
       expect(res.body.error.code).toBe('APPLICATION_INCOMPLETE');
-      expect(res.body.error.details.missing).toEqual(
-        expect.arrayContaining([
-          'fullName',
-          'phone',
-          'photo',
-          'aadhaar',
-          'pan',
-          'schedule',
-          'consent',
-        ]),
-      );
+      // exactly these keys, in this order (the frontend maps them to copy)
+      expect(res.body.error.details.missing).toEqual([
+        'fullName',
+        'phone',
+        'email',
+        'dateOfBirth',
+        'gender',
+        'photo',
+        'aadhaar',
+        'pan',
+        'education',
+        'experience',
+        'specializations',
+        'languages',
+        'travel',
+        'schedule',
+        'consent',
+      ]);
 
       const s = await fillAndSubmit();
       expect(s.application).toMatchObject({
@@ -386,6 +393,83 @@ describe('Public pandit hiring (e2e)', () => {
       expect(locked.body.error.code).toBe('APPLICATION_LOCKED');
       expect((await upload(s.accessToken, 'other', JPEG, 'image/jpeg')).status).toBe(409);
       expect((await pub('post', '/hiring/applications/me/submit', s.accessToken)).status).toBe(409);
+    });
+
+    it('gender is mandatory: everything else filled in, no gender -> 409 naming only gender', async () => {
+      const d = await newDraft();
+      const id = nextIdentity();
+      await pub('patch', '/hiring/applications/me', d.accessToken)
+        .send({
+          fullName: 'Pt. Ramesh Sharma',
+          phone: '98765 43210',
+          email: 'ramesh@example.com',
+          city: 'Varanasi',
+          state: 'Uttar Pradesh',
+          dateOfBirth: '1985-04-12',
+          education: [{ degree: 'Shastri', institution: 'SSU', year: 2005 }],
+          experienceYears: 12,
+          specializations: ['satyanarayan-katha'],
+          languages: ['hi'],
+          travelOutsideCity: false,
+          travelOutsideIndia: true,
+          weeklyAvailability: [{ weekday: 1, start: '06:00', end: '12:00' }],
+          aadhaarNumber: id.aadhaar,
+          panNumber: id.pan,
+          consent: true,
+        })
+        .expect(200);
+      await upload(d.accessToken, 'photo', JPEG, 'image/jpeg').expect(201);
+      await upload(d.accessToken, 'aadhaar', PNG, 'image/png').expect(201);
+      await upload(d.accessToken, 'pan', PDF, 'application/pdf').expect(201);
+      const res = await pub('post', '/hiring/applications/me/submit', d.accessToken);
+      expect(res.status).toBe(409);
+      expect(res.body.error.details.missing).toEqual(['gender']);
+      // a null gender can never be sent to clear it
+      expect(
+        (await pub('patch', '/hiring/applications/me', d.accessToken).send({ gender: null }))
+          .status,
+      ).toBe(400);
+      await pub('patch', '/hiring/applications/me', d.accessToken)
+        .send({ gender: 'female' })
+        .expect(200);
+      await pub('post', '/hiring/applications/me/submit', d.accessToken).expect(200);
+    });
+
+    it('the map is gone: serviceLocation / serviceRadiusKm / serviceAddressText are 400', async () => {
+      const d = await newDraft();
+      for (const body of [
+        { serviceLocation: { latitude: 25.3, longitude: 82.9 }, serviceRadiusKm: 15 },
+        { serviceRadiusKm: 15 },
+        { serviceAddressText: 'Varanasi' },
+      ]) {
+        const res = await pub('patch', '/hiring/applications/me', d.accessToken).send(body);
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      }
+    });
+
+    it('travel: a radius needs outside-city = yes; no clears it; India is independent', async () => {
+      const d = await newDraft();
+      const patch = (body: Record<string, unknown>) =>
+        pub('patch', '/hiring/applications/me', d.accessToken).send(body);
+      expect((await patch({ travelRadiusKm: 0 })).status).toBe(400);
+      expect((await patch({ travelRadiusKm: 3001 })).status).toBe(400);
+      expect((await patch({ travelOutsideCity: 'yes' })).status).toBe(400);
+
+      let res = await patch({ travelOutsideCity: true, travelOutsideIndia: false }).expect(200);
+      expect(res.body).toMatchObject({ travelOutsideCity: true, travelRadiusKm: null });
+      expect(res.body.checklist.missing).toContain('travel');
+      res = await patch({ travelRadiusKm: 300 }).expect(200);
+      expect(res.body.checklist.missing).not.toContain('travel');
+      res = await patch({ travelOutsideCity: false, travelRadiusKm: 300 }).expect(200);
+      expect(res.body).toMatchObject({ travelOutsideCity: false, travelRadiusKm: null });
+      res = await patch({ travelOutsideIndia: true }).expect(200);
+      expect(res.body).toMatchObject({
+        travelOutsideCity: false,
+        travelOutsideIndia: true,
+        travelRadiusKm: null,
+      });
+      expect(res.body.checklist.missing).not.toContain('travel');
     });
 
     it('a duplicate PAN or Aadhaar on an open application is 409 DUPLICATE_APPLICATION, without saying whose', async () => {
@@ -718,7 +802,25 @@ describe('Public pandit hiring (e2e)', () => {
         fullName: 'Pt. Ramesh Sharma',
         isOnline: false,
       });
-      expect(app.checklist).toEqual({ complete: false, missing: ['bank'] }); // everything else came from the application
+      // everything else came from the application; there is no map pin any more, so the pandit's own
+      // base location is still to do (not an approval prerequisite)
+      expect(app.checklist).toEqual({ complete: false, missing: ['serviceArea', 'bank'] });
+      expect(app).toMatchObject({
+        serviceLocation: null,
+        serviceRadiusKm: null,
+        serviceAddressText: 'Varanasi, Uttar Pradesh',
+      });
+      // the travel answers were carried over to the profile
+      expect(h.pandits.store.profiles.find((p) => p.id === panditId)).toMatchObject({
+        travelOutsideCity: true,
+        travelOutsideIndia: false,
+        travelRadiusKm: 250,
+      });
+      // at trial_puja the pandit can set the exact base location and radius
+      const located = await as('patch', '/pandit/application', 'tok-pandit')
+        .send({ serviceLocation: { latitude: 25.3176, longitude: 82.9739 }, serviceRadiusKm: 20 })
+        .expect(200);
+      expect(located.body.checklist.missing).toEqual(['bank']);
       expect(app.documents.map((d: { kind: string }) => d.kind).sort()).toEqual([
         'aadhaar',
         'pan',

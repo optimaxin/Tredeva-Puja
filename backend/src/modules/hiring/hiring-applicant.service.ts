@@ -101,8 +101,8 @@ export class HiringApplicantService {
       patch.phoneHash = this.crypto.phoneHash(phone);
     }
     if (email !== undefined) {
-      patch.emailEnc = email === null ? null : this.crypto.encrypt(PII_FIELDS.userEmail, email);
-      patch.emailHash = email === null ? null : this.crypto.emailHash(email);
+      patch.emailEnc = this.crypto.encrypt(PII_FIELDS.userEmail, email);
+      patch.emailHash = this.crypto.emailHash(email);
     }
     if (panNumber !== undefined) {
       patch.panEnc = this.crypto.encrypt(PII_FIELDS.panditPan, panNumber);
@@ -115,6 +115,12 @@ export class HiringApplicantService {
       patch.consentAcceptedAt = new Date();
       patch.consentIp = ip;
     }
+    // Travel: the radius only exists for someone who travels outside their city. Saying "no" clears any
+    // radius (and ignores one sent alongside it) instead of failing, so a stale radius can never linger.
+    const outsideCity = patch.travelOutsideCity ?? record.travelOutsideCity;
+    if (patch.travelOutsideCity === false) patch.travelRadiusKm = null;
+    else if (patch.travelRadiusKm !== undefined && outsideCity !== true)
+      patch.travelRadiusKm = null;
     let updated: HiringRecord | null;
     try {
       updated = await this.hiring.update(record.id, patch, EDITABLE);

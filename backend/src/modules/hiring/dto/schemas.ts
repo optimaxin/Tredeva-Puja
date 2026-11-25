@@ -12,7 +12,12 @@ import {
   weeklyWindowsSchema,
 } from '../../pandits/dto/schemas.js';
 import { ADMIN_TRANSITION_ACTIONS } from '../hiring-state-machine.js';
-import { MAX_PASSWORD_LENGTH, MIN_TYPED_PASSWORD_LENGTH } from '../constants.js';
+import {
+  MAX_PASSWORD_LENGTH,
+  MAX_TRAVEL_RADIUS_KM,
+  MIN_TRAVEL_RADIUS_KM,
+  MIN_TYPED_PASSWORD_LENGTH,
+} from '../constants.js';
 
 export { idParamSchema, documentKindParamSchema } from '../../pandits/dto/schemas.js';
 
@@ -46,7 +51,8 @@ export const phoneInput = z
 const hiringFields = {
   fullName: applicationFields.fullName,
   phone: phoneInput,
-  email: z.string().trim().toLowerCase().pipe(z.email().max(254)).nullable(),
+  // Mandatory for a hiring application (it becomes the pandit's login suggestion); cannot be cleared.
+  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
   city: nonEmpty(80),
   state: z.enum(INDIA_STATES),
   dateOfBirth: applicationFields.dateOfBirth,
@@ -56,9 +62,10 @@ const hiringFields = {
   experienceYears: applicationFields.experienceYears,
   specializations: uniqueStrings(z.enum(SPECIALIZATIONS), MAX_SPECIALIZATIONS),
   languages: applicationFields.languages,
-  serviceLocation: applicationFields.serviceLocation,
-  serviceRadiusKm: applicationFields.serviceRadiusKm,
-  serviceAddressText: applicationFields.serviceAddressText,
+  /** Travel preferences (addendum 3). The radius only counts when travelOutsideCity is true. */
+  travelOutsideCity: z.boolean(),
+  travelOutsideIndia: z.boolean(),
+  travelRadiusKm: z.number().int().min(MIN_TRAVEL_RADIUS_KM).max(MAX_TRAVEL_RADIUS_KM).nullable(),
   weeklyAvailability: weeklyWindowsSchema,
   panNumber: applicationFields.panNumber,
   aadhaarNumber: applicationFields.aadhaarNumber,
@@ -69,16 +76,7 @@ const hiringFields = {
 export const patchHiringSchema = z
   .strictObject(hiringFields)
   .partial()
-  .refine((v) => Object.keys(v).length > 0, { message: 'At least one field is required' })
-  .refine(
-    (v) =>
-      (v.serviceLocation === undefined) === (v.serviceRadiusKm === undefined) &&
-      (v.serviceLocation === null) === (v.serviceRadiusKm === null),
-    {
-      message: 'serviceLocation and serviceRadiusKm must be provided together',
-      path: ['serviceLocation'],
-    },
-  );
+  .refine((v) => Object.keys(v).length > 0, { message: 'At least one field is required' });
 export type PatchHiringInput = z.output<typeof patchHiringSchema>;
 
 export { replaceDocumentQuerySchema } from '../../pandits/dto/schemas.js';
@@ -161,9 +159,9 @@ export const hiringApplicationSchema = z.object({
   experienceYears: z.number().int().nullable(),
   specializations: z.array(z.string()),
   languages: z.array(z.enum(LANGUAGES)),
-  serviceLocation: z.object({ latitude: z.number(), longitude: z.number() }).nullable(),
-  serviceRadiusKm: z.number().int().nullable(),
-  serviceAddressText: z.string().nullable(),
+  travelOutsideCity: z.boolean().nullable(),
+  travelOutsideIndia: z.boolean().nullable(),
+  travelRadiusKm: z.number().int().nullable(),
   weeklyAvailability: z.array(
     z.object({ weekday: z.number().int(), start: z.string(), end: z.string() }),
   ),

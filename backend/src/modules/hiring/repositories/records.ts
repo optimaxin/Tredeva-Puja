@@ -28,10 +28,10 @@ export interface HiringRecord {
   experienceYears: number | null;
   specializations: string[];
   languages: string[];
-  serviceLatitude: number | null;
-  serviceLongitude: number | null;
-  serviceRadiusKm: number | null;
-  serviceAddressText: string | null;
+  /** Travel preferences. travelRadiusKm is only ever set while travelOutsideCity is true. */
+  travelOutsideCity: boolean | null;
+  travelOutsideIndia: boolean | null;
+  travelRadiusKm: number | null;
   weeklyAvailability: WeeklyWindowJson[];
   panEnc: string | null;
   panHash: string | null;
@@ -61,9 +61,9 @@ export interface HiringPatch {
   experienceYears?: number | null;
   specializations?: string[];
   languages?: string[];
-  serviceLocation?: { latitude: number; longitude: number } | null;
-  serviceRadiusKm?: number | null;
-  serviceAddressText?: string | null;
+  travelOutsideCity?: boolean | null;
+  travelOutsideIndia?: boolean | null;
+  travelRadiusKm?: number | null;
   weeklyAvailability?: WeeklyWindowJson[];
   panEnc?: string;
   panHash?: string;

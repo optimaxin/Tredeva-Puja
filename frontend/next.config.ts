@@ -14,6 +14,16 @@ function apiOrigin(): string {
   }
 }
 
+/** Origin that serves catalog images (Cloudflare R2 public bucket / custom domain), when configured. */
+function mediaUrl(): URL | undefined {
+  try {
+    const v = process.env.NEXT_PUBLIC_MEDIA_URL?.trim();
+    return v ? new URL(v) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * CSP is report-only for now: it logs violations without blocking anything, so
  * we can tighten it (nonces, no 'unsafe-inline') before enforcing.
@@ -54,6 +64,7 @@ function contentSecurityPolicy(): string {
       "data:",
       "blob:",
       "https://*.googleusercontent.com",
+      mediaUrl()?.origin,
       // Address map (MapLibre): OpenFreeMap sprites and tiles.
       "https://tiles.openfreemap.org",
       awsMapsOrigin(),
@@ -108,6 +119,17 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   reactStrictMode: true,
+  images: {
+    remotePatterns: mediaUrl()
+      ? [
+          {
+            protocol: mediaUrl()!.protocol.replace(":", "") as "http" | "https",
+            hostname: mediaUrl()!.hostname,
+            ...(mediaUrl()!.port ? { port: mediaUrl()!.port } : {}),
+          },
+        ]
+      : [],
+  },
   turbopack: {
     rules: {
       "*.css": {
