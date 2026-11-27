@@ -169,6 +169,73 @@ export const envSchema = z
     /** Public origin that serves the bucket (custom domain or r2.dev), e.g. https://img.tredevapuja.com */
     R2_PUBLIC_BASE_URL: urlWithProtocol(['https:', 'http:'], 'R2 public base URL'),
 
+    /**
+     * Payments (docs/PHASE5_CONTRACT.md). `fake` is a dev-only in-process provider with no money behind it:
+     * it is rejected outside APP_ENV=dev. Default: razorpay when RAZORPAY_KEY_ID is set, else fake in dev.
+     */
+    PAYMENTS_PROVIDER: z.preprocess(emptyToUndefined, z.enum(['razorpay', 'fake']).optional()),
+    RAZORPAY_KEY_ID: optionalString,
+    /** Server only. Never sent to a client. */
+    RAZORPAY_KEY_SECRET: optionalString,
+    /** HMAC secret for POST /webhooks/razorpay (set in the Razorpay dashboard). */
+    RAZORPAY_WEBHOOK_SECRET: optionalString,
+    /** Seller of record on the GST invoice (the platform-vs-pandit question is a business/CA decision). */
+    SELLER_LEGAL_NAME: optionalString,
+    SELLER_GSTIN: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(
+          /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/,
+          'must be a 15-character GSTIN, e.g. 29ABCDE1234F1Z5',
+        )
+        .optional(),
+    ),
+    SELLER_ADDRESS: optionalString,
+    /** State of the seller, decides CGST+SGST (same state) versus IGST on the invoice. */
+    SELLER_STATE: optionalString,
+    /** Private Storage bucket for GST invoice PDFs (created by migration 0010). */
+    INVOICE_BUCKET: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^[a-z0-9][a-z0-9-]{1,62}$/, 'must be a lowercase bucket name')
+        .default('invoices'),
+    ),
+    /**
+     * Transactional email through ZeptoMail (invoice, booking confirmed, refund processed). Optional in dev (a logging
+     * stand-in sends nothing); required in staging/prod, because a silently dropped GST invoice email is a compliance gap.
+     */
+    ZEPTOMAIL_TOKEN: optionalString,
+    ZEPTOMAIL_FROM_ADDRESS: z.preprocess(emptyToUndefined, z.email().optional()),
+    ZEPTOMAIL_FROM_NAME: z.preprocess(emptyToUndefined, z.string().max(80).default('Tredeva Puja')),
+    /** Region endpoint of your ZeptoMail account (.in, .com or .eu). */
+    ZEPTOMAIL_API_URL: z.preprocess(
+      emptyToUndefined,
+      z.url({ protocol: /^https$/ }).default('https://api.zeptomail.in/v1.1/email'),
+    ),
+    /**
+     * The hourly reconciliation job. Default: on in staging/prod, off in dev (the in-process queue would otherwise run it
+     * against the dev gateway every hour). Set true to try it locally.
+     */
+    RECONCILIATION_ENABLED: z.preprocess(emptyToUndefined, booleanString.optional()),
+    /**
+     * Dev/staging escape hatch. While a pricing_config or refund_policy row is still a placeholder, APP_ENV=prod
+     * refuses paid bookings (503 CONFIG_PLACEHOLDER) unless this is true. Outside prod the default is true.
+     */
+    BOOKING_PRICING_ALLOW_PLACEHOLDER: z.preprocess(emptyToUndefined, booleanString.optional()),
+
+    /**
+     * Background jobs (docs/PHASE5_CONTRACT.md, decisions 8-10). true: this process also runs the queue worker and
+     * the outbox drainer (the default, fine for one API replica). false: it only enqueues; run
+     * `node dist/workers/main.js` (WORKERS_ENABLED=true) as a separate process to do the work.
+     */
+    WORKERS_ENABLED: z.preprocess(emptyToUndefined, booleanString.default(true)),
+    /** Jobs one worker process runs in parallel. */
+    QUEUE_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(5),
+    /** How often the outbox drainer polls for due rows. */
+    OUTBOX_POLL_INTERVAL_MS: z.coerce.number().int().min(250).max(60_000).default(5000),
+
     RATE_LIMIT_TTL_SECONDS: z.coerce.number().int().min(1).default(60),
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(120),
 
@@ -203,6 +270,17 @@ export const envSchema = z
           'dev only: staging and prod create pandit logins with FIREBASE_SERVICE_ACCOUNT_JSON, never with the web API key',
       });
     }
+    if (
+      env.PAYMENTS_PROVIDER === 'fake' &&
+      (env.APP_ENV !== 'dev' || env.NODE_ENV === 'production')
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PAYMENTS_PROVIDER'],
+        message:
+          'the fake payment provider has no money behind it and is only allowed with APP_ENV=dev and NODE_ENV!=production',
+      });
+    }
     if (env.APP_ENV === 'dev') return;
     const required: Array<[keyof typeof env, string]> = [
       ['APP_DOMAIN', 'required when APP_ENV is staging or prod'],
@@ -230,6 +308,21 @@ export const envSchema = z
       ],
       ['R2_BUCKET', 'required when APP_ENV is staging or prod (public catalog images)'],
       ['R2_PUBLIC_BASE_URL', 'required when APP_ENV is staging or prod (public catalog images)'],
+      ['RAZORPAY_KEY_ID', 'required when APP_ENV is staging or prod (payments)'],
+      ['RAZORPAY_KEY_SECRET', 'required when APP_ENV is staging or prod (payments; server only)'],
+      ['RAZORPAY_WEBHOOK_SECRET', 'required when APP_ENV is staging or prod (payment webhooks)'],
+      ['SELLER_LEGAL_NAME', 'required when APP_ENV is staging or prod (GST invoices)'],
+      ['SELLER_GSTIN', 'required when APP_ENV is staging or prod (GST invoices)'],
+      ['SELLER_ADDRESS', 'required when APP_ENV is staging or prod (GST invoices)'],
+      [
+        'SELLER_STATE',
+        'required when APP_ENV is staging or prod (GST invoices: CGST+SGST vs IGST)',
+      ],
+      ['ZEPTOMAIL_TOKEN', 'required when APP_ENV is staging or prod (invoice and refund emails)'],
+      [
+        'ZEPTOMAIL_FROM_ADDRESS',
+        'required when APP_ENV is staging or prod (a sender verified in ZeptoMail)',
+      ],
     ];
     for (const [key, message] of required) {
       const value = env[key];

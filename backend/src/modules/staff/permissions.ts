@@ -28,6 +28,11 @@ export const PERMISSION_DESCRIPTIONS: Readonly<Record<Permission, string>> = {
   'hiring.accounts': 'Create pandit accounts for passed applicants and reset their passwords',
   'catalog.manage':
     'Create and edit pujas, categories, deities and festivals; publish pujas; upload images',
+  'bookings.manage': 'See all bookings, assign a pandit by hand and cancel bookings',
+  'bookings.refund':
+    'Approve or reject refunds above the approval threshold and issue manual refunds',
+  'pricing.manage':
+    'Edit the pricing configuration, the refund policy, city bands and festival surges',
 };
 
 /** Sorted in catalogue order, de-duplicated. */

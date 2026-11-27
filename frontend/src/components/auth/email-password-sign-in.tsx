@@ -2,31 +2,37 @@
 
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
+import { useIdentityErrorMessage } from "@/components/account/feedback";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { mapAuthError } from "@/lib/firebase/auth-errors";
-import { signInWithEmailPassword } from "@/lib/firebase/sign-in";
+import { isIdentityApiError } from "@/lib/api/identity";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export interface EmailPasswordSignInProps {
-  onSignIn: (complete: () => Promise<void>) => Promise<void>;
+export interface EmailPasswordFormProps {
+  /**
+   * Signs the user in with the given credentials and finishes the session. Throws on failure:
+   * a Firebase error (wrong password, too many attempts) or an API error from /auth/session.
+   */
+  onSubmit: (email: string, password: string) => Promise<void>;
 }
 
 /**
- * Email + password: for accounts we create for pandits and staff (no public sign-up). A
- * collapsed disclosure, like the email-link fallback.
+ * Email + password LOGIN form, used only on the pandit login page (/pandit/sign-in). There is
+ * no sign-up here or anywhere else: accounts are created by an admin from a hiring application.
+ * A wrong password and an unknown email show the same message on purpose.
  */
-export function EmailPasswordSignIn({ onSignIn }: EmailPasswordSignInProps) {
+export function EmailPasswordForm({ onSubmit }: EmailPasswordFormProps) {
   const t = useTranslations("auth");
-  const [open, setOpen] = useState(false);
+  const describe = useIdentityErrorMessage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function onSubmit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
     const found: typeof errors = {};
     if (!EMAIL_PATTERN.test(email.trim())) found.email = t("errors.emailInvalid");
@@ -36,74 +42,56 @@ export function EmailPasswordSignIn({ onSignIn }: EmailPasswordSignInProps) {
     setError(null);
     setBusy(true);
     try {
-      await onSignIn(() => signInWithEmailPassword(email.trim(), password));
+      await onSubmit(email.trim(), password);
     } catch (cause) {
-      setError(t(`errors.${mapAuthError(cause)}`));
+      setError(
+        isIdentityApiError(cause) ? describe(cause) : t(`errors.${mapAuthError(cause)}`),
+      );
     } finally {
       setBusy(false);
     }
   }
 
-  if (!open) {
-    return (
-      <Button
-        type="button"
-        variant="link"
-        aria-expanded={false}
-        aria-controls="email-password-panel"
-        onClick={() => setOpen(true)}
-        className="self-center"
-      >
-        {t("signInPage.password.toggle")}
-      </Button>
-    );
-  }
-
   return (
-    <div id="email-password-panel" className="flex flex-col gap-4">
-      <h2 className="type-h3 text-ctx-heading">{t("signInPage.password.title")}</h2>
-      <p className="type-body-sm text-ctx-body">{t("signInPage.password.hint")}</p>
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
-        <Field label={t("signInPage.email.label")} error={errors.email} required>
-          {(p) => (
-            <Input
-              {...p}
-              type="email"
-              name="email"
-              inputMode="email"
-              autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          )}
-        </Field>
-        <Field label={t("signInPage.password.label")} error={errors.password} required>
-          {(p) => (
-            <Input
-              {...p}
-              type="password"
-              name="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          )}
-        </Field>
-        {error ? (
-          <p role="alert" className="type-body-sm text-ctx-error">
-            {error}
-          </p>
-        ) : null}
-        <Button
-          type="submit"
-          variant="secondary"
-          size="lg"
-          loading={busy}
-          loadingLabel={t("signInPage.working")}
-        >
-          {t("signInPage.password.submit")}
-        </Button>
-      </form>
-    </div>
+    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+      <Field label={t("signInPage.email.label")} error={errors.email} required>
+        {(p) => (
+          <Input
+            {...p}
+            type="email"
+            name="email"
+            inputMode="email"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        )}
+      </Field>
+      <Field label={t("signInPage.password.label")} error={errors.password} required>
+        {(p) => (
+          <Input
+            {...p}
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        )}
+      </Field>
+      {error ? (
+        <p role="alert" className="type-body-sm text-ctx-error">
+          {error}
+        </p>
+      ) : null}
+      <Button
+        type="submit"
+        size="lg"
+        loading={busy}
+        loadingLabel={t("signInPage.working")}
+      >
+        {t("signInPage.password.submit")}
+      </Button>
+    </form>
   );
 }

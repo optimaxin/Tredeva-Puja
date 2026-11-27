@@ -15,6 +15,10 @@ import {
   createImageUploadParser,
 } from './modules/catalog/image-upload.middleware.js';
 import {
+  createWebhookParser,
+  RAZORPAY_WEBHOOK_PATH,
+} from './modules/bookings/payments/webhook.middleware.js';
+import {
   createDocumentUploadParser,
   DOCUMENT_UPLOAD_PATH,
   HIRING_UPLOAD_PATH,
@@ -78,6 +82,8 @@ export async function configureApp(app: INestApplication, env: Env): Promise<voi
   express.use(DOCUMENT_UPLOAD_PATH, createDocumentUploadParser());
   express.use(HIRING_UPLOAD_PATH, createDocumentUploadParser(['authorization', 'x-hiring-token']));
   express.use(CATALOG_ADMIN_PATH, createImageUploadParser());
+  // The Razorpay webhook HMAC is over the exact bytes: raw Buffer for this one path.
+  express.use(RAZORPAY_WEBHOOK_PATH, createWebhookParser());
 
   express.setGlobalPrefix(API_PREFIX, { exclude: UNPREFIXED_ROUTES });
   express.enableShutdownHooks();

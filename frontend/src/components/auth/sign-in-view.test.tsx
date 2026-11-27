@@ -84,6 +84,18 @@ async function sendCode(user: ReturnType<typeof userEvent.setup>, phone = "98765
   await user.click(screen.getByRole("button", { name: "Send code" }));
 }
 
+describe("SignInView: customer card", () => {
+  it("offers phone, Google and the email link, but no email + password sign-in", () => {
+    renderWithIntl(<SignInView />);
+    expect(screen.getByRole("button", { name: "Send code" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /google/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /email link/i })).toBeInTheDocument();
+    expect(screen.queryByText(/email and password/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^password/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /email and password/i })).toBeNull();
+  });
+});
+
 describe("SignInView with auth disabled", () => {
   it("shows the not-available state and no sign-in controls", () => {
     h.auth = {

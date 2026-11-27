@@ -17,6 +17,15 @@ const prodBase = {
   R2_SECRET_ACCESS_KEY: 's'.repeat(40),
   R2_BUCKET: 'tredeva-public',
   R2_PUBLIC_BASE_URL: 'https://img.example.com',
+  RAZORPAY_KEY_ID: 'rzp_test_abcdefghij',
+  RAZORPAY_KEY_SECRET: 'r'.repeat(24),
+  RAZORPAY_WEBHOOK_SECRET: 'w'.repeat(24),
+  SELLER_LEGAL_NAME: 'Example Seva Pvt Ltd',
+  SELLER_GSTIN: '29ABCDE1234F1Z5',
+  SELLER_ADDRESS: '1 Example Road, Bengaluru 560001',
+  SELLER_STATE: 'Karnataka',
+  ZEPTOMAIL_TOKEN: 'zepto-token-for-tests-0123456789',
+  ZEPTOMAIL_FROM_ADDRESS: 'noreply@example.com',
 };
 
 const fakeServiceAccount = {
@@ -68,6 +77,15 @@ describe('validateEnv', () => {
     'R2_SECRET_ACCESS_KEY',
     'R2_BUCKET',
     'R2_PUBLIC_BASE_URL',
+    'RAZORPAY_KEY_ID',
+    'RAZORPAY_KEY_SECRET',
+    'RAZORPAY_WEBHOOK_SECRET',
+    'SELLER_LEGAL_NAME',
+    'SELLER_GSTIN',
+    'SELLER_ADDRESS',
+    'SELLER_STATE',
+    'ZEPTOMAIL_TOKEN',
+    'ZEPTOMAIL_FROM_ADDRESS',
   ])('requires %s in staging/prod', (key) => {
     const raw: Record<string, string | undefined> = { ...prodBase, APP_ENV: 'staging' };
     delete raw[key];
@@ -281,5 +299,92 @@ describe('validateEnv: hiring (Firebase web API key, Turnstile)', () => {
     expect(
       validateEnv({ ...prodBase, TURNSTILE_SECRET_KEY: 't'.repeat(20) }).TURNSTILE_SECRET_KEY,
     ).toBe('t'.repeat(20));
+  });
+
+  describe('Phase 5 background jobs', () => {
+    it('runs workers in-process by default and parses the switches', () => {
+      const env = validateEnv({});
+      expect(env.WORKERS_ENABLED).toBe(true);
+      expect(env.QUEUE_CONCURRENCY).toBe(5);
+      expect(env.OUTBOX_POLL_INTERVAL_MS).toBe(5000);
+      expect(validateEnv({ WORKERS_ENABLED: 'false' }).WORKERS_ENABLED).toBe(false);
+      expect(validateEnv({ WORKERS_ENABLED: '' }).WORKERS_ENABLED).toBe(true);
+      expect(validateEnv({ ...prodBase, WORKERS_ENABLED: '0' }).WORKERS_ENABLED).toBe(false);
+    });
+
+    it('bounds the queue settings', () => {
+      expect(() => validateEnv({ QUEUE_CONCURRENCY: '0' })).toThrow(/QUEUE_CONCURRENCY/);
+      expect(() => validateEnv({ OUTBOX_POLL_INTERVAL_MS: '10' })).toThrow(
+        /OUTBOX_POLL_INTERVAL_MS/,
+      );
+    });
+  });
+
+  describe('Phase 5 payments settings', () => {
+    it('leaves every payment setting unset in dev and defaults the invoice bucket', () => {
+      const env = validateEnv({});
+      expect(env.PAYMENTS_PROVIDER).toBeUndefined();
+      expect(env.RAZORPAY_KEY_ID).toBeUndefined();
+      expect(env.BOOKING_PRICING_ALLOW_PLACEHOLDER).toBeUndefined();
+      expect(env.INVOICE_BUCKET).toBe('invoices');
+    });
+
+    it('allows the fake provider only in dev', () => {
+      expect(validateEnv({ PAYMENTS_PROVIDER: 'fake' }).PAYMENTS_PROVIDER).toBe('fake');
+      for (const APP_ENV of ['staging', 'prod']) {
+        expect(() => validateEnv({ ...prodBase, APP_ENV, PAYMENTS_PROVIDER: 'fake' })).toThrow(
+          /PAYMENTS_PROVIDER: .*fake payment provider/,
+        );
+      }
+      expect(() => validateEnv({ NODE_ENV: 'production', PAYMENTS_PROVIDER: 'fake' })).toThrow(
+        /PAYMENTS_PROVIDER/,
+      );
+    });
+
+    it('accepts razorpay in prod and rejects unknown providers', () => {
+      expect(validateEnv({ ...prodBase, PAYMENTS_PROVIDER: 'razorpay' }).PAYMENTS_PROVIDER).toBe(
+        'razorpay',
+      );
+      expect(() => validateEnv({ PAYMENTS_PROVIDER: 'stripe' })).toThrow(/PAYMENTS_PROVIDER/);
+    });
+
+    it('validates the GSTIN shape and parses the placeholder escape hatch', () => {
+      expect(() => validateEnv({ SELLER_GSTIN: 'not-a-gstin' })).toThrow(/SELLER_GSTIN/);
+      expect(validateEnv({ BOOKING_PRICING_ALLOW_PLACEHOLDER: 'true' })).toMatchObject({
+        BOOKING_PRICING_ALLOW_PLACEHOLDER: true,
+      });
+      expect(validateEnv({ BOOKING_PRICING_ALLOW_PLACEHOLDER: '' })).toMatchObject({
+        BOOKING_PRICING_ALLOW_PLACEHOLDER: undefined,
+      });
+      expect(validateEnv({ BOOKING_PRICING_ALLOW_PLACEHOLDER: 'false' })).toMatchObject({
+        BOOKING_PRICING_ALLOW_PLACEHOLDER: false,
+      });
+    });
+  });
+});
+
+describe('validateEnv: slice 5c (email, reconciliation)', () => {
+  it('email is optional in dev, with a default sender name and the India endpoint', () => {
+    const env = validateEnv({ APP_ENV: 'dev', NODE_ENV: 'test' });
+    expect(env.ZEPTOMAIL_TOKEN).toBeUndefined();
+    expect(env.ZEPTOMAIL_FROM_NAME).toBe('Tredeva Puja');
+    expect(env.ZEPTOMAIL_API_URL).toBe('https://api.zeptomail.in/v1.1/email');
+    expect(env.RECONCILIATION_ENABLED).toBeUndefined();
+  });
+
+  it('validates the sender address and the endpoint, and parses the reconciliation switch', () => {
+    const base = { APP_ENV: 'dev', NODE_ENV: 'test' };
+    expect(() => validateEnv({ ...base, ZEPTOMAIL_FROM_ADDRESS: 'not-an-email' })).toThrow(
+      EnvValidationError,
+    );
+    expect(() => validateEnv({ ...base, ZEPTOMAIL_API_URL: 'http://insecure.example' })).toThrow(
+      EnvValidationError,
+    );
+    expect(validateEnv({ ...base, RECONCILIATION_ENABLED: 'true' }).RECONCILIATION_ENABLED).toBe(
+      true,
+    );
+    expect(validateEnv({ ...base, RECONCILIATION_ENABLED: 'false' }).RECONCILIATION_ENABLED).toBe(
+      false,
+    );
   });
 });

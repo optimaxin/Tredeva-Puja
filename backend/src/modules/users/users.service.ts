@@ -22,6 +22,16 @@ const userNotFound = () =>
     HttpStatus.NOT_FOUND,
   );
 
+const passwordSignupDisabled = () =>
+  new HttpException(
+    {
+      code: 'PASSWORD_SIGNUP_DISABLED',
+      message:
+        'Accounts cannot be created with email and password. Sign in with Google or phone, or use the login your administrator gave you.',
+    },
+    HttpStatus.FORBIDDEN,
+  );
+
 const PHOTO_MAX = 2048;
 
 @Injectable()
@@ -36,6 +46,14 @@ export class UsersService {
 
   /** POST /auth/session: idempotent create-or-refresh, then mirror roles into Firebase claims. */
   async createSession(token: VerifiedToken): Promise<MeResponse> {
+    // Email+password is LOGIN ONLY. Firebase sign-up through the public web API key can mint a
+    // password user for anyone, so the API (not the UI) is where creation is refused: a password
+    // token only ever resumes a `users` row that already exists (admin-issued pandit logins have
+    // theirs, created by hiring account creation before the first sign-in).
+    if (token.signInProvider === 'password') {
+      const existing = await this.users.findByFirebaseUid(token.uid);
+      if (!existing) throw passwordSignupDisabled();
+    }
     const upsert: SessionUpsert = {
       firebaseUid: token.uid,
       displayName: token.name?.trim().slice(0, 80) || null,

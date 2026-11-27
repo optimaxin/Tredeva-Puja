@@ -32,6 +32,9 @@ export function HiringLanding() {
           <Button asChild size="lg" variant="secondary-light">
             <Link href="/become-a-pandit/status">{t("statusCta")}</Link>
           </Button>
+          <Button asChild size="lg" variant="link">
+            <Link href="/pandit/sign-in">{t("panditLogin")}</Link>
+          </Button>
         </div>
       </header>
 

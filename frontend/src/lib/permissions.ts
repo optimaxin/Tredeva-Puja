@@ -23,6 +23,9 @@ export const PERMISSIONS = [
   "hiring.review",
   "hiring.accounts",
   "catalog.manage",
+  "bookings.manage",
+  "bookings.refund",
+  "pricing.manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -45,6 +48,8 @@ export const PERMISSION_GROUPS = [
     permissions: ["hiring.view", "hiring.documents", "hiring.review", "hiring.accounts"],
   },
   { key: "catalog", permissions: ["catalog.manage"] },
+  { key: "bookings", permissions: ["bookings.manage", "bookings.refund"] },
+  { key: "pricing", permissions: ["pricing.manage"] },
   { key: "content", permissions: ["training.manage", "policies.manage"] },
   { key: "people", permissions: ["users.view"] },
 ] as const satisfies readonly { key: string; permissions: readonly Permission[] }[];

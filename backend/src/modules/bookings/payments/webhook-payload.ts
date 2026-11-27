@@ -1,0 +1,82 @@
+import { z } from 'zod';
+
+/**
+ * A Razorpay webhook carries far more than we need, including the payer's email, phone, UPI id and card summary.
+ * We keep only the fields processing and support need; everything else is dropped BEFORE it is stored
+ * (data minimisation: no card data, no contact details in `payment_webhook_events.payload`).
+ */
+const entityWrap = (keys: readonly string[]) =>
+  z
+    .object({ entity: z.record(z.string(), z.unknown()).optional() })
+    .transform((w) => pick(w.entity, keys));
+
+const PAYMENT_KEYS = [
+  'id',
+  'order_id',
+  'status',
+  'amount',
+  'currency',
+  'method',
+  'captured',
+  'error_code',
+  'error_description',
+  'created_at',
+] as const;
+const REFUND_KEYS = ['id', 'payment_id', 'amount', 'currency', 'status', 'created_at'] as const;
+const ORDER_KEYS = ['id', 'amount', 'amount_paid', 'currency', 'status', 'receipt'] as const;
+
+function pick(
+  entity: Record<string, unknown> | undefined,
+  keys: readonly string[],
+): Record<string, string | number | boolean | null> | undefined {
+  if (!entity) return undefined;
+  const out: Record<string, string | number | boolean | null> = {};
+  for (const k of keys) {
+    const v = entity[k];
+    if (v === null || ['string', 'number', 'boolean'].includes(typeof v)) {
+      out[k] = v as string | number | boolean | null;
+    }
+  }
+  return out;
+}
+
+export const webhookEnvelopeSchema = z.object({
+  event: z.string().min(1).max(80),
+  created_at: z.number().optional(),
+  payload: z
+    .object({
+      payment: entityWrap(PAYMENT_KEYS).optional(),
+      refund: entityWrap(REFUND_KEYS).optional(),
+      order: entityWrap(ORDER_KEYS).optional(),
+    })
+    .optional(),
+});
+
+/** The stored (minimised) shape. */
+export interface StoredWebhook {
+  event: string;
+  createdAt?: number;
+  payment?: Record<string, string | number | boolean | null>;
+  refund?: Record<string, string | number | boolean | null>;
+  order?: Record<string, string | number | boolean | null>;
+}
+
+/** Parses the raw (already signature-verified) body. Null when it is not a Razorpay event envelope. */
+export function parseWebhookBody(raw: Buffer): StoredWebhook | null {
+  let json: unknown;
+  try {
+    json = JSON.parse(raw.toString('utf8'));
+  } catch {
+    return null;
+  }
+  const parsed = webhookEnvelopeSchema.safeParse(json);
+  if (!parsed.success) return null;
+  const { event, created_at, payload } = parsed.data;
+  return {
+    event,
+    ...(created_at !== undefined ? { createdAt: created_at } : {}),
+    ...(payload?.payment ? { payment: payload.payment } : {}),
+    ...(payload?.refund ? { refund: payload.refund } : {}),
+    ...(payload?.order ? { order: payload.order } : {}),
+  };
+}

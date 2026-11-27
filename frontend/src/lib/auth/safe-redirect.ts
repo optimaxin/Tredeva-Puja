@@ -6,6 +6,9 @@ export const DEFAULT_AFTER_SIGN_IN = "/account";
 /** The sign-in page itself: never a valid destination (it would loop). */
 export const SIGN_IN_PATH = "/sign-in";
 
+/** The pandit login page (email + password, login only). Also never a valid `next` destination. */
+export const PANDIT_SIGN_IN_PATH = "/pandit/sign-in";
+
 const SYNTHETIC_ORIGIN = "http://redirect-check.invalid";
 
 /**
@@ -39,6 +42,8 @@ export function safeNextPath(
 
   const { rest } = splitLocalePath(url.pathname);
   if (rest === SIGN_IN_PATH || rest.startsWith(`${SIGN_IN_PATH}/`)) return fallback;
+  if (rest === PANDIT_SIGN_IN_PATH || rest.startsWith(`${PANDIT_SIGN_IN_PATH}/`))
+    return fallback;
   return `${rest}${url.search}`;
 }
 
@@ -46,4 +51,12 @@ export function safeNextPath(
 export function signInHref(next?: string | null): string {
   const safe = next ? safeNextPath(next, "") : "";
   return safe ? `${SIGN_IN_PATH}?next=${encodeURIComponent(safe)}` : SIGN_IN_PATH;
+}
+
+/** Builds the pandit login URL (locale-free) that returns to `next` afterwards. */
+export function panditSignInHref(next?: string | null): string {
+  const safe = next ? safeNextPath(next, "") : "";
+  return safe
+    ? `${PANDIT_SIGN_IN_PATH}?next=${encodeURIComponent(safe)}`
+    : PANDIT_SIGN_IN_PATH;
 }

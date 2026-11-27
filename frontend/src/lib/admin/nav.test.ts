@@ -13,6 +13,9 @@ describe("visibleNavItems", () => {
       "hiring",
       "pandits",
       "catalog",
+      "bookings",
+      "refunds",
+      "pricing",
       "training",
       "policies",
       "users",
@@ -32,6 +35,13 @@ describe("visibleNavItems", () => {
 
   it("a write permission alone does not open the pandit section", () => {
     expect(keys(["staff"], ["pandits.review"])).toEqual(["dashboard"]);
+  });
+
+  it("bookings, refunds and pricing each need their own permission", () => {
+    expect(keys(["staff"], ["bookings.manage"])).toEqual(["dashboard", "bookings"]);
+    expect(keys(["staff"], ["bookings.refund"])).toEqual(["dashboard", "refunds"]);
+    expect(keys(["staff"], ["pricing.manage"])).toEqual(["dashboard", "pricing"]);
+    expect(keys(["staff"], ["catalog.manage"])).toEqual(["dashboard", "catalog"]);
   });
 
   it("hiring and pandit accounts are separate sections", () => {

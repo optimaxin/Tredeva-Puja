@@ -2,13 +2,16 @@
 
 import {
   BookOpenIcon,
+  CalendarCheckIcon,
   ClipboardListIcon,
   GraduationCapIcon,
   LayoutDashboardIcon,
   ScrollTextIcon,
   ShieldCheckIcon,
+  TagIcon,
   UserCheckIcon,
   UsersIcon,
+  WalletIcon,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -24,6 +27,9 @@ const ICONS: Record<AdminNavKey, LucideIcon> = {
   hiring: ClipboardListIcon,
   pandits: UserCheckIcon,
   catalog: BookOpenIcon,
+  bookings: CalendarCheckIcon,
+  refunds: WalletIcon,
+  pricing: TagIcon,
   training: GraduationCapIcon,
   policies: ScrollTextIcon,
   users: UsersIcon,

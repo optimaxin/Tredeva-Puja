@@ -4,8 +4,9 @@ import { Mandala, Particles } from "@/components/art";
 import { PujaScene } from "@/components/pages/puja-scene";
 import { Faq } from "@/components/pages/faq";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Section } from "@/components/ui/section";
+import { Container, Section } from "@/components/ui/section";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Link } from "@/i18n/navigation";
 import {
@@ -16,6 +17,7 @@ import {
   pujaName,
   pujaShort,
 } from "@/lib/catalog/format";
+import { isBookable } from "@/lib/bookings/bookable";
 import type { PujaDetail } from "@/lib/catalog/types";
 import { Breadcrumbs, type BreadcrumbItem } from "./breadcrumbs";
 import { CatalogCard } from "./catalog-card";
@@ -51,6 +53,9 @@ export function CatalogPujaDetail({
     q: pickText(f.qEn, f.qHi, locale),
     a: pickText(f.aEn, f.aHi, locale),
   }));
+
+  const bookable = isBookable(puja);
+  const bookHref = `/pujas/${puja.slug}/book`;
 
   return (
     <div>
@@ -180,10 +185,20 @@ export function CatalogPujaDetail({
           </div>
         ) : null}
 
-        <Card variant="cream" className="flex flex-col gap-2">
-          <h2 className="type-h3 text-ctx-heading">{t("bookingSoonTitle")}</h2>
-          <p className="type-body text-ctx-body measure">{t("bookingSoonBody")}</p>
-        </Card>
+        {bookable ? (
+          <Card variant="cream" className="flex flex-col items-start gap-3">
+            <h2 className="type-h3 text-ctx-heading">{t("bookTitle")}</h2>
+            <p className="type-body text-ctx-body measure">{t("bookBody")}</p>
+            <Button asChild variant="primary-light" arrow>
+              <Link href={bookHref}>{t("bookCta")}</Link>
+            </Button>
+          </Card>
+        ) : (
+          <Card variant="cream" className="flex flex-col gap-2">
+            <h2 className="type-h3 text-ctx-heading">{t("bookingSoonTitle")}</h2>
+            <p className="type-body text-ctx-body measure">{t("bookingSoonBody")}</p>
+          </Card>
+        )}
 
         {faqs.length > 0 ? (
           <div className="grid gap-8 lg:grid-cols-12">
@@ -209,6 +224,24 @@ export function CatalogPujaDetail({
           </div>
         ) : null}
       </Section>
+
+      {bookable && puja.fromPricePaise !== null ? (
+        // Mobile bar: last child + sticky, so it pins while scrolling and settles above the footer.
+        <div
+          role="region"
+          aria-label={t("stickyLabel")}
+          className="pb-safe sticky bottom-0 z-40 border-t border-ink/10 bg-warm-white shadow-[0_-8px_24px_rgb(26_23_36/0.08)] md:hidden"
+        >
+          <Container className="flex min-h-[72px] items-center justify-between gap-4 py-3">
+            <span className="type-numeral text-[1.5rem] text-gold-ink">
+              {t("fromPrice", { price: formatPaise(puja.fromPricePaise, locale) })}
+            </span>
+            <Button asChild size="md" variant="primary-light">
+              <Link href={bookHref}>{t("bookCta")}</Link>
+            </Button>
+          </Container>
+        </div>
+      ) : null}
     </div>
   );
 }

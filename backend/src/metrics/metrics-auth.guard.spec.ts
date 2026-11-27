@@ -23,6 +23,15 @@ const prodEnv = validateEnv({
   R2_SECRET_ACCESS_KEY: 's'.repeat(40),
   R2_BUCKET: 'tredeva-public',
   R2_PUBLIC_BASE_URL: 'https://img.example.com',
+  RAZORPAY_KEY_ID: 'rzp_test_abcdefghij',
+  RAZORPAY_KEY_SECRET: 'r'.repeat(24),
+  RAZORPAY_WEBHOOK_SECRET: 'w'.repeat(24),
+  SELLER_LEGAL_NAME: 'Example Seva Pvt Ltd',
+  SELLER_GSTIN: '29ABCDE1234F1Z5',
+  SELLER_ADDRESS: '1 Example Road, Bengaluru 560001',
+  SELLER_STATE: 'Karnataka',
+  ZEPTOMAIL_TOKEN: 'zepto-token-for-tests-0123456789',
+  ZEPTOMAIL_FROM_ADDRESS: 'noreply@example.com',
 });
 
 describe('MetricsAuthGuard', () => {

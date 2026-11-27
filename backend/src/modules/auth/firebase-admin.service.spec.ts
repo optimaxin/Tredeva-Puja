@@ -179,6 +179,15 @@ describe('FirebaseAdminService dev fallback (project id, no credentials)', () =>
       R2_SECRET_ACCESS_KEY: 's'.repeat(40),
       R2_BUCKET: 'tredeva-public',
       R2_PUBLIC_BASE_URL: 'https://img.example.com',
+      RAZORPAY_KEY_ID: 'rzp_test_abcdefghij',
+      RAZORPAY_KEY_SECRET: 'r'.repeat(24),
+      RAZORPAY_WEBHOOK_SECRET: 'w'.repeat(24),
+      SELLER_LEGAL_NAME: 'Example Seva Pvt Ltd',
+      SELLER_GSTIN: '29ABCDE1234F1Z5',
+      SELLER_ADDRESS: '1 Example Road, Bengaluru 560001',
+      SELLER_STATE: 'Karnataka',
+      ZEPTOMAIL_TOKEN: 'zepto-token-for-tests-0123456789',
+      ZEPTOMAIL_FROM_ADDRESS: 'noreply@example.com',
       FIREBASE_PROJECT_ID: 'demo-fallback-project',
     });
     expect(new FirebaseAdminService(env).isConfigured()).toBe(false);
@@ -198,5 +207,22 @@ describe('FirebaseAdminService dev fallback (project id, no credentials)', () =>
     await expect(new FirebaseAdminService(env).verify('abc.def.ghi')).rejects.toMatchObject({
       kind: 'invalid',
     });
+  });
+});
+
+describe('toVerifiedToken signInProvider', () => {
+  const map = (extra: Record<string, unknown>) =>
+    toVerifiedToken({ uid: 'u', ...extra } as unknown as DecodedIdToken);
+
+  it('exposes firebase.sign_in_provider', () => {
+    expect(map({ firebase: { sign_in_provider: 'password' } }).signInProvider).toBe('password');
+    expect(map({ firebase: { sign_in_provider: 'google.com' } }).signInProvider).toBe('google.com');
+    expect(map({ firebase: { sign_in_provider: 'phone' } }).signInProvider).toBe('phone');
+  });
+
+  it('is undefined when the claim is missing or not a string', () => {
+    expect(map({}).signInProvider).toBeUndefined();
+    expect(map({ firebase: {} }).signInProvider).toBeUndefined();
+    expect(map({ firebase: { sign_in_provider: 5 } }).signInProvider).toBeUndefined();
   });
 });

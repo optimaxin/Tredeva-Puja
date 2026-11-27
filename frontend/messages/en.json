@@ -23,7 +23,7 @@
     },
     "bookings": {
       "title": "Your bookings",
-      "description": "Your bookings on Tredeva Puja are coming soon."
+      "description": "Your puja bookings on Tredeva Puja."
     },
     "pandit": {
       "title": "Pandit portal",
@@ -43,6 +43,10 @@
     "signIn": {
       "title": "Sign in",
       "description": "Sign in to Tredeva Puja with your phone number, Google or email."
+    },
+    "panditSignIn": {
+      "title": "Pandit login",
+      "description": "Log in to the Tredeva Puja pandit portal with the email and password your administrator gave you."
     },
     "addresses": {
       "title": "Your addresses",
@@ -119,6 +123,22 @@
     "adminCatalog": {
       "title": "Puja catalog",
       "description": "Manage pujas, categories, deities and festivals."
+    },
+    "bookingDetail": {
+      "title": "Booking details",
+      "description": "The status, payment and details of your booking."
+    },
+    "adminBookings": {
+      "title": "Bookings",
+      "description": "Search bookings, assign pandits and cancel."
+    },
+    "adminRefunds": {
+      "title": "Refund approvals",
+      "description": "Approve or reject refunds that need approval."
+    },
+    "adminPricing": {
+      "title": "Pricing",
+      "description": "Pricing, refund policy, city bands and festival surges."
     }
   },
   "common": {
@@ -227,9 +247,6 @@
         "confirm": "Finish signing in"
       },
       "password": {
-        "toggle": "Sign in with email and password",
-        "title": "Email and password",
-        "hint": "For pandits and team members who were given a login by Tredeva Puja.",
         "label": "Password",
         "required": "Enter your password.",
         "submit": "Sign in"
@@ -276,6 +293,14 @@
       "badge": "One-time step",
       "title": "Verify your phone number to book",
       "description": "Your pandit or our team may call you to coordinate the puja: the date, the time and any change on the day. A verified number means we can always reach you. You only do this once."
+    },
+    "panditSignIn": {
+      "title": "Pandit login",
+      "lead": "Pandit login: use the email and password your administrator gave you.",
+      "loading": "Loading the login page",
+      "notPandit": "Want to become a pandit?",
+      "apply": "Apply here",
+      "customer": "Booking a puja? Sign in"
     }
   },
   "home": {
@@ -462,7 +487,8 @@
       "blog": "Blog",
       "press": "Press",
       "contact": "Contact",
-      "becomePandit": "Become a pandit"
+      "becomePandit": "Become a pandit",
+      "panditLogin": "Pandit login"
     },
     "legal": {
       "heading": "Legal",
@@ -965,12 +991,43 @@
     "EMAIL_IN_USE": "That login email is already used by another account. Use a different email.",
     "DOCUMENTS_NOT_ACCEPTED": "The photo, Aadhaar and PAN documents must all be accepted before an account can be created.",
     "PASSWORD_CHANGE_REQUIRED": "Please set a new password first.",
+    "PASSWORD_SIGNUP_DISABLED": "This email has no account here. Use the login your administrator gave you.",
     "PUJA_NOT_FOUND": "That puja no longer exists.",
     "CATEGORY_NOT_FOUND": "That category no longer exists.",
     "DEITY_NOT_FOUND": "That deity no longer exists.",
     "FESTIVAL_NOT_FOUND": "That festival no longer exists.",
     "PUBLISH_REQUIREMENTS_UNMET": "This puja is missing details needed to publish it.",
-    "IN_USE": "This is still used by pujas. Move them elsewhere first, then try again."
+    "IN_USE": "This is still used by pujas. Move them elsewhere first, then try again.",
+    "SLOT_UNAVAILABLE": "That time was just taken. Please pick another time.",
+    "QUOTE_EXPIRED": "The price changed. Please check the new price.",
+    "PUJA_NOT_BOOKABLE": "This puja can’t be booked right now.",
+    "ADDRESS_NOT_SERVICEABLE": "We don’t serve this address yet. Try another address or book online.",
+    "LEAD_TIME_TOO_SHORT": "That time is too soon. Please pick a later time.",
+    "PAYMENT_SIGNATURE_INVALID": "We couldn’t verify the payment. If money was taken it will be refunded; please contact us.",
+    "PAYMENT_AMOUNT_MISMATCH": "The amount paid does not match the booking. Please contact us.",
+    "ALREADY_PAID": "This booking is already paid.",
+    "NOT_CANCELLABLE": "This booking can’t be cancelled any more.",
+    "REFUND_EXCEEDS_CAPTURED": "That refund is more than what was paid.",
+    "PANDIT_UNAVAILABLE": "That pandit can’t take this booking: they have an overlapping booking or are not approved.",
+    "CONFIG_PLACEHOLDER": "Bookings are not open yet. Please try again later.",
+    "PAYMENTS_NOT_CONFIGURED": "Payments are not available yet. Please try again later.",
+    "PANDIT_NOT_FOUND": "We couldn’t find that pandit.",
+    "PAYMENT_NOT_FOUND": "We couldn’t find that payment.",
+    "CITY_BAND_NOT_FOUND": "That city band no longer exists.",
+    "CITY_BAND_EXISTS": "An active city band already uses this match. Edit that one instead.",
+    "FESTIVAL_SURGE_NOT_FOUND": "That festival surge no longer exists.",
+    "BAD_REFERENCE": "That puja or category doesn’t exist.",
+    "CONFIG_MISSING": "Pricing isn’t set up on the server yet. Please try again later.",
+    "IDEMPOTENCY_KEY_REQUIRED": "Something went wrong sending this request. Please reload the page and try again.",
+    "IDEMPOTENCY_KEY_INVALID": "Something went wrong sending this request. Please reload the page and try again.",
+    "IDEMPOTENCY_UNAVAILABLE": "We couldn’t process this safely right now. Please try again in a moment.",
+    "IDEMPOTENCY_KEY_IN_FLIGHT": "This request is still being processed. Please wait a moment.",
+    "IDEMPOTENCY_KEY_REUSED": "Something went wrong sending this request. Please reload the page and try again.",
+    "BOOKING_NOT_FOUND": "We couldn’t find that booking.",
+    "REFUND_NOT_FOUND": "We couldn’t find that refund.",
+    "INVOICE_NOT_AVAILABLE": "The invoice is not ready yet.",
+    "REFUND_NOT_PENDING": "That refund has already been decided.",
+    "NOTHING_TO_REFUND": "There is nothing left to refund on this booking."
   },
   "account": {
     "title": "Your account",
@@ -1588,7 +1645,10 @@
       "users": "Users",
       "staff": "Staff and access",
       "hiring": "Hiring",
-      "catalog": "Puja catalog"
+      "catalog": "Puja catalog",
+      "bookings": "Bookings",
+      "refunds": "Refund approvals",
+      "pricing": "Pricing"
     },
     "status": {
       "pending": "Application in progress",
@@ -2397,6 +2457,233 @@
           "beforeStart": "The last day can’t be before the first day."
         }
       }
+    },
+    "bookings": {
+      "title": "Bookings",
+      "lead": "Find a booking, give it a pandit or cancel it.",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load bookings.",
+      "backToList": "All bookings",
+      "filters": "Filter bookings",
+      "status": "Status",
+      "all": "All",
+      "search": "Search",
+      "searchHint": "Booking code or customer",
+      "from": "From date",
+      "to": "To date",
+      "apply": "Apply filters",
+      "empty": "No bookings match.",
+      "open": "Open",
+      "loadMore": "Load more",
+      "customer": "Customer",
+      "when": "When",
+      "how": "How",
+      "where": "Where",
+      "sankalp": "Sankalp name",
+      "gotra": "Gotra",
+      "notes": "Notes",
+      "pandit": "Pandit",
+      "total": "Total",
+      "payment": "Payment",
+      "timeline": "Progress",
+      "price": "Price details",
+      "assign": {
+        "title": "Assign a pandit",
+        "pandit": "Pandit",
+        "choose": "Choose a pandit",
+        "panditId": "Pandit ID",
+        "panditIdHint": "You can’t list pandits with your access, so paste the pandit’s ID.",
+        "assigning": "Assigning…",
+        "submit": "Assign pandit",
+        "done": "Pandit assigned."
+      },
+      "cancel": {
+        "button": "Cancel this booking",
+        "title": "Cancel booking",
+        "note": "The refund follows the refund policy. Refunds above the approval limit wait for approval.",
+        "reason": "Reason",
+        "cancelling": "Cancelling…",
+        "confirm": "Cancel booking",
+        "keep": "Keep booking",
+        "done": "Booking cancelled.",
+        "doneRefund": "Booking cancelled. Refund to be processed: {amount}."
+      },
+      "cancelledBy": "Cancelled by",
+      "payments": "Payments",
+      "noPayments": "No payment attempts yet.",
+      "trail": "Audit trail",
+      "refund": {
+        "title": "Refund by hand",
+        "note": "Use this for a quality issue. A refund above the approval limit waits in Refund approvals.",
+        "remaining": "Still refundable: {amount}",
+        "amount": "Amount to refund (₹)",
+        "amountHint": "In rupees, for example 500 or 499.50.",
+        "amountInvalid": "Enter an amount greater than zero, with at most two decimals.",
+        "reason": "Reason",
+        "button": "Refund this booking",
+        "submit": "Create refund",
+        "working": "Creating refund…",
+        "cancel": "Close",
+        "done": "Refund of {amount} created for {code}.",
+        "doneApproval": "Refund of {amount} created for {code}. It is waiting for approval."
+      }
+    },
+    "refunds": {
+      "title": "Refund approvals",
+      "lead": "Refunds above the approval limit wait here until someone with refund access approves or rejects them.",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load refunds.",
+      "empty": "No refunds are waiting for approval.",
+      "requestedOn": "Requested {when}",
+      "rejectReason": "Reason for rejecting",
+      "approve": "Approve refund",
+      "reject": "Reject",
+      "confirmReject": "Reject refund",
+      "back": "Back",
+      "working": "Please wait…",
+      "approved": "Refund for {code} approved.",
+      "rejected": "Refund for {code} rejected.",
+      "notBuilt": "Refunds aren’t available on this server. Cancelled bookings keep their refund amount, and it will be processed once refunds are switched on.",
+      "status": "Status",
+      "all": "All refunds",
+      "emptyFiltered": "No refunds with this status.",
+      "loadMore": "Load more"
+    },
+    "pricing": {
+      "title": "Pricing",
+      "lead": "Every price, premium and refund percentage is set here. Changes make a new version; existing bookings keep the price they were quoted.",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load this.",
+      "tabs": {
+        "label": "Pricing sections",
+        "config": "Pricing",
+        "refundPolicy": "Refund policy",
+        "cityBands": "City bands",
+        "festivalSurges": "Festival surges"
+      },
+      "placeholder": {
+        "title": "These numbers are placeholders",
+        "body": "They were added so the system can run, they are not real business prices. Paid bookings are blocked in production until each one is confirmed by the business.",
+        "items": {
+          "config": "Pricing",
+          "refundPolicy": "Refund policy"
+        }
+      },
+      "version": "Version {version}",
+      "isPlaceholder": "Placeholder",
+      "confirmed": "Confirmed",
+      "note": "Note for this version",
+      "noteHint": "Optional. Shown in the history.",
+      "confirmLabel": "Confirmed by business",
+      "confirmHint": "Tick this only when the business has agreed these numbers. It removes the placeholder warning.",
+      "saving": "Saving…",
+      "save": "Save new version",
+      "saved": "Saved as version {version}.",
+      "fields": {
+        "beforeAssignmentBps": "Refund before a pandit is assigned",
+        "afterAssignmentBps": "Refund after a pandit is assigned",
+        "afterDispatchBps": "Refund after the pandit is on the way",
+        "afterStartBps": "Refund after the puja starts",
+        "adminApprovalAbovePaise": "Refunds above this need approval",
+        "freeCancelHoursBefore": "Free cancellation until (hours before)",
+        "gstBps": "GST rate",
+        "premiumBps": "Premium",
+        "maxLeadMinutes": "Up to (minutes ahead)",
+        "sacCode": "SAC code (tax code for the service)",
+        "minLeadMinutes": "Shortest notice for a booking (minutes)",
+        "quoteTtlMinutes": "A price quote stays valid for (minutes)",
+        "slotStepMinutes": "Gap between start times (minutes)",
+        "dayStart": "First start time (IST, HH:MM)",
+        "dayEnd": "Start times run up to (IST, HH:MM)",
+        "travelBufferMinutes": "Travel buffer after each puja (minutes)",
+        "tiers": "Pandit tiers",
+        "tier": "Tier",
+        "urgencyRules": "Short-notice premiums",
+        "timeOfDayWindows": "Time-of-day premiums",
+        "code": "Window code",
+        "startHour": "From hour (IST, 0 to 23)",
+        "endHour": "Until hour (IST, not included; can pass midnight)"
+      },
+      "editor": {
+        "invalidNumber": "Enter a number.",
+        "removeRow": "Remove {title} row {n}",
+        "addRow": "Add to {title}",
+        "invalidWhole": "Enter a whole number."
+      },
+      "table": {
+        "saving": "Saving…",
+        "save": "Save",
+        "cancel": "Cancel",
+        "active": "Active",
+        "inactive": "Off",
+        "edit": "Edit",
+        "delete": "Delete",
+        "deleting": "Deleting…",
+        "loading": "Loading…",
+        "retry": "Try again"
+      },
+      "cityBands": {
+        "lead": "A band raises the price for a pincode prefix, a city, or every other place (the default band). A multiplier of 1 means no change; it can’t go below 1 or above 3.",
+        "form": "City band",
+        "matchType": "Match by",
+        "matchValue": "Match",
+        "band": "Band",
+        "multiplier": "Price multiplier",
+        "multiplierHint": "For example 1.25 for 25% more.",
+        "multiplierError": "Enter a number from 1 to 3.",
+        "active": "Active",
+        "add": "Add a city band",
+        "empty": "No city bands yet. Every address uses the built-in standard rate.",
+        "detail": "Band {band}, x{factor}",
+        "types": {
+          "pincode_prefix": "Pincode prefix",
+          "city": "City",
+          "default": "Default (any other place)"
+        },
+        "matchLocked": "The match can’t be changed. Delete the band and add a new one instead.",
+        "defaultHint": "Used for any address no other band matches. Only one default band can be active.",
+        "matchError": "Enter 2 to 6 digits for a pincode prefix, or a city name of at least 2 letters.",
+        "matchHint": {
+          "pincode_prefix": "2 to 6 digits, for example 4000.",
+          "city": "The city name, for example Pune."
+        }
+      },
+      "festivalSurges": {
+        "lead": "A surge raises prices on festival dates for every puja, one puja, or one category. If more than one applies, only the highest is used.",
+        "form": "Festival surge",
+        "name": "Name",
+        "multiplier": "Price multiplier",
+        "multiplierHint": "For example 1.5 for 50% more.",
+        "multiplierError": "Enter a number from 1 to 3.",
+        "startsOn": "Starts on",
+        "endsOn": "Ends on",
+        "datesError": "The end date can’t be before the start date.",
+        "pujaTypeId": "Puja ID",
+        "categoryId": "Category ID",
+        "scopeHint": "A surge covers every puja, one puja, or one category, never both.",
+        "active": "Active",
+        "add": "Add a surge",
+        "empty": "No festival surges yet.",
+        "detail": "{from} to {to}, x{factor}",
+        "scope": "Applies to",
+        "scopeIdError": "Enter the ID exactly as it appears (letters, digits and dashes).",
+        "scopes": {
+          "all": "Every puja",
+          "puja": "One puja",
+          "category": "One category"
+        }
+      },
+      "confirmedWarning": "Saving without this tick makes the new version a placeholder again, and paid bookings stay blocked in production until it is confirmed.",
+      "history": {
+        "title": "Earlier versions",
+        "row": "Version {version}, {at}, {state}",
+        "placeholder": "placeholder",
+        "confirmed": "confirmed",
+        "active": "active"
+      }
     }
   },
   "catalog": {
@@ -2475,7 +2762,11 @@
       "faqEyebrow": "Questions",
       "faqTitle": "Good to know",
       "relatedEyebrow": "More to explore",
-      "relatedTitle": "Related pujas"
+      "relatedTitle": "Related pujas",
+      "bookTitle": "Ready to book?",
+      "bookBody": "Choose a date and time, and we will find a pandit for you.",
+      "bookCta": "Book this puja",
+      "stickyLabel": "Book this puja"
     }
   },
   "permissions": {
@@ -2484,7 +2775,9 @@
       "content": "Content",
       "people": "People",
       "hiring": "Pandit hiring",
-      "catalog": "Puja catalog"
+      "catalog": "Puja catalog",
+      "bookings": "Bookings and refunds",
+      "pricing": "Pricing"
     },
     "lockedHint": "Needed by the other pandit features you chose.",
     "items": {
@@ -2539,6 +2832,18 @@
       "catalog_manage": {
         "label": "Manage the puja catalog",
         "description": "Create and edit pujas, categories, deities and festivals, set prices, publish pujas and upload pictures."
+      },
+      "bookings_manage": {
+        "label": "Manage bookings",
+        "description": "Search bookings, assign a pandit by hand and cancel bookings."
+      },
+      "bookings_refund": {
+        "label": "Approve refunds",
+        "description": "Approve or reject refunds above the approval limit. This sends money back to customers."
+      },
+      "pricing_manage": {
+        "label": "Manage pricing",
+        "description": "Edit prices, premiums, the refund policy, city bands and festival surges. This changes what customers pay."
       }
     }
   },
@@ -2586,7 +2891,8 @@
         "certificates": "Education or experience certificates, if you have them",
         "schedule": "The days and hours you can do pujas"
       },
-      "privacy": "Your documents are stored privately and only our review team can open them. We never store your full Aadhaar number."
+      "privacy": "Your documents are stored privately and only our review team can open them. We never store your full Aadhaar number.",
+      "panditLogin": "I already have a pandit login"
     },
     "apply": {
       "title": "Pandit application",
@@ -2762,7 +3068,279 @@
         "check": "Check status",
         "checking": "Checking…",
         "apply": "Start a new application"
+      },
+      "panditLogin": "Pandit login"
+    }
+  },
+  "booking": {
+    "status": {
+      "created": "Created",
+      "payment_pending": "Awaiting payment",
+      "confirmed": "Confirmed",
+      "pandit_assigned": "Pandit assigned",
+      "pandit_en_route": "Pandit on the way",
+      "pandit_arrived": "Pandit arrived",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "reviewed": "Reviewed",
+      "cancelled": "Cancelled",
+      "refunded": "Refunded",
+      "failed": "Payment failed"
+    },
+    "paymentStatus": {
+      "created": "Not paid yet",
+      "authorized": "Authorised",
+      "captured": "Paid",
+      "failed": "Failed",
+      "refunded": "Refunded",
+      "partially_refunded": "Partly refunded"
+    },
+    "refundStatus": {
+      "requested": "Requested",
+      "pending_approval": "Waiting for approval",
+      "approved": "Approved",
+      "processing": "Processing",
+      "processed": "Refunded",
+      "failed": "Failed",
+      "rejected": "Rejected"
+    },
+    "quote": {
+      "total": "Total",
+      "inclusiveGst": "Includes GST of {gst} on a taxable value of {taxable}."
+    },
+    "refundNotice": {
+      "notConfirmed": "Your payment could not confirm this booking. A full refund has been started and will reach your account in 5-7 working days. You can book again.",
+      "cancelled": "Your refund has been started and will reach your original payment method in 5-7 working days.",
+      "backToPuja": "Back to the puja",
+      "viewBooking": "View booking details"
+    },
+    "notBookable": {
+      "title": "This puja can’t be booked yet",
+      "body": "Its price is not set yet. You can still read about it, and booking will open once it is priced.",
+      "back": "Back to the puja",
+      "all": "All pujas"
+    },
+    "flow": {
+      "title": "Book {puja}",
+      "backToPuja": "Back to the puja",
+      "progressLabel": "Booking steps",
+      "stepLabel": "Step {current} of {total}",
+      "steps": {
+        "mode": "How",
+        "address": "Address",
+        "slot": "Date and time",
+        "details": "Details",
+        "review": "Review",
+        "pay": "Pay"
+      },
+      "back": "Back",
+      "continue": "Continue",
+      "toPayment": "Continue to payment",
+      "mode": {
+        "title": "How would you like the puja?",
+        "lead": "Prices shown are the starting price; your final price is shown before you pay.",
+        "offline": {
+          "title": "Pandit visits your home",
+          "body": "A pandit comes to your address with everything needed."
+        },
+        "online": {
+          "title": "Online, by video",
+          "body": "A pandit performs the puja live on video."
+        },
+        "unavailable": "Not available for this puja yet.",
+        "from": "from {price}",
+        "tierTitle": "Which pandit?",
+        "standard": {
+          "title": "Standard pandit",
+          "body": "An experienced, verified pandit."
+        },
+        "senior": {
+          "title": "Senior pandit",
+          "body": "A pandit with many years of experience."
+        },
+        "tierNote": "The exact price for each is shown at the review step."
+      },
+      "address": {
+        "title": "Where should the pandit come?",
+        "lead": "Choose a saved address, or add a new one.",
+        "loading": "Loading your addresses…",
+        "retry": "Try again",
+        "loadError": "We couldn’t load your addresses.",
+        "empty": "You have no saved addresses yet. Add the place where the puja will take place.",
+        "pickLabel": "Saved addresses",
+        "add": "Add a new address"
+      },
+      "slot": {
+        "title": "Pick a date and time",
+        "lead": "Only times when a pandit can come are open.",
+        "dateLabel": "Date",
+        "today": "Today",
+        "slotsLabel": "Available times",
+        "loading": "Checking times…",
+        "retry": "Try again",
+        "loadError": "We couldn’t load the times.",
+        "none": "No times are open on this day. Please try another date.",
+        "slotUnavailable": "{time}, not available",
+        "timezone": "Times are in India Standard Time."
+      },
+      "details": {
+        "title": "Who is the puja for?",
+        "lead": "These details are used for the sankalp. You can leave any of them empty.",
+        "retry": "Try again",
+        "familyLoadError": "We couldn’t load your family members.",
+        "member": "Family member",
+        "memberHint": "Choosing someone fills in the name and gotra below.",
+        "memberNone": "Someone else",
+        "manageFamily": "Add or edit family members",
+        "sankalp": "Name for the sankalp",
+        "sankalpHint": "The name the pandit will say in the sankalp.",
+        "gotra": "Gotra",
+        "language": "Language for the puja",
+        "languageHint": "The pandit will use this language.",
+        "languages": {
+          "hi": "Hindi",
+          "en": "English"
+        },
+        "notes": "Notes for the pandit",
+        "notesHint": "Anything the pandit should know, such as parking or floor.",
+        "tooLong": "Please keep this under {max} characters."
+      },
+      "review": {
+        "title": "Review your booking",
+        "lead": "Check the details and the price before paying.",
+        "puja": "Puja",
+        "how": "How",
+        "when": "When",
+        "where": "Where",
+        "devotee": "Sankalp name",
+        "gotra": "Gotra",
+        "quoting": "Working out your price…",
+        "backToPuja": "Back to the puja",
+        "changeSlot": "Choose another time",
+        "retry": "Try again",
+        "priceChanged": "The price has changed since you last looked. Please check it before paying.",
+        "flags": {
+          "city_band_default": "We don’t have a special rate for your city yet, so the standard rate is used."
+        },
+        "expiresIn": "This price is held for {time}.",
+        "expired": "This price has expired. Refresh to see the current price.",
+        "refresh": "Refresh price",
+        "policy": {
+          "title": "Cancellation and refunds",
+          "beforeAssignment": "Cancel before a pandit is assigned for the best refund.",
+          "afterAssignment": "After a pandit is assigned, or on the way, a smaller refund applies.",
+          "afterStart": "Once the puja has started, the amount is not refunded.",
+          "exact": "Before you cancel, we show you exactly how much you would get back.",
+          "beforeAssignmentN": "Cancel before a pandit is assigned: {percent} refund.",
+          "afterAssignmentN": "Once a pandit is assigned: {percent} refund.",
+          "afterAssignmentWindowN": "Once a pandit is assigned: {before} refund if you cancel more than {hours} hours before the puja, {after} after that.",
+          "afterDispatchN": "After the pandit is on the way: {percent} refund.",
+          "afterStartN": "Once the puja has started: {percent} refund."
+        }
+      },
+      "pay": {
+        "title": "Pay",
+        "lead": "Pay securely to confirm your booking.",
+        "amount": "Amount to pay",
+        "payNow": "Pay",
+        "working": "Please wait…",
+        "secure": "Payments are handled by Razorpay. We never see your card or UPI details.",
+        "closed": "The payment was not completed. You can try again when you are ready.",
+        "failed": "The payment did not go through ({reason}). You can try again.",
+        "confirmingTitle": "We are confirming your payment",
+        "confirmingBody": "Your payment went through but we could not confirm it just yet. It will show on your booking shortly.",
+        "viewBooking": "View my booking",
+        "notConfiguredTitle": "Payments are not available yet",
+        "notConfiguredBody": "We can’t take payments right now. Your details are safe; please try again later.",
+        "scriptFailed": "We couldn’t open the payment window. Check your connection or any ad blocker, then try again.",
+        "changeSlot": "Choose another time",
+        "backToPuja": "Back to the puja"
       }
+    },
+    "list": {
+      "title": "Your bookings",
+      "lead": "Every puja you have booked, newest first.",
+      "code": "Booking {code}",
+      "online": "Online",
+      "filterLabel": "Show",
+      "all": "All bookings",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load your bookings.",
+      "emptyTitle": "No bookings yet",
+      "emptyBody": "When you book a puja, it will appear here.",
+      "emptyFilteredTitle": "Nothing here",
+      "emptyFilteredBody": "You have no bookings with this status.",
+      "browse": "Browse pujas",
+      "listLabel": "Your bookings",
+      "loadMore": "Load more"
+    },
+    "detail": {
+      "title": "Booking",
+      "loading": "Loading your booking…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load this booking.",
+      "back": "All bookings",
+      "code": "Booking {code}",
+      "autoUpdates": "This page updates by itself.",
+      "stale": "We couldn’t refresh just now. Showing the last update.",
+      "paymentPendingNote": "Your payment has not been completed. If you don’t pay, this booking will expire.",
+      "when": "When",
+      "how": "How",
+      "where": "Where",
+      "familyMember": "For",
+      "sankalp": "Sankalp name",
+      "gotra": "Gotra",
+      "language": "Language",
+      "languages": {
+        "hi": "Hindi",
+        "en": "English"
+      },
+      "notes": "Notes",
+      "pandit": "Pandit",
+      "panditName": "Pandit {name}",
+      "panditSoon": "A pandit will be assigned soon",
+      "timeline": "Progress",
+      "noEvents": "No updates yet.",
+      "payment": {
+        "title": "Payment",
+        "status": "Status",
+        "method": "Method",
+        "paidOn": "Paid on",
+        "none": "No payment yet."
+      },
+      "refunds": {
+        "title": "Refunds"
+      },
+      "priceTitle": "Price details",
+      "invoice": {
+        "download": "Download invoice",
+        "downloading": "Preparing invoice…",
+        "failed": "We couldn’t download the invoice."
+      },
+      "cancel": {
+        "button": "Cancel booking",
+        "title": "Cancel booking {code}?",
+        "description": "Please check what you will get back before you confirm.",
+        "previewTitle": "Your refund",
+        "loadingPreview": "Working out your refund…",
+        "nothingCharged": "You have not been charged, so there is nothing to refund.",
+        "noRefund": "No refund applies right now.",
+        "refundAmount": "You will get back {amount}",
+        "refundShare": "{percent} of the {paid} you paid.",
+        "needsApproval": "This refund needs approval from our team before it is sent.",
+        "refundWhere": "Refunds go back to the original payment method.",
+        "reasonLabel": "Why are you cancelling?",
+        "reasonHint": "A short reason helps us improve.",
+        "keep": "Keep booking",
+        "confirm": "Cancel booking",
+        "cancelling": "Cancelling…",
+        "close": "Close"
+      }
+    },
+    "timelineEvent": {
+      "refund_rejected": "Refund request rejected",
+      "refund_completed": "Refund completed"
     }
   }
 }

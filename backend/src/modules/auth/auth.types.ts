@@ -35,6 +35,11 @@ export interface VerifiedToken {
   picture?: string;
   /** The `roles` custom claim currently in the token (a UI hint only). */
   roleClaims: string[];
+  /**
+   * Firebase `firebase.sign_in_provider` of this token: 'google.com', 'phone', 'password', 'custom',
+   * 'anonymous', ... Used so email+password can log an existing user in but never create one.
+   */
+  signInProvider?: string;
 }
 
 export interface AuthenticatedRequest extends Request {

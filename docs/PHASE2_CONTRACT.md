@@ -82,7 +82,7 @@ another user's id, never 403, so ids cannot be probed), `VALIDATION_ERROR` (400)
 `ADDRESS_LIMIT` (409), `AUTH_NOT_CONFIGURED` (503, Firebase Admin credentials missing).
 
 Added during implementation (backend is authoritative):
-`FAMILY_MEMBER_LIMIT` (409, at 30), `AUTH_UNAVAILABLE` (503, Firebase unreachable),
+`PASSWORD_SIGNUP_DISABLED` (403, `POST /auth/session` only: an email+password Firebase token whose uid has no `users` row. Email+password is LOGIN ONLY and never creates an account; a password token only resumes an existing row, e.g. an admin-issued pandit login. Google, phone and email-link tokens still create on first call. The `firebase.sign_in_provider` claim is exposed as `VerifiedToken.signInProvider`), `FAMILY_MEMBER_LIMIT` (409, at 30), `AUTH_UNAVAILABLE` (503, Firebase unreachable),
 `AUDIT_WRITE_FAILED` (500, only for an admin mutation audited by the interceptor safety net: the
 change applied but its audit row did not; retry is safe because admin mutations are idempotent. Role
 grant/revoke never return it: the role change and its audit row commit in ONE database transaction,

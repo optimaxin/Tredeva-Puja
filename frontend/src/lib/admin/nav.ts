@@ -6,6 +6,9 @@ export type AdminNavKey =
   | "hiring"
   | "pandits"
   | "catalog"
+  | "bookings"
+  | "refunds"
+  | "pricing"
   | "training"
   | "policies"
   | "users"
@@ -28,6 +31,14 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { href: "/admin/hiring", key: "hiring", exact: false, permission: "hiring.view" },
   { href: "/admin/pandits", key: "pandits", exact: false, permission: "pandits.view" },
   { href: "/admin/catalog", key: "catalog", exact: false, permission: "catalog.manage" },
+  {
+    href: "/admin/bookings",
+    key: "bookings",
+    exact: false,
+    permission: "bookings.manage",
+  },
+  { href: "/admin/refunds", key: "refunds", exact: false, permission: "bookings.refund" },
+  { href: "/admin/pricing", key: "pricing", exact: false, permission: "pricing.manage" },
   {
     href: "/admin/training",
     key: "training",

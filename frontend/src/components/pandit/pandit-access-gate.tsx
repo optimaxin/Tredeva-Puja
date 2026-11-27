@@ -55,7 +55,7 @@ export function PanditAccessGate({ children }: { children: ReactNode }) {
   const { enabled } = useAuth();
   if (!enabled) return <SignInUnavailable />;
   return (
-    <RouteGate require="signed-in">
+    <RouteGate require="signed-in" signInVariant="pandit">
       <PasswordGate>{children}</PasswordGate>
     </RouteGate>
   );

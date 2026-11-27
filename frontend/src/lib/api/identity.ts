@@ -216,6 +216,8 @@ export const API_ERROR_CODES = [
   "EMAIL_IN_USE",
   "DOCUMENTS_NOT_ACCEPTED",
   "PASSWORD_CHANGE_REQUIRED",
+  // Login-only email + password: POST /auth/session refuses an email that has no account here
+  "PASSWORD_SIGNUP_DISABLED",
   // Phase 4: puja catalog (docs/PHASE4_CONTRACT.md)
   "PUJA_NOT_FOUND",
   "CATEGORY_NOT_FOUND",
@@ -223,6 +225,39 @@ export const API_ERROR_CODES = [
   "FESTIVAL_NOT_FOUND",
   "PUBLISH_REQUIREMENTS_UNMET",
   "IN_USE",
+  // Phase 5: bookings and payments (docs/PHASE5_CONTRACT.md)
+  "SLOT_UNAVAILABLE",
+  "QUOTE_EXPIRED",
+  "PUJA_NOT_BOOKABLE",
+  "ADDRESS_NOT_SERVICEABLE",
+  "LEAD_TIME_TOO_SHORT",
+  "PAYMENT_SIGNATURE_INVALID",
+  "PAYMENT_AMOUNT_MISMATCH",
+  "ALREADY_PAID",
+  "NOT_CANCELLABLE",
+  "REFUND_EXCEEDS_CAPTURED",
+  "PANDIT_UNAVAILABLE",
+  "CONFIG_PLACEHOLDER",
+  "PAYMENTS_NOT_CONFIGURED",
+  // Emitted by the 5a backend, not in the contract's list
+  "PANDIT_NOT_FOUND",
+  "PAYMENT_NOT_FOUND",
+  "CITY_BAND_NOT_FOUND",
+  "CITY_BAND_EXISTS",
+  "FESTIVAL_SURGE_NOT_FOUND",
+  "BAD_REFERENCE",
+  "CONFIG_MISSING",
+  "IDEMPOTENCY_KEY_REQUIRED",
+  "IDEMPOTENCY_KEY_INVALID",
+  "IDEMPOTENCY_UNAVAILABLE",
+  "IDEMPOTENCY_KEY_IN_FLIGHT",
+  "IDEMPOTENCY_KEY_REUSED",
+  // 404 for a booking (5a); refunds and invoices (5c, `refunds/`, `invoices/`)
+  "BOOKING_NOT_FOUND",
+  "REFUND_NOT_FOUND",
+  "REFUND_NOT_PENDING",
+  "NOTHING_TO_REFUND",
+  "INVOICE_NOT_AVAILABLE",
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

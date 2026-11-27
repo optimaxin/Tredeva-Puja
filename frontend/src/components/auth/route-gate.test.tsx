@@ -62,6 +62,21 @@ describe("RouteGate", () => {
     expect(screen.queryByText("protected content")).not.toBeInTheDocument();
   });
 
+  it("sends signed-out visitors of the pandit portal to the pandit login page instead", async () => {
+    h.pathname = "/pandit/training";
+    window.history.replaceState({}, "", "/en/pandit/training");
+    renderWithIntl(
+      <RouteGate require="signed-in" signInVariant="pandit">
+        {secret}
+      </RouteGate>,
+    );
+    await waitFor(() =>
+      expect(h.replace).toHaveBeenCalledWith("/pandit/sign-in?next=%2Fpandit%2Ftraining"),
+    );
+    expect(h.replace).not.toHaveBeenCalledWith(expect.stringMatching(/^\/sign-in/));
+    expect(screen.queryByText("protected content")).not.toBeInTheDocument();
+  });
+
   it("keeps the query string in next", async () => {
     window.history.replaceState({}, "", "/en/account/family?tab=x");
     renderWithIntl(<RouteGate require="signed-in">{secret}</RouteGate>);

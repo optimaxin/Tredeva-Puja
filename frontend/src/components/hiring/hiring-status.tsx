@@ -151,6 +151,9 @@ function LookupForm({
           <Button asChild variant="link">
             <Link href="/become-a-pandit/apply">{t("lookup.apply")}</Link>
           </Button>
+          <Button asChild variant="link">
+            <Link href="/pandit/sign-in">{t("panditLogin")}</Link>
+          </Button>
         </div>
       </form>
     </Card>

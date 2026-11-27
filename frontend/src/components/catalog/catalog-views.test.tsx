@@ -125,7 +125,7 @@ describe("CatalogListing", () => {
 });
 
 describe("CatalogPujaDetail", () => {
-  it("shows both modes, benefits, FAQ, related pujas and the booking-soon note", () => {
+  it("shows both modes, benefits, FAQ, related pujas and a Book link for a priced puja", () => {
     renderWithIntl(
       <CatalogPujaDetail
         puja={detail({
@@ -148,8 +148,23 @@ describe("CatalogPujaDetail", () => {
     expect(screen.getByText("A calm hour")).toBeInTheDocument();
     expect(screen.getByText("How long?")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Lakshmi Puja" })).toBeInTheDocument();
+    // A priced mode makes it bookable: a real link to the booking flow, no "opens soon" note.
+    const book = screen.getAllByRole("link", { name: "Book this puja" });
+    expect(book[0]).toHaveAttribute("href", "/pujas/ganesh-puja/book");
+    expect(screen.queryByText("Booking opens soon")).toBeNull();
+  });
+
+  it("keeps the booking-soon note and offers no Book link while no mode is priced", () => {
+    renderWithIntl(
+      <CatalogPujaDetail
+        puja={detail({
+          fromPricePaise: null,
+          modes: [{ mode: "offline", durationMinutes: 90, basePricePaise: null }],
+        })}
+        crumbs={[{ label: "Pujas", href: "/pujas" }, { label: "Ganesh Puja" }]}
+      />,
+    );
     expect(screen.getByText("Booking opens soon")).toBeInTheDocument();
-    // No fake booking link, no ratings.
     expect(screen.queryByRole("link", { name: /book/i })).toBeNull();
   });
 

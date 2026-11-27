@@ -57,6 +57,8 @@ export interface UsersRepository {
   /** Atomically creates the user and its `customer` role if missing, otherwise refreshes the token fields. */
   upsertFromSession(input: SessionUpsert): Promise<{ user: UserRecord; created: boolean }>;
   findById(id: string): Promise<UserRecord | null>;
+  /** Lookup by Firebase uid. Null when no `users` row exists for it (POST /auth/session never ran). */
+  findByFirebaseUid(firebaseUid: string): Promise<UserRecord | null>;
   /** Lookup by the HMAC blind index of the (normalised) email. Null when nobody has that email. */
   findByEmailHash(emailHash: string): Promise<UserRecord | null>;
   /**

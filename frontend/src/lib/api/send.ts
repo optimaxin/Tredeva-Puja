@@ -36,10 +36,12 @@ export function createSender(options: ApiOptions = {}) {
     method: Method,
     path: string,
     body?: RequestBody,
+    callHeaders?: Record<string, string>,
   ): Promise<T> {
     const headers: Record<string, string> = {
       Accept: "application/json",
       ...extraHeaders?.(),
+      ...callHeaders,
     };
     let payload: BodyInit | undefined;
     if (body && "json" in body) {
@@ -96,4 +98,33 @@ export function query(
   }
   const text = search.toString();
   return text ? `?${text}` : "";
+}
+
+/**
+ * GET a binary response (an invoice PDF) with the same auth middleware and error parsing as
+ * `createSender`. Returns the body as a Blob.
+ */
+export function createBlobGetter(options: ApiOptions = {}) {
+  const { baseUrl = getApiBaseUrl(), fetch: fetchImpl, ...middlewareOptions } = options;
+  const middleware = createAuthMiddleware(middlewareOptions);
+  return async function getBlob(path: string): Promise<Blob> {
+    let request = new Request(`${baseUrl}/api/v1${path}`, {
+      method: "GET",
+      cache: "no-store",
+    });
+    const decorated = await middleware.onRequest!({ request } as never);
+    if (decorated instanceof Request) request = decorated;
+    let response: Response;
+    try {
+      response = await (fetchImpl ?? fetch)(request);
+    } catch (cause) {
+      throw new IdentityApiError({
+        status: 0,
+        code: "NETWORK_ERROR",
+        message: cause instanceof Error ? cause.message : "Network error",
+      });
+    }
+    if (!response.ok) throw await parseErrorResponse(response);
+    return response.blob();
+  };
 }

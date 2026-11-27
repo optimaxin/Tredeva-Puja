@@ -125,6 +125,11 @@ export class InMemoryUsersRepository implements UsersRepository {
     return Promise.resolve(user ? { ...user } : null);
   }
 
+  findByFirebaseUid(firebaseUid: string): Promise<UserRecord | null> {
+    const user = this.store.users.find((u) => u.firebaseUid === firebaseUid);
+    return Promise.resolve(user ? { ...user } : null);
+  }
+
   findByEmailHash(emailHash: string): Promise<UserRecord | null> {
     const user = this.store.users.find((u) => u.emailHash === emailHash);
     return Promise.resolve(user ? { ...user } : null);

@@ -11,7 +11,7 @@ import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { decideGate, type GateRequirement } from "@/lib/auth/route-gate";
-import { signInHref } from "@/lib/auth/safe-redirect";
+import { panditSignInHref, signInHref } from "@/lib/auth/safe-redirect";
 import { useAuth } from "@/lib/firebase";
 import { useSession } from "@/lib/session";
 import { useSignOut } from "./use-sign-out";
@@ -23,9 +23,12 @@ import { useSignOut } from "./use-sign-out";
  */
 export function RouteGate({
   require: requirement,
+  signInVariant = "customer",
   children,
 }: {
   require: GateRequirement;
+  /** Which login page signed-out visitors are sent to: the pandit portal has its own. */
+  signInVariant?: "customer" | "pandit";
   children: ReactNode;
 }) {
   const t = useTranslations("auth.gate");
@@ -49,8 +52,11 @@ export function RouteGate({
 
   useEffect(() => {
     if (decision !== "sign-in") return;
-    router.replace(signInHref(`${pathname}${window.location.search}`));
-  }, [decision, pathname, router]);
+    const target = `${pathname}${window.location.search}`;
+    router.replace(
+      signInVariant === "pandit" ? panditSignInHref(target) : signInHref(target),
+    );
+  }, [decision, pathname, router, signInVariant]);
 
   if (decision === "allow") return <>{children}</>;
 

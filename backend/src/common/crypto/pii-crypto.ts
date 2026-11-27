@@ -11,6 +11,8 @@ export const PII_FIELDS = {
   addressLine1: 'addresses.line1',
   addressLine2: 'addresses.line2',
   addressLandmark: 'addresses.landmark',
+  /** JSON snapshot of the address a booking was made for (Phase 5). */
+  bookingAddressSnapshot: 'bookings.address_snapshot',
   panditPan: 'pandit_profiles.pan',
   panditBankAccount: 'pandit_bank_accounts.account_number',
 } as const;

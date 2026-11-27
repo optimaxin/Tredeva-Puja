@@ -163,6 +163,47 @@ describe('Identity API (e2e)', () => {
   });
 
   describe('POST /auth/session and /me', () => {
+    it('email+password can log in but never creates an account (PASSWORD_SIGNUP_DISABLED)', async () => {
+      h.verifier.issue('tok-pw-new', {
+        uid: 'fb-pw-new',
+        email: 'new@example.com',
+        signInProvider: 'password',
+      });
+      const before = h.mem.store.users.length;
+      const res = await request(h.server)
+        .post(`${API}/auth/session`)
+        .set(bearer('tok-pw-new'))
+        .set('X-Forwarded-For', freshIp())
+        .expect(403);
+      expect(res.body.error).toMatchObject({ code: 'PASSWORD_SIGNUP_DISABLED' });
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(h.mem.store.users).toHaveLength(before);
+      expect(h.mem.store.users.some((u) => u.firebaseUid === 'fb-pw-new')).toBe(false);
+      expect(h.verifier.claimWrites.some((c) => c.firebaseUid === 'fb-pw-new')).toBe(false);
+      // and the account still does not exist afterwards
+      await request(h.server).get(`${API}/me`).set(bearer('tok-pw-new')).expect(404);
+    });
+
+    it('an existing user (admin-created login) signs in with email+password: 200 and no duplicate row', async () => {
+      const seeded = h.mem.users.seedUser('fb-pw-old', ['customer', 'pandit']);
+      h.verifier.issue('tok-pw-old', { uid: 'fb-pw-old', signInProvider: 'password' });
+      const count = h.mem.store.users.length;
+      const res = await request(h.server)
+        .post(`${API}/auth/session`)
+        .set(bearer('tok-pw-old'))
+        .set('X-Forwarded-For', freshIp())
+        .expect(200);
+      expect(res.body.id).toBe(seeded.id);
+      expect(res.body.roles).toEqual(expect.arrayContaining(['customer', 'pandit']));
+      expect(h.mem.store.users).toHaveLength(count);
+    });
+
+    it.each(['google.com', 'phone'])('a %s sign-in still creates the account', async (provider) => {
+      const uid = `fb-prov-${provider}`;
+      const { me } = await signUp(uid, { signInProvider: provider });
+      expect(me.roles).toEqual(['customer']);
+    });
+
     it('GET /me before /auth/session -> 404 USER_NOT_FOUND', async () => {
       h.verifier.issue('tok-early', { uid: 'fb-early' });
       const res = await request(h.server).get(`${API}/me`).set(bearer('tok-early')).expect(404);

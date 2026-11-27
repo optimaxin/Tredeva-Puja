@@ -41,6 +41,8 @@ function isPhoneOtpBacked(decoded: DecodedIdToken): boolean {
 
 export function toVerifiedToken(decoded: DecodedIdToken): VerifiedToken {
   const roles: unknown = decoded.roles;
+  const provider: unknown = (decoded.firebase as { sign_in_provider?: unknown } | undefined)
+    ?.sign_in_provider;
   return {
     uid: decoded.uid,
     email: typeof decoded.email === 'string' ? decoded.email : undefined,
@@ -49,6 +51,7 @@ export function toVerifiedToken(decoded: DecodedIdToken): VerifiedToken {
     name: typeof decoded.name === 'string' ? decoded.name : undefined,
     picture: typeof decoded.picture === 'string' ? decoded.picture : undefined,
     roleClaims: Array.isArray(roles) ? roles.filter((r): r is string => typeof r === 'string') : [],
+    signInProvider: typeof provider === 'string' ? provider : undefined,
   };
 }
 

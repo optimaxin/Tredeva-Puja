@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { hasLocale } from "next-intl";
 import type { ReactNode } from "react";
-import { PanditAccessGate } from "@/components/pandit/pandit-access-gate";
-import { PanditPwa } from "@/components/pandit/pandit-pwa";
 import { routing } from "@/i18n/routing";
 
 export async function generateMetadata({
@@ -18,15 +16,9 @@ export async function generateMetadata({
 }
 
 /**
- * The pandit portal. Accounts are created by an admin from a passed hiring application (the
- * `pandit` role is granted then), so this gates on sign-in and on the first-login password
- * change, not on the role or a verified phone. UX only: the API enforces every call.
+ * Shared by the portal (gated, see (portal)/layout.tsx) and the public pandit login page
+ * (sign-in/), which must NOT sit behind the gate.
  */
 export default function PanditLayout({ children }: { children: ReactNode }) {
-  return (
-    <PanditAccessGate>
-      <PanditPwa />
-      {children}
-    </PanditAccessGate>
-  );
+  return <>{children}</>;
 }

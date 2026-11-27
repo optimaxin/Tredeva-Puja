@@ -72,36 +72,49 @@ per-dependency status on both 200 and 503.
 Validated with zod at startup. A bad config exits with code 1 and lists every problem.
 "Required in staging/prod" means `APP_ENV` is `staging` or `prod`; in `dev` they are optional.
 
-| Variable                        | Default         | Notes                                                                                                                            |
-| ------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                      | `development`   | `development` / `test` / `production`. `development` enables pretty logs.                                                        |
-| `PORT`                          | `4000`          |                                                                                                                                  |
-| `APP_ENV`                       | `dev`           | `dev` / `staging` / `prod`                                                                                                       |
-| `APP_DOMAIN`                    | -               | Required in staging/prod. Never hardcode the domain elsewhere.                                                                   |
-| `APP_VERSION`                   | package.json    | Overrides the version shown by `/api/v1/meta` and Sentry (e.g. a git sha).                                                       |
-| `LOG_LEVEL`                     | `info`          | `fatal` ... `trace`, `silent`                                                                                                    |
-| `DATABASE_URL`                  | -               | Required in staging/prod. Supabase pooler (transaction mode, port 6543).                                                         |
-| `DB_POOL_MAX`                   | `20`            | Pool size per process (plan section 2).                                                                                          |
-| `DB_SSL`                        | on unless dev   | Force TLS on/off.                                                                                                                |
-| `REDIS_URL`                     | -               | Required in staging/prod. `redis://` or `rediss://`.                                                                             |
-| `SENTRY_DSN`                    | -               | Optional. Sentry is a no-op when empty.                                                                                          |
-| `SENTRY_TRACES_SAMPLE_RATE`     | `0`             | 0 to 1.                                                                                                                          |
-| `CORS_ORIGINS`                  | -               | Comma-separated origins. Required in staging/prod, `*` is rejected there. Dev falls back to `http://localhost:3000`.             |
-| `TRUST_PROXY`                   | `1`             | Reverse-proxy hops in front of the API (Caddy = 1), so the rate limiter sees the real client IP.                                 |
-| `FIREBASE_PROJECT_ID`           | -               | Optional. Defaults to the service account's `project_id`.                                                                        |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | -               | Service account JSON, raw or base64. Without it protected routes answer `503 AUTH_NOT_CONFIGURED`.                               |
-| `PII_ENCRYPTION_KEY`            | -               | Required in staging/prod. 32 random bytes, base64 (`openssl rand -base64 32`). Ephemeral (with a warning) in dev.                |
-| `PII_HASH_PEPPER`               | -               | Required in staging/prod. >= 32 chars; HMAC pepper for blind indexes and Aadhaar hashes. Ephemeral in dev.                       |
-| `RATE_LIMIT_TTL_SECONDS`        | `60`            | Rate-limit window.                                                                                                               |
-| `RATE_LIMIT_MAX`                | `120`           | Max requests per client IP per window.                                                                                           |
-| `AWS_LOCATION_API_KEY`          | -               | Optional. AWS Location (Places v2) key for `POST /geo/geocode` and the PIN lookup fallback. Never logged.                        |
-| `AWS_LOCATION_REGION`           | `us-east-1`     | Region of the Places endpoint (`places.geo.<region>.amazonaws.com`).                                                             |
-| `SUPABASE_URL`                  | -               | Required in staging/prod. Project URL, used server-side only for the private KYC bucket.                                         |
-| `SUPABASE_SERVICE_ROLE_KEY`     | -               | Required in staging/prod. Server only, never sent to a client or logged. Without it uploads answer `503 STORAGE_NOT_CONFIGURED`. |
-| `KYC_BUCKET`                    | `kyc-documents` | Private Storage bucket for pandit KYC files (created by migration 0005).                                                         |
-| `TURNSTILE_SECRET_KEY`          | -               | Optional. Cloudflare Turnstile secret for the public hiring form; without it the bot check is skipped. Never logged.            |
-| `FIREBASE_WEB_API_KEY`          | -               | DEV ONLY (rejected in staging/prod). Lets admins create pandit logins without a service account via Identity Toolkit sign-up.     |
-| `METRICS_TOKEN`                 | -               | Required in staging/prod (>= 16 chars). Scrapers send `Authorization: Bearer <token>`.                                           |
+| Variable                                                              | Default                                               | Notes                                                                                                                                                                              |
+| --------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                                                            | `development`                                         | `development` / `test` / `production`. `development` enables pretty logs.                                                                                                          |
+| `PORT`                                                                | `4000`                                                |                                                                                                                                                                                    |
+| `APP_ENV`                                                             | `dev`                                                 | `dev` / `staging` / `prod`                                                                                                                                                         |
+| `APP_DOMAIN`                                                          | -                                                     | Required in staging/prod. Never hardcode the domain elsewhere.                                                                                                                     |
+| `APP_VERSION`                                                         | package.json                                          | Overrides the version shown by `/api/v1/meta` and Sentry (e.g. a git sha).                                                                                                         |
+| `LOG_LEVEL`                                                           | `info`                                                | `fatal` ... `trace`, `silent`                                                                                                                                                      |
+| `DATABASE_URL`                                                        | -                                                     | Required in staging/prod. Supabase pooler (transaction mode, port 6543).                                                                                                           |
+| `DB_POOL_MAX`                                                         | `20`                                                  | Pool size per process (plan section 2).                                                                                                                                            |
+| `DB_SSL`                                                              | on unless dev                                         | Force TLS on/off.                                                                                                                                                                  |
+| `REDIS_URL`                                                           | -                                                     | Required in staging/prod. `redis://` or `rediss://`.                                                                                                                               |
+| `SENTRY_DSN`                                                          | -                                                     | Optional. Sentry is a no-op when empty.                                                                                                                                            |
+| `SENTRY_TRACES_SAMPLE_RATE`                                           | `0`                                                   | 0 to 1.                                                                                                                                                                            |
+| `CORS_ORIGINS`                                                        | -                                                     | Comma-separated origins. Required in staging/prod, `*` is rejected there. Dev falls back to `http://localhost:3000`.                                                               |
+| `TRUST_PROXY`                                                         | `1`                                                   | Reverse-proxy hops in front of the API (Caddy = 1), so the rate limiter sees the real client IP.                                                                                   |
+| `FIREBASE_PROJECT_ID`                                                 | -                                                     | Optional. Defaults to the service account's `project_id`.                                                                                                                          |
+| `FIREBASE_SERVICE_ACCOUNT_JSON`                                       | -                                                     | Service account JSON, raw or base64. Without it protected routes answer `503 AUTH_NOT_CONFIGURED`.                                                                                 |
+| `PII_ENCRYPTION_KEY`                                                  | -                                                     | Required in staging/prod. 32 random bytes, base64 (`openssl rand -base64 32`). Ephemeral (with a warning) in dev.                                                                  |
+| `PII_HASH_PEPPER`                                                     | -                                                     | Required in staging/prod. >= 32 chars; HMAC pepper for blind indexes and Aadhaar hashes. Ephemeral in dev.                                                                         |
+| `RATE_LIMIT_TTL_SECONDS`                                              | `60`                                                  | Rate-limit window.                                                                                                                                                                 |
+| `RATE_LIMIT_MAX`                                                      | `120`                                                 | Max requests per client IP per window.                                                                                                                                             |
+| `AWS_LOCATION_API_KEY`                                                | -                                                     | Optional. AWS Location (Places v2) key for `POST /geo/geocode` and the PIN lookup fallback. Never logged.                                                                          |
+| `AWS_LOCATION_REGION`                                                 | `us-east-1`                                           | Region of the Places endpoint (`places.geo.<region>.amazonaws.com`).                                                                                                               |
+| `SUPABASE_URL`                                                        | -                                                     | Required in staging/prod. Project URL, used server-side only for the private KYC bucket.                                                                                           |
+| `SUPABASE_SERVICE_ROLE_KEY`                                           | -                                                     | Required in staging/prod. Server only, never sent to a client or logged. Without it uploads answer `503 STORAGE_NOT_CONFIGURED`.                                                   |
+| `KYC_BUCKET`                                                          | `kyc-documents`                                       | Private Storage bucket for pandit KYC files (created by migration 0005).                                                                                                           |
+| `TURNSTILE_SECRET_KEY`                                                | -                                                     | Optional. Cloudflare Turnstile secret for the public hiring form; without it the bot check is skipped. Never logged.                                                               |
+| `FIREBASE_WEB_API_KEY`                                                | -                                                     | DEV ONLY (rejected in staging/prod). Lets admins create pandit logins without a service account via Identity Toolkit sign-up.                                                      |
+| `PAYMENTS_PROVIDER`                                                   | razorpay / fake                                       | `fake` is a DEV-ONLY in-process gateway with no money behind it: rejected in staging/prod. Unset: fake in dev without keys, else razorpay.                                         |
+| `RAZORPAY_KEY_ID`                                                     | -                                                     | Required in staging/prod. The key id is returned with the order, never put in the web build. With only some of the three keys in dev: 503 `PAYMENTS_NOT_CONFIGURED`.               |
+| `RAZORPAY_KEY_SECRET`                                                 | -                                                     | Required in staging/prod. Server only, never logged.                                                                                                                               |
+| `RAZORPAY_WEBHOOK_SECRET`                                             | -                                                     | Required in staging/prod. HMAC secret for `POST /webhooks/razorpay`.                                                                                                               |
+| `SELLER_LEGAL_NAME`, `SELLER_GSTIN`, `SELLER_ADDRESS`, `SELLER_STATE` | -                                                     | Required in staging/prod. Printed on the GST invoice (slice 5c); `SELLER_STATE` decides CGST+SGST versus IGST. GSTIN shape is validated.                                           |
+| `INVOICE_BUCKET`                                                      | `invoices`                                            | Private Storage bucket for invoice PDFs (created by migration 0010). Uses `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`; without them dev skips invoices, staging/prod fail loudly. |
+| `ZEPTOMAIL_TOKEN`, `ZEPTOMAIL_FROM_ADDRESS`                           | -                                                     | Required in staging/prod (a dropped invoice email is a compliance gap); optional in dev, where a logging stand-in sends nothing. Server only, never logged.                        |
+| `ZEPTOMAIL_FROM_NAME`, `ZEPTOMAIL_API_URL`                            | `Tredeva Puja`, `https://api.zeptomail.in/v1.1/email` | Sender name and your ZeptoMail region endpoint (`.in`, `.com` or `.eu`).                                                                                                           |
+| `RECONCILIATION_ENABLED`                                              | on unless dev                                         | Schedules the hourly reconciliation job. In dev the in-process queue would run it against the dev gateway, so it is off unless set to `true`.                                      |
+| `BOOKING_PRICING_ALLOW_PLACEHOLDER`                                   | on unless prod                                        | In `APP_ENV=prod`, paid bookings answer `503 CONFIG_PLACEHOLDER` while the pricing config or refund policy is still a placeholder, unless this is `true`.                          |
+| `WORKERS_ENABLED`                                                     | `true`                                                | This process also consumes queue jobs and drains the outbox. `false` on API replicas when a separate `npm run start:worker` process does the work.                                 |
+| `QUEUE_CONCURRENCY`                                                   | `5`                                                   | Jobs one worker process runs in parallel (BullMQ concurrency).                                                                                                                     |
+| `OUTBOX_POLL_INTERVAL_MS`                                             | `5000`                                                | How often the outbox drainer looks for due rows (timer accuracy).                                                                                                                  |
+| `METRICS_TOKEN`                                                       | -                                                     | Required in staging/prod (>= 16 chars). Scrapers send `Authorization: Bearer <token>`.                                                                                             |
 
 `.env` is read only outside `NODE_ENV=production` and never overrides variables already set.
 
@@ -209,7 +222,8 @@ src/
   common/       filters, http (request id), logging, pagination, idempotency, throttler, sentry
   health/ meta/ metrics/
   modules/      empty placeholders (auth, users, pandits, ... admin), Phase 2+
-  workers/      empty placeholder for BullMQ processors
+  queue/        JobQueue abstraction: BullMQ (Redis) and the in-process InlineQueue (dev)
+  workers/      outbox drainer, expiry jobs, worker bootstrap (workers/main.ts = split-process entry)
 test/           e2e
 ```
 
@@ -222,6 +236,14 @@ Contract: `docs/PHASE2_CONTRACT.md`. Migration: `infra/supabase/migrations/0001_
   Firebase ID token with `checkRevoked=true` and attaches `req.firebaseToken` and, once
   `POST /auth/session` has run, `req.user = { id, firebaseUid, roles, permissions, phoneVerified }` (roles and
   permissions are re-read from the database on every request). `@Roles(...)` + `RolesGuard` check at least one role.
+- **Email + password is login only**: Firebase lets anyone create a password user through the public web
+  API key, so the API refuses to create an account from one. `VerifiedToken.signInProvider` carries
+  `firebase.sign_in_provider`; in `UsersService.createSession`, a `password` token whose uid has no
+  `users` row gets 403 `PASSWORD_SIGNUP_DISABLED` and nothing is created (no row, role or claims).
+  A password token for an existing row (admin-issued pandit logins have theirs, created by hiring
+  account creation before the first sign-in) works exactly as before. Google, phone and email-link
+  tokens still create on first call. Only two code paths ever insert into `users`: `createSession`
+  (guarded) and the admin-only hiring account creation.
 - **PII**: `src/common/crypto`. AES-256-GCM envelope `v1:<iv>:<tag>:<ciphertext>` (the column name
   is bound in as AAD), HMAC blind indexes for email/phone, `aadhaarHash()` for Phase 3. Rotate by
   adding a `v2` key to the key ring; old envelopes keep decrypting.
@@ -368,7 +390,7 @@ machine. The created profile starts at `trial_puja`; the application has its own
 account_created).
 
 - **Public routes** (`hiring-public.controller.ts`, `@Public()`, per-IP `@Throttle`): `POST
-  /hiring/applications` returns `{ id, referenceCode, accessToken }` ONCE. The token is 32 random bytes;
+/hiring/applications` returns `{ id, referenceCode, accessToken }` ONCE. The token is 32 random bytes;
   only its sha256 is stored. Every other call sends it as `X-Hiring-Token` (or `Authorization: Bearer`),
   never in the URL (except `GET /hiring/status`, whose `token` query parameter is redacted from the logs,
   Sentry and error logs). Missing, malformed, unknown and cross-application tokens are the same 401; the
@@ -415,3 +437,113 @@ account_created).
 - Tests: `*.spec.ts` (in-memory fakes in `testing/`), `test/hiring.e2e-spec.ts` (the whole journey over
   HTTP, no Firebase session for the public side) and, opt-in with `TEST_DATABASE_URL`,
   `test/hiring-db.e2e-spec.ts` (migration + repositories on a throwaway schema).
+
+## Booking module (Phase 5a, `src/modules/bookings`)
+
+Contract: `docs/PHASE5_CONTRACT.md` (see its "Implementation notes (5a)" for every place the code is stricter).
+Migration `infra/supabase/migrations/0010_bookings.sql` creates ALL Phase 5 tables (bookings, events, payments, refunds,
+webhook events, invoices, outbox, config, reconciliation) and the private `invoices` bucket in one go; it is **not applied
+to the live database yet**. Seeds: one active placeholder pricing config and refund policy (`is_placeholder = true`, invented
+numbers) and a neutral default city band.
+
+- **Pricing** (`pricing/price-quote.ts`): one pure function, integer paise, half-up rounding once per line, fixed order
+  (base, tier / urgency / time-of-day on the base, festival on the subtotal, city band on subtotal + festival, inclusive GST).
+  Everything is configuration (`pricing/config.ts` is the one zod schema); a quote is stored on the booking and never re-priced
+  except when it expires (15 min) at `POST /bookings/:id/pay` (409 `QUOTE_EXPIRED` with the new quote).
+- **State machine** (`state-machine.ts` table + `BookingTransitions.apply`): the only writer of `bookings.status`. One
+  transaction per call: row lock, legality check (status x event x role), update, `booking_events` row, outbox rows, optional
+  admin audit row. Same `idempotencyKey` = no-op. `bookings_no_pandit_overlap` (btree_gist) makes double booking a pandit
+  impossible in the database (409 `PANDIT_UNAVAILABLE`).
+- **Slots** (`slots/`): pure `computeSlots`, a boolean per slot (never a pandit count), Redis cache 30 s (works with
+  `REDIS_CLIENT = null`), always re-checked at creation (under an advisory lock per slot day) and again when payment lands.
+- **Payments**: `payments/payment-provider.ts` is the gateway interface; `FakePaymentProvider` is dev/test only and
+  `POST /payments/fake/capture` plays "the customer paid". `PaymentsService.applyCaptured` is the single idempotent place a
+  capture becomes `confirmed` (5b adds Razorpay verify + webhook as further callers). Cancelling in 5a computes and queues the
+  policy refund (outbox topic `refund.process`) but never calls a gateway; executing refunds is 5c.
+- **Admin**: `bookings.manage` (list, detail, assign, cancel) and `pricing.manage` (config, refund policy, city bands, festival
+  surges); every write commits its audit row in the same transaction (`bookings.*`, `pricing.*`).
+- Tests: `*.spec.ts` beside the code (in-memory repository + `testing/kit.ts`), `test/bookings.e2e-spec.ts` (customer and admin
+  journeys over HTTP with production wiring), and, opt-in with `TEST_DATABASE_URL`, `test/bookings-db.e2e-spec.ts` (migration
+  0010, the exclusion constraint, triggers and the Drizzle repository on a throwaway schema; needs PostGIS and btree_gist).
+
+## Payments, webhooks and background jobs (Phase 5b)
+
+Contract: `docs/PHASE5_CONTRACT.md` ("Implementation notes (5b)" lists deviations and what is unverified).
+
+- **`RazorpayProvider`** (`payments/razorpay.provider.ts`): plain `fetch` + Basic auth against the REST API (no SDK), 10 s timeout,
+  2 retries with backoff for GET calls and the refund call (idempotent through `X-Refund-Idempotency` = refund row id) on network
+  errors, 429 and 5xx. `createOrder` is never replayed: after an ambiguous failure it looks the order up by `receipt` (the booking id)
+  once. 4xx answers become `502 PAYMENT_PROVIDER_ERROR` (or `404 PAYMENT_NOT_FOUND`), an unreachable gateway `503
+PAYMENT_PROVIDER_UNAVAILABLE`. Secrets are never logged or echoed. **Turn on auto-capture** in the Razorpay dashboard: the provider
+  has no capture call.
+- **`POST /payments/verify`**: signature check, owner check, the payment is fetched from Razorpay (status + amount), then the same
+  idempotent `applyCaptured` the webhook uses. Optimistic only; the webhook finalises.
+- **`POST /webhooks/razorpay`**: a raw-body parser is mounted for that one path (`app.setup.ts`); HMAC-SHA256 over the exact bytes is
+  checked before anything is parsed or stored (400 otherwise), a minimised copy (no email/phone/UPI/card) is stored under
+  `x-razorpay-event-id` (duplicate = 200 no-op), a `payment.process-webhook` job is enqueued (8 tries, exponential from 15 s, then
+  `dead_lettered_at` + Sentry + metric) and 200 is returned. Rate limit 600 per minute per IP instead of the global default.
+  Point the Razorpay dashboard webhook at `https://<api>/api/v1/webhooks/razorpay` with events `payment.authorized`, `payment.captured`,
+  `payment.failed`, `order.paid`, `refund.processed`, `refund.failed`.
+- **Queue** (`src/queue`): `JobQueue` with BullMQ on `REDIS_URL` (its own connections, `maxRetriesPerRequest: null`, prefix
+  `bull:<APP_ENV>`) or, in dev without Redis, `InlineQueue` (in-process, timers for delays, lost on restart; refused outside dev).
+- **Workers** (`src/workers`): the **outbox drainer** takes due rows (`processed_at is null and available_at <= now()`) of the topics it
+  owns with `for update skip locked`, so several processes can drain safely. Owned: `booking.expire-quote` (unpaid and still expired
+  -> `quote_expired` -> `failed`; a re-priced booking gets a new timer), `payment.expire-order` (closes the open order row),
+  `payment.amount-mismatch` (Sentry); slice 5c adds `refund.process`, `invoice.generate`, `invoice.email`, `booking.confirmed`,
+  `refund.processed.email` and `booking.cancelled` (closes the open order). Only `booking.pandit_assigned` is still listed in
+  `workers/outbox-topics.ts` as not implemented: it stays unprocessed (never blocks the rest) until Phase 6.
+- **Running the workers**: by default the API process runs them (`WORKERS_ENABLED=true`). To split: API replicas get
+  `WORKERS_ENABLED=false`; run `npm run start:worker` (`node dist/workers/main.js`, the whole app graph without an HTTP listener, workers
+  forced on). Compose: enable the `worker` profile and set `WORKERS_ENABLED=false` for the api. The worker process exposes no `/metrics`.
+- **Admin**: `GET /admin/payments/webhooks?status=pending|failed|dead&cursor=` and `POST /admin/payments/webhooks/:id/replay`
+  (`bookings.manage`, audited as `payments.webhook.replay`).
+- **Metrics** (`/metrics`): `payment_webhook_{received,duplicate,invalid,processed,failed,dead_lettered}_total`,
+  `queue_job_failures_total{job}`, `outbox_lag_seconds`, `outbox_due_rows`.
+- Tests: `payments/*.spec.ts` (provider over a local HTTP stub of Razorpay and with mocked fetch, webhook intake and processing,
+  verify), `queue/*.spec.ts` (BullMQ is mocked: nothing talks to Redis), `workers/workers.spec.ts`, `test/payments.e2e-spec.ts`
+  (production wiring over HTTP against the Razorpay stub), and the opt-in `test/bookings-db.e2e-spec.ts` additions.
+
+## Money out and ops (Phase 5c)
+
+Code: `src/modules/bookings/refunds`, `invoices`, `email`, `reconciliation`, `src/workers/ops.handlers.ts`. No new migration (0010 already
+holds `refunds`, `invoices`, `invoice_counters`, `reconciliation_runs`). Still **not applied to the live database**.
+
+- **Refunds.** A cancel (customer or admin) writes the state change, the event and the `refunds` row in ONE transaction. The amount is the
+  policy decision at that moment, stored in `policy_snapshot` and never recomputed; status `requested`, or `pending_approval` when it is
+  above `adminApprovalAbovePaise`. Idempotency keys are per cause: `cancel:<bookingId>`, `slot_lost:<bookingId>`,
+  `duplicate:<paymentId>`, `late_capture:<paymentId>`, `manual:<uuid>`. Slot-lost, late-capture and duplicate refunds are system refunds:
+  full amount, never held for approval. The `refund.process` job claims the row (`processing`), calls the gateway with the **refund row id**
+  as idempotency key, stores the provider id and waits for `refund.processed` / `refund.failed` (or accepts an immediate `processed`).
+  Processed: payment -> `partially_refunded` / `refunded`; booking -> `refunded` (event `refund_completed`) only when everything captured
+  is refunded and the state machine allows it. Transient gateway errors retry (6 tries, 30 s doubling); a 4xx from the gateway, or the last
+  failed try, marks the refund `failed` with the reason in `policy_snapshot.failure` (Sentry + `refunds_failed_total`; a failed refund no
+  longer counts against the cap, so a manual refund can follow). A refund `processing` for over 15 minutes is polled at the gateway every
+  5 minutes (`refund.poll-stuck`). The cap (refunds <= captured, per payment) is the SQL trigger; its violation is 409
+  `REFUND_EXCEEDS_CAPTURED`.
+- **Admin.** `GET /admin/refunds?status=&cursor=&limit=` -> `{ items: [{ id, bookingId, bookingCode, amountPaise, reason, status,
+policySnapshot, createdAt }], nextCursor }`; `POST /admin/refunds/:id/approve` (`{}`), `POST /admin/refunds/:id/reject` (`{ reason }`; the
+  booking keeps its status and gets a `refund_rejected` event); `POST /admin/bookings/:id/refund` (`{ amountPaise, reason }`, 201). All need
+  `bookings.refund`, are audited in the same transaction (`refunds.approve|reject|manual_create`) and answer 409 `REFUND_NOT_PENDING` /
+  `REFUND_EXCEEDS_CAPTURED` / `NOTHING_TO_REFUND`, 404 `REFUND_NOT_FOUND`. The approver is recorded (`approved_by`) and may be the requester.
+- **Customer.** `BookingDetail.refunds[]`, `canCancel`, `invoiceAvailable` and `invoiceUrl` (`/bookings/:id/invoice`, null until it exists).
+  `GET /bookings/refund-policy` is public and cacheable: `{ freeCancelHoursBefore, beforeAssignmentBps, afterAssignmentBps,
+afterDispatchBps, afterStartBps, isPlaceholder }`.
+- **Quote grace.** The `booking.expire-quote` timer fires `QUOTE_EXPIRY_GRACE_MINUTES = 10` after `quote_expires_at` (which the customer sees
+  unchanged), and skips a booking whose order is `authorized` or whose gateway payment is authorized/captured, re-checking every 10
+  minutes until a 2 hour hard cap.
+- **Reconciliation.** Hourly repeatable job (`reconcile.hourly`; BullMQ job scheduler, or an interval on the in-process queue when
+  `RECONCILIATION_ENABLED=true`) and `POST /admin/reconciliation/run` / `GET /admin/reconciliation/runs?limit=` (`bookings.manage`). The pure
+  comparison is `reconciliation/reconcile.ts`; the six mismatch kinds are listed in the contract. The only auto-repair is replaying
+  the idempotent capture for `captured_at_provider_not_in_db` and `booking_not_confirmed_but_paid`; everything else is stored in
+  `reconciliation_runs.mismatches` and raised (Sentry error, `reconciliation_mismatches_total{kind}`).
+- **GST invoice.** `payment_captured` already queues `invoice.generate`. The job allocates `TP/<FY>/<6 digits>` from `invoice_counters` in the
+  same transaction as the `invoices` row (rolled back, so gapless, if rendering or storing fails), renders a PDF with `pdfkit`, stores it in the
+  private `INVOICE_BUCKET` and queues `invoice.email`. CGST+SGST when the booking's address state equals `SELLER_STATE`, else IGST (unknown
+  state = IGST). `GET /bookings/:id/invoice` streams it to the owner only (`Cache-Control: private, no-store`, 404 otherwise).
+- **Email.** `EmailSender` with a ZeptoMail HTTP implementation and a logging stand-in; topics `booking.confirmed`, `invoice.email` (PDF
+  attached) and `refund.processed.email`. English and Hindi lines in every message (the Hindi needs native review).
+- **Metrics.** `refunds_processed_total`, `refunds_failed_total`, `reconciliation_runs_total{status}`, `reconciliation_mismatches_total{kind}`,
+  `reconciliation_fixed_total{kind}`, `invoices_generated_total`, `emails_sent_total{topic}`.
+- Tests: `refunds/refunds.spec.ts`, `invoices/*.spec.ts`, `email/email.spec.ts`, `reconciliation/*.spec.ts`, the grace tests in
+  `workers/workers.spec.ts`, `test/refunds.e2e-spec.ts` (cancel -> refund -> webhook -> refunded over HTTP against the Razorpay stub), and the
+  opt-in `test/bookings-db.e2e-spec.ts` additions (real cap trigger under concurrency, gapless numbering, row locks).

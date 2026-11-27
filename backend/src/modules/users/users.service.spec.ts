@@ -15,6 +15,52 @@ function setup() {
   return { mem, crypto, writer, service };
 }
 
+describe('UsersService.createSession: email+password is login only', () => {
+  const passwordToken = (uid: string) => ({
+    uid,
+    email: 'someone@example.com',
+    phoneVerified: false,
+    roleClaims: [],
+    signInProvider: 'password',
+  });
+
+  it('a password token with no users row is refused and creates NOTHING', async () => {
+    const { mem, service, writer } = setup();
+    const err = (await service
+      .createSession(passwordToken('fb-new'))
+      .catch((e: unknown) => e)) as HttpException;
+    expect(err.getStatus()).toBe(403);
+    expect(err.getResponse()).toMatchObject({ code: 'PASSWORD_SIGNUP_DISABLED' });
+    expect(mem.store.users).toHaveLength(0);
+    expect(mem.store.roles).toHaveLength(0);
+    expect(writer.claimWrites).toEqual([]);
+  });
+
+  it('a password token for an existing user (admin-issued login) works and keeps its roles', async () => {
+    const { mem, service } = setup();
+    const seeded = mem.users.seedUser('fb-pandit', ['customer', 'pandit']);
+    const me = await service.createSession(passwordToken('fb-pandit'));
+    expect(me.id).toBe(seeded.id);
+    expect(me.roles).toEqual(expect.arrayContaining(['customer', 'pandit']));
+    expect(mem.store.users).toHaveLength(1);
+  });
+
+  it.each(['google.com', 'phone', 'custom', 'anonymous', undefined])(
+    'a %s token still creates the user on first call',
+    async (provider) => {
+      const { mem, service } = setup();
+      const me = await service.createSession({
+        uid: `fb-${String(provider)}`,
+        phoneVerified: false,
+        roleClaims: [],
+        signInProvider: provider,
+      });
+      expect(me.roles).toEqual(['customer']);
+      expect(mem.store.users).toHaveLength(1);
+    },
+  );
+});
+
 describe('UsersService.createSession', () => {
   it('creates the user with the customer role, encrypts PII and mirrors claims', async () => {
     const { mem, service, writer, crypto } = setup();

@@ -88,6 +88,15 @@ export class DrizzleUsersRepository implements UsersRepository {
     return row ?? null;
   }
 
+  async findByFirebaseUid(firebaseUid: string): Promise<UserRecord | null> {
+    const [row] = await this.db
+      .select(userColumns)
+      .from(users)
+      .where(eq(users.firebaseUid, firebaseUid))
+      .limit(1);
+    return row ?? null;
+  }
+
   async findByEmailHash(emailHash: string): Promise<UserRecord | null> {
     const [row] = await this.db
       .select(userColumns)

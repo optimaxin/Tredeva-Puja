@@ -1,0 +1,106 @@
+# Render Blueprint: Tredeva Puja backend (API + Redis).
+# New > Blueprint > pick this repo. Render creates both services and asks for every variable marked
+# `sync: false` (secrets: paste them in the dashboard, never commit them).
+#
+# STAGING setup. Before real users: APP_ENV=prod, remove BOOKING_PRICING_ALLOW_PLACEHOLDER, plan: starter
+# (the free web plan sleeps after 15 min idle, which pauses the in-process job runners: outbox drainer,
+# quote/order expiry, hourly reconciliation. Razorpay retries webhooks so none are lost, but timers drift).
+#
+# The frontend is deployed separately (Vercel, root directory `frontend`).
+
+services:
+  - type: keyvalue
+    name: tredeva-redis
+    region: singapore
+    plan: free
+    # BullMQ loses jobs under any eviction policy.
+    maxmemoryPolicy: noeviction
+    # Internal only: no public access.
+    ipAllowList: []
+
+  - type: web
+    name: tredeva-api
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health/live
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: NODE_ENV
+        value: production
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: tredeva-redis
+          property: connectionString
+      # In-process workers (default). No separate Background Worker service needed.
+      - key: WORKERS_ENABLED
+        value: "true"
+      - key: PAYMENTS_PROVIDER
+        value: razorpay
+      - key: FIREBASE_PROJECT_ID
+        value: tredev-53985
+      - key: INVOICE_BUCKET
+        value: invoices
+      - key: KYC_BUCKET
+        value: kyc-documents
+      # Staging only: lets paid bookings run while pricing/refund numbers are still placeholders.
+      - key: BOOKING_PRICING_ALLOW_PLACEHOLDER
+        value: "true"
+      # --- set these in the Render dashboard ---
+      # Your API host without https, e.g. tredeva-api.onrender.com
+      - key: APP_DOMAIN
+        sync: false
+      # Supabase POOLER url (port 6543). The direct connection is IPv6-only and Render is IPv4.
+      - key: DATABASE_URL
+        sync: false
+      # Your Vercel origin(s), comma-separated, no wildcard, e.g. https://tredeva-puja.vercel.app
+      - key: CORS_ORIGINS
+        sync: false
+      - key: METRICS_TOKEN
+        sync: false
+      # Copy the SAME values as backend/.env: new ones make stored PII unreadable.
+      - key: PII_ENCRYPTION_KEY
+        sync: false
+      - key: PII_HASH_PEPPER
+        sync: false
+      # Service account JSON (raw or base64). Without it every signed-in route answers 503.
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_PUBLIC_BASE_URL
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      # Real values when known; format-valid placeholders are fine for a staging test (invoices are then not real).
+      - key: SELLER_LEGAL_NAME
+        sync: false
+      - key: SELLER_GSTIN
+        sync: false
+      - key: SELLER_ADDRESS
+        sync: false
+      - key: SELLER_STATE
+        sync: false
+      - key: ZEPTOMAIL_TOKEN
+        sync: false
+      - key: ZEPTOMAIL_FROM_ADDRESS
+        sync: false

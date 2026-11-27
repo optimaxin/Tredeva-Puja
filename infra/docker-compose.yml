@@ -48,6 +48,32 @@ x-backend-env: &backend-env
   R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?set R2_SECRET_ACCESS_KEY}
   R2_BUCKET: ${R2_BUCKET:?set R2_BUCKET}
   R2_PUBLIC_BASE_URL: ${R2_PUBLIC_BASE_URL:?set R2_PUBLIC_BASE_URL}
+  # Payments (Razorpay) and the seller printed on GST invoices. PAYMENTS_PROVIDER is razorpay here: the fake provider
+  # has no money behind it and the API refuses to boot with it in staging/prod. Server only: never ship the secrets to the web image.
+  PAYMENTS_PROVIDER: ${PAYMENTS_PROVIDER:-razorpay}
+  RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:?set RAZORPAY_KEY_ID}
+  RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:?set RAZORPAY_KEY_SECRET}
+  RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:?set RAZORPAY_WEBHOOK_SECRET}
+  SELLER_LEGAL_NAME: ${SELLER_LEGAL_NAME:?set SELLER_LEGAL_NAME}
+  SELLER_GSTIN: ${SELLER_GSTIN:?set SELLER_GSTIN}
+  SELLER_ADDRESS: ${SELLER_ADDRESS:?set SELLER_ADDRESS}
+  SELLER_STATE: ${SELLER_STATE:?set SELLER_STATE}
+  INVOICE_BUCKET: ${INVOICE_BUCKET:-invoices}
+  # Transactional email (invoice, booking confirmed, refund processed). Required: a dropped GST invoice email is a compliance gap.
+  ZEPTOMAIL_TOKEN: ${ZEPTOMAIL_TOKEN:?set ZEPTOMAIL_TOKEN}
+  ZEPTOMAIL_FROM_ADDRESS: ${ZEPTOMAIL_FROM_ADDRESS:?set ZEPTOMAIL_FROM_ADDRESS}
+  ZEPTOMAIL_FROM_NAME: ${ZEPTOMAIL_FROM_NAME:-Tredeva Puja}
+  ZEPTOMAIL_API_URL: ${ZEPTOMAIL_API_URL:-https://api.zeptomail.in/v1.1/email}
+  # Hourly reconciliation (on by default outside dev). Set false to pause it.
+  RECONCILIATION_ENABLED: ${RECONCILIATION_ENABLED:-}
+  # While the seeded pricing config / refund policy are placeholders, prod refuses paid bookings (503 CONFIG_PLACEHOLDER)
+  # unless this is true. Confirm the numbers in the admin screens, then leave it unset.
+  BOOKING_PRICING_ALLOW_PLACEHOLDER: ${BOOKING_PRICING_ALLOW_PLACEHOLDER:-}
+  # Background jobs (webhook processing, quote/order expiry, outbox drainer). Default: the api process runs them itself.
+  # To split: enable the `worker` profile (COMPOSE_PROFILES=worker) AND set WORKERS_ENABLED=false in .env for the api.
+  WORKERS_ENABLED: ${WORKERS_ENABLED:-true}
+  QUEUE_CONCURRENCY: ${QUEUE_CONCURRENCY:-5}
+  OUTBOX_POLL_INTERVAL_MS: ${OUTBOX_POLL_INTERVAL_MS:-5000}
   # Optional: Cloudflare Turnstile secret for the public hiring form. Without it the bot check is skipped.
   # (FIREBASE_WEB_API_KEY is deliberately NOT passed: it is dev-only and the API refuses it in staging/prod.
   # Admin-created pandit logins need FIREBASE_SERVICE_ACCOUNT_JSON above.)
@@ -88,16 +114,18 @@ services:
         reservations: { memory: 512M }
     logging: *default-logging
 
-  # Same image as `api`, different command. Not started until Phase 3:
-  # enable with COMPOSE_PROFILES=worker in .env (or --profile worker).
+  # Same image as `api`, different command: the queue consumer + outbox drainer without an HTTP listener (Phase 5b).
+  # Optional: by default the api runs the workers itself. To split, enable with COMPOSE_PROFILES=worker in .env
+  # (or --profile worker) and set WORKERS_ENABLED=false for the api so jobs are not consumed twice.
   worker:
     profiles: [worker]
     image: ghcr.io/${GHCR_OWNER:?set GHCR_OWNER}/tredeva-puja-api:${IMAGE_TAG:?set IMAGE_TAG}
-    command: ["node", "dist/worker.js"]
+    command: ["node", "dist/workers/main.js"]
     restart: unless-stopped
     environment:
       <<: *backend-env
       NODE_OPTIONS: --max-old-space-size=768
+      WORKERS_ENABLED: "true"
     depends_on:
       redis:
         condition: service_healthy
