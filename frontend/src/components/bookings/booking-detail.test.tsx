@@ -380,3 +380,88 @@ describe("BookingDetailView: live status polling", () => {
     });
   });
 });
+
+describe("BookingDetailView: Phase 6 live additions", () => {
+  const conversation = () => ({
+    messages: vi.fn().mockResolvedValue({ items: [], nextCursor: null, open: true, closesAt: null }),
+    send: vi.fn(),
+    callToken: vi.fn(),
+  });
+  const assigned = (over = {}) =>
+    detail({
+      status: "pandit_assigned",
+      pandit: { firstName: "Ramesh" },
+      canCancel: true,
+      ...over,
+    });
+  const show = (booking = assigned()) =>
+    renderWithIntl(
+      <BookingDetailView
+        id="b1"
+        api={makeApi(booking)}
+        conversationApi={conversation()}
+      />,
+    );
+
+  it("shows the door OTP card with the code in the pre-start states", async () => {
+    show(assigned({ doorOtp: "4821" }));
+    expect(await screen.findByTestId("door-otp")).toHaveTextContent("4821");
+  });
+
+  it("never shows the door OTP card once the puja has started, or without a code", async () => {
+    const { unmount } = show(assigned({ status: "in_progress", doorOtp: "4821" }));
+    await screen.findByText("Pandit Ramesh");
+    expect(screen.queryByTestId("door-otp")).toBeNull();
+    unmount();
+    show(assigned({ doorOtp: null }));
+    await screen.findByText("Pandit Ramesh");
+    expect(screen.queryByTestId("door-otp")).toBeNull();
+  });
+
+  it("shows live tracking while the pandit is on the way", async () => {
+    show(
+      assigned({
+        status: "pandit_en_route",
+        tracking: { enabled: true, lastPoint: null, etaMinutes: 14 },
+      }),
+    );
+    expect(await screen.findByTestId("tracking-panel")).toHaveTextContent("About 14 minutes away");
+  });
+
+  it("shows no tracking panel before the pandit leaves", async () => {
+    show(assigned({ tracking: { enabled: false, lastPoint: null, etaMinutes: null } }));
+    await screen.findByText("Pandit Ramesh");
+    expect(screen.queryByTestId("tracking-panel")).toBeNull();
+  });
+
+  it("shows the chat while it is open and the call button only when a call is available", async () => {
+    show(assigned({ chatOpen: true, callAvailable: true }));
+    expect(await screen.findByTestId("chat-panel")).toHaveTextContent("Chat with Ramesh");
+    expect(screen.getByTestId("call-panel")).toBeInTheDocument();
+  });
+
+  it("hides chat and call before a pandit is assigned", async () => {
+    show(detail({ chatOpen: false, callAvailable: false }));
+    await screen.findByRole("heading", { name: "Ganesh Puja" });
+    expect(screen.queryByTestId("chat-panel")).toBeNull();
+    expect(screen.queryByTestId("call-panel")).toBeNull();
+  });
+
+  it("keeps a closed chat readable after a completed puja", async () => {
+    const conv = conversation();
+    conv.messages.mockResolvedValue({
+      items: [],
+      nextCursor: null,
+      open: false,
+      closesAt: "2026-12-01T08:00:00.000Z",
+    });
+    renderWithIntl(
+      <BookingDetailView
+        id="b1"
+        api={makeApi(assigned({ status: "completed", chatOpen: false }))}
+        conversationApi={conv}
+      />,
+    );
+    expect(await screen.findByTestId("chat-closed")).toBeInTheDocument();
+  });
+});

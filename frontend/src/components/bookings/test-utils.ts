@@ -108,6 +108,10 @@ export const detail = (over: Partial<BookingDetail> = {}): BookingDetail => ({
   canCancel: true,
   invoiceAvailable: false,
   invoiceUrl: null,
+  doorOtp: null,
+  chatOpen: false,
+  callAvailable: false,
+  tracking: null,
   ...over,
 });
 

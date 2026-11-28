@@ -405,11 +405,59 @@ export const invoices = pgTable(
     igstPaise: integer('igst_paise').notNull().default(0),
     issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
     emailedAt: timestamp('emailed_at', { withTimezone: true }),
+    /** The seller as printed on this invoice (0011); null for invoices issued before the column existed. */
+    sellerSnapshot: jsonb('seller_snapshot').$type<SellerSnapshot>(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex('invoices_booking_key').on(t.bookingId),
     uniqueIndex('invoices_number_key').on(t.number),
+  ],
+);
+
+/** Seller details as printed on a tax document (the shape stored in `seller_snapshot`). */
+export interface SellerSnapshot {
+  legalName: string;
+  gstin: string;
+  address: string;
+  state: string;
+}
+
+export const creditNoteCounters = pgTable('credit_note_counters', {
+  fiscalYear: text('fiscal_year').primaryKey(),
+  lastNumber: integer('last_number').notNull().default(0),
+});
+
+/** GST credit notes (0011): one per processed refund of an invoiced booking. The cap trigger lives only in the migration. */
+export const creditNotes = pgTable(
+  'credit_notes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    invoiceId: uuid('invoice_id')
+      .notNull()
+      .references(() => invoices.id, { onDelete: 'restrict' }),
+    refundId: uuid('refund_id')
+      .notNull()
+      .references(() => refunds.id, { onDelete: 'restrict' }),
+    number: text('number').notNull(),
+    amountPaise: integer('amount_paise').notNull(),
+    taxablePaise: integer('taxable_paise').notNull(),
+    gstPaise: integer('gst_paise').notNull(),
+    cgstPaise: integer('cgst_paise').notNull().default(0),
+    sgstPaise: integer('sgst_paise').notNull().default(0),
+    igstPaise: integer('igst_paise').notNull().default(0),
+    supply: text('supply').$type<'intra' | 'inter'>().notNull(),
+    storageKey: text('storage_key').notNull(),
+    sellerSnapshot: jsonb('seller_snapshot').$type<SellerSnapshot>().notNull(),
+    issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
+    emailedAt: timestamp('emailed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('credit_notes_refund_key').on(t.refundId),
+    uniqueIndex('credit_notes_number_key').on(t.number),
+    index('credit_notes_invoice_idx').on(t.invoiceId),
+    check('credit_notes_supply_check', sql`${t.supply} in ('intra', 'inter')`),
   ],
 );
 

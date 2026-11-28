@@ -90,3 +90,19 @@ export const invoiceEmail = (b: { code: string; invoiceNumber: string }): Render
     [`The GST invoice ${b.invoiceNumber} for booking ${b.code} is attached.`],
     [`बुकिंग ${b.code} का GST इनवॉइस ${b.invoiceNumber} संलग्न है।`],
   );
+
+export const creditNoteEmail = (b: {
+  code: string;
+  creditNoteNumber: string;
+  invoiceNumber: string;
+  amountPaise: number;
+}): RenderedEmail =>
+  render(
+    `Your credit note ${b.creditNoteNumber}`,
+    [
+      `The GST credit note ${b.creditNoteNumber} for INR ${formatInr(b.amountPaise)} against invoice ${b.invoiceNumber} (booking ${b.code}) is attached.`,
+    ],
+    [
+      `बुकिंग ${b.code} के इनवॉइस ${b.invoiceNumber} के विरुद्ध INR ${formatInr(b.amountPaise)} का GST क्रेडिट नोट ${b.creditNoteNumber} संलग्न है।`,
+    ],
+  );

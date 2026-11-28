@@ -8,10 +8,12 @@ import { cn } from "@/lib/utils";
 
 const TABS = [
   { href: "/pandit", key: "dashboard", exact: true },
+  { href: "/pandit/jobs", key: "jobs", exact: false },
   { href: "/pandit/apply", key: "apply", exact: false },
   { href: "/pandit/bank", key: "bank", exact: false },
   { href: "/pandit/training", key: "training", exact: false },
   { href: "/pandit/availability", key: "availability", exact: false },
+  { href: "/pandit/notifications", key: "notifications", exact: false },
 ] as const;
 
 /** Frame for the pandit portal pages: heading, tab navigation, content. */

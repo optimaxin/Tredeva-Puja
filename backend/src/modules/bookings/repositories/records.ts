@@ -9,6 +9,7 @@ import type {
   PaymentProviderName,
   PaymentStatus,
   RefundStatus,
+  SellerSnapshot,
 } from '../../../db/schema/bookings.js';
 import type { PricingConfigData, RefundPolicyData } from '../pricing/config.js';
 import type { Quote } from '../pricing/price-quote.js';
@@ -235,6 +236,8 @@ export interface InvoiceRecord {
   igstPaise: number;
   issuedAt: Date;
   emailedAt: Date | null;
+  /** The seller as printed on this invoice; null for invoices issued before 0011. */
+  sellerSnapshot: SellerSnapshot | null;
 }
 
 /** What the invoice job produces once it knows the number (the PDF is rendered and stored with it). */
@@ -245,6 +248,59 @@ export interface InvoiceDraft {
   cgstPaise: number;
   sgstPaise: number;
   igstPaise: number;
+  sellerSnapshot: SellerSnapshot;
+}
+
+export type { SellerSnapshot };
+
+/** The singleton seller of record (`seller_profile`, id = 1). */
+export interface SellerProfileRecord extends SellerSnapshot {
+  updatedBy: string | null;
+  updatedAt: Date;
+}
+
+export type SellerProfileInput = SellerSnapshot;
+
+/** A GST credit note: one per processed refund of an invoiced booking (migration 0011). */
+export interface CreditNoteRecord {
+  id: string;
+  invoiceId: string;
+  /** The invoiced booking (through the invoice). */
+  bookingId: string;
+  refundId: string;
+  number: string;
+  /** The refund amount, GST inclusive (= taxable + gst). */
+  amountPaise: number;
+  taxablePaise: number;
+  gstPaise: number;
+  cgstPaise: number;
+  sgstPaise: number;
+  igstPaise: number;
+  supply: 'intra' | 'inter';
+  storageKey: string;
+  sellerSnapshot: SellerSnapshot;
+  issuedAt: Date;
+  emailedAt: Date | null;
+}
+
+/** What the credit-note job produces once it knows the number (the PDF is rendered and stored with it). */
+export type CreditNoteDraft = Omit<
+  CreditNoteRecord,
+  'id' | 'invoiceId' | 'bookingId' | 'refundId' | 'number' | 'issuedAt' | 'emailedAt'
+>;
+
+/** What `issueCreditNote` tells the producer, read under the numbering lock. */
+export interface CreditNoteIssueContext {
+  number: string;
+  /** Sum of the amounts of the invoice's earlier credit notes (the cumulative split starts here). */
+  creditedSoFarPaise: number;
+}
+
+/** A processed refund of an invoiced booking that has no credit note yet (sweep and reconciliation candidates). */
+export interface RefundMissingCreditNote {
+  refundId: string;
+  bookingId: string;
+  processedAt: Date;
 }
 
 export type ReconKind =
@@ -254,6 +310,7 @@ export type ReconKind =
   | 'booking_not_confirmed_but_paid'
   | 'refund_state_mismatch'
   | 'cancelled_paid_no_refund'
+  | 'credit_note_missing'
   | 'webhook_unprocessed_over_10m';
 
 export interface ReconMismatch {

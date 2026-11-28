@@ -43,6 +43,14 @@ describe('permissions', () => {
     expect(permissionSetProblem(['hiring.view'])).toBeNull();
   });
 
+  it('settings.manage exists, is described, and admins hold it implicitly while staff need it ticked', () => {
+    expect(PERMISSIONS).toContain('settings.manage');
+    expect(PERMISSION_DESCRIPTIONS['settings.manage']).toMatch(/seller/i);
+    expect(effectivePermissions(['admin'], [])).toContain('settings.manage');
+    expect(effectivePermissions(['staff'], [])).not.toContain('settings.manage');
+    expect(effectivePermissions(['staff'], ['settings.manage'])).toEqual(['settings.manage']);
+  });
+
   it('has a description for every permission', () => {
     for (const p of PERMISSIONS) expect(PERMISSION_DESCRIPTIONS[p].length).toBeGreaterThan(10);
   });

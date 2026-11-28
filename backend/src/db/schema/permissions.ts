@@ -19,5 +19,8 @@ export const PERMISSIONS = [
   'bookings.manage',
   'bookings.refund',
   'pricing.manage',
+  'settings.manage',
+  'dispatch.manage',
+  'trust.review',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];

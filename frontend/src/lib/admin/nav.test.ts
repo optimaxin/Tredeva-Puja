@@ -16,6 +16,8 @@ describe("visibleNavItems", () => {
       "bookings",
       "refunds",
       "pricing",
+      "dispatch",
+      "trust",
       "training",
       "policies",
       "users",
@@ -35,6 +37,14 @@ describe("visibleNavItems", () => {
 
   it("a write permission alone does not open the pandit section", () => {
     expect(keys(["staff"], ["pandits.review"])).toEqual(["dashboard"]);
+  });
+
+  it("dispatch and trust each need their own permission", () => {
+    expect(keys(["staff"], ["dispatch.manage"])).toEqual(["dashboard", "dispatch"]);
+    expect(keys(["staff"], ["trust.review"])).toEqual(["dashboard", "trust"]);
+    expect(keys(["staff"], ["bookings.manage"])).not.toContain("dispatch");
+    expect(navItemForPath("/admin/dispatch")?.key).toBe("dispatch");
+    expect(navItemForPath("/admin/trust")?.key).toBe("trust");
   });
 
   it("bookings, refunds and pricing each need their own permission", () => {

@@ -2,6 +2,7 @@ import { HttpException, Inject, Injectable, Logger } from '@nestjs/common';
 import * as Sentry from '@sentry/node';
 import { MetricsService } from '../../../metrics/metrics.service.js';
 import { BookingTransitions } from '../booking-transitions.service.js';
+import { creditNoteDraft } from '../credit-notes/credit-note-outbox.js';
 import type { RefundEvent, RefundEventHandler } from '../payments/refund-event-handler.js';
 import {
   BOOKINGS_REPOSITORY,
@@ -52,7 +53,18 @@ export class RefundCompletion implements RefundEventHandler {
         dedupeKey: `refund-email:${refundId}`,
       },
     ]);
+    await this.queueCreditNote(refund);
     if (changed) this.metrics.refundsProcessed.inc();
+  }
+
+  /**
+   * A processed refund of a booking that HAS an invoice needs a GST credit note (job `credit_note.generate`, one per refund).
+   * No invoice, no credit note. A refund processed before the invoice existed is picked up when the invoice is issued, or by
+   * the sweep. Whether this refund qualifies (payment that was invoiced) is decided by the job.
+   */
+  private async queueCreditNote(refund: RefundRecord): Promise<void> {
+    if (!(await this.repo.findInvoice(refund.bookingId))) return;
+    await this.repo.enqueueOutbox([creditNoteDraft(refund.id, refund.bookingId)]);
   }
 
   /** The failure is already stored on the row; this makes it loud. */

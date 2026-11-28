@@ -23,10 +23,13 @@ import { PgDatabase } from 'drizzle-orm/pg-core';
 import type { PostgresJsQueryResultHKT } from 'drizzle-orm/postgres-js';
 import { DbService } from '../../../db/db.module.js';
 import { adminAuditLog } from '../../../db/schema/admin-audit-log.js';
+import { sellerProfile } from '../../../db/schema/seller.js';
 import {
   bookingEvents,
   bookings,
   cityBands,
+  creditNoteCounters,
+  creditNotes,
   festivalSurges,
   invoiceCounters,
   invoices,
@@ -66,6 +69,8 @@ import {
 import type { PricingConfigSnapshot, Quote } from '../pricing/price-quote.js';
 import {
   BookingNotFoundError,
+  CreditNoteCapError,
+  CreditNoteRefundError,
   PanditOverlapError,
   RefundCapError,
   type AuditBuilder,
@@ -96,6 +101,9 @@ import type {
   BookingPatch,
   BookingRecord,
   CityBandRecord,
+  CreditNoteDraft,
+  CreditNoteIssueContext,
+  CreditNoteRecord,
   FestivalSurgeRecord,
   HoldingBooking,
   InvoiceDraft,
@@ -115,9 +123,12 @@ import type {
   ReconSnapshot,
   RefundListQuery,
   RefundListRow,
+  RefundMissingCreditNote,
   RefundPatch,
   RefundPolicyRecord,
   RefundRecord,
+  SellerProfileInput,
+  SellerProfileRecord,
   SlotCandidate,
   TxAudit,
   WebhookEventRecord,
@@ -211,7 +222,57 @@ const toInvoice = (r: typeof invoices.$inferSelect): InvoiceRecord => ({
   igstPaise: r.igstPaise,
   issuedAt: r.issuedAt,
   emailedAt: r.emailedAt,
+  sellerSnapshot: r.sellerSnapshot,
 });
+
+const toCreditNote = (r: typeof creditNotes.$inferSelect, bookingId: string): CreditNoteRecord => ({
+  id: r.id,
+  invoiceId: r.invoiceId,
+  bookingId,
+  refundId: r.refundId,
+  number: r.number,
+  amountPaise: r.amountPaise,
+  taxablePaise: r.taxablePaise,
+  gstPaise: r.gstPaise,
+  cgstPaise: r.cgstPaise,
+  sgstPaise: r.sgstPaise,
+  igstPaise: r.igstPaise,
+  supply: r.supply,
+  storageKey: r.storageKey,
+  sellerSnapshot: r.sellerSnapshot,
+  issuedAt: r.issuedAt,
+  emailedAt: r.emailedAt,
+});
+
+const toSeller = (r: typeof sellerProfile.$inferSelect): SellerProfileRecord => ({
+  legalName: r.legalName,
+  gstin: r.gstin,
+  address: r.address,
+  state: r.state,
+  updatedBy: r.updatedBy,
+  updatedAt: r.updatedAt,
+});
+
+/** A check violation raised by one of our triggers, identified by its constraint name (or its message as a fallback). */
+function triggerViolation(err: unknown, constraint: string, message: string): boolean {
+  for (let e: unknown = err, depth = 0; e && typeof e === 'object' && depth < 4; depth++) {
+    const rec = e as {
+      code?: unknown;
+      constraint_name?: unknown;
+      message?: unknown;
+      cause?: unknown;
+    };
+    if (
+      rec.code === '23514' &&
+      (rec.constraint_name === constraint ||
+        (typeof rec.message === 'string' && rec.message.includes(message)))
+    ) {
+      return true;
+    }
+    e = rec.cause;
+  }
+  return false;
+}
 
 const toReconRun = (r: typeof reconciliationRuns.$inferSelect): ReconRunRecord => ({
   ...r,
@@ -1017,6 +1078,174 @@ export class DrizzleBookingsRepository implements BookingsRepository {
       .update(invoices)
       .set({ emailedAt: at })
       .where(and(eq(invoices.bookingId, bookingId), isNull(invoices.emailedAt)));
+  }
+
+  // ----------------------------------------------------------------- credit notes (0011)
+
+  private async creditNoteRows(where: SQL | undefined): Promise<CreditNoteRecord[]> {
+    const rows = await this.db
+      .select({ note: creditNotes, bookingId: invoices.bookingId })
+      .from(creditNotes)
+      .innerJoin(invoices, eq(invoices.id, creditNotes.invoiceId))
+      .where(where)
+      .orderBy(asc(creditNotes.issuedAt), asc(creditNotes.number));
+    return rows.map((r) => toCreditNote(r.note, r.bookingId));
+  }
+
+  async findCreditNote(id: string) {
+    return (await this.creditNoteRows(eq(creditNotes.id, id)))[0] ?? null;
+  }
+
+  async findCreditNoteByRefund(refundId: string) {
+    return (await this.creditNoteRows(eq(creditNotes.refundId, refundId)))[0] ?? null;
+  }
+
+  async listCreditNotes(bookingId: string) {
+    return this.creditNoteRows(eq(invoices.bookingId, bookingId));
+  }
+
+  async issueCreditNote(
+    input: { invoiceId: string; refundId: string; fiscalYear: string; issuedAt: Date },
+    produce: (ctx: CreditNoteIssueContext) => Promise<CreditNoteDraft>,
+  ) {
+    const quick = await this.findCreditNoteByRefund(input.refundId);
+    if (quick) return { creditNote: quick, created: false };
+    try {
+      return await this.db.transaction((tx) => this.issueCreditNoteIn(tx, input, produce));
+    } catch (err) {
+      if (triggerViolation(err, 'credit_notes_cap_check', 'credit notes exceed')) {
+        throw new CreditNoteCapError();
+      }
+      if (triggerViolation(err, 'credit_notes_refund_check', 'needs a processed refund')) {
+        throw new CreditNoteRefundError();
+      }
+      throw err;
+    }
+  }
+
+  private async issueCreditNoteIn(
+    tx: Tx,
+    input: { invoiceId: string; refundId: string; fiscalYear: string; issuedAt: Date },
+    produce: (ctx: CreditNoteIssueContext) => Promise<CreditNoteDraft>,
+  ): Promise<{ creditNote: CreditNoteRecord; created: boolean }> {
+    // Invoice row first (serialises every credit note of this invoice), then the numbering lock of the fiscal year.
+    const [invoice] = await tx
+      .select()
+      .from(invoices)
+      .where(eq(invoices.id, input.invoiceId))
+      .for('update');
+    if (!invoice) throw new CreditNoteRefundError();
+    await tx.execute(lockKeyOf(`credit-note-number:${input.fiscalYear}`));
+    const [again] = await tx
+      .select()
+      .from(creditNotes)
+      .where(eq(creditNotes.refundId, input.refundId));
+    if (again) return { creditNote: toCreditNote(again, invoice.bookingId), created: false };
+    const [refund] = await tx.select().from(refunds).where(eq(refunds.id, input.refundId));
+    if (refund?.status !== 'processed' || refund.bookingId !== invoice.bookingId) {
+      throw new CreditNoteRefundError();
+    }
+    const [sum] = await tx
+      .select({ total: sql<number>`coalesce(sum(${creditNotes.amountPaise}), 0)::int` })
+      .from(creditNotes)
+      .where(eq(creditNotes.invoiceId, invoice.id));
+    const creditedSoFarPaise = sum?.total ?? 0;
+    if (creditedSoFarPaise + refund.amountPaise > invoice.taxablePaise + invoice.gstPaise) {
+      throw new CreditNoteCapError();
+    }
+    const [counter] = await tx
+      .insert(creditNoteCounters)
+      .values({ fiscalYear: input.fiscalYear, lastNumber: 1 })
+      .onConflictDoUpdate({
+        target: creditNoteCounters.fiscalYear,
+        set: { lastNumber: sql`${creditNoteCounters.lastNumber} + 1` },
+      })
+      .returning();
+    const number = `TPCN/${input.fiscalYear}/${String(counter!.lastNumber).padStart(6, '0')}`;
+    // Renders and stores the PDF. If it throws, the counter bump rolls back with this transaction: no gap.
+    const draft = await produce({ number, creditedSoFarPaise });
+    if (draft.amountPaise !== refund.amountPaise) {
+      throw new Error('credit note amount must equal the refund amount');
+    }
+    const [row] = await tx
+      .insert(creditNotes)
+      .values({
+        invoiceId: invoice.id,
+        refundId: refund.id,
+        number,
+        issuedAt: input.issuedAt,
+        ...draft,
+      })
+      .returning();
+    return { creditNote: toCreditNote(row!, invoice.bookingId), created: true };
+  }
+
+  async markCreditNoteEmailed(id: string, at: Date) {
+    await this.db
+      .update(creditNotes)
+      .set({ emailedAt: at })
+      .where(and(eq(creditNotes.id, id), isNull(creditNotes.emailedAt)));
+  }
+
+  async listRefundsMissingCreditNote(
+    since: Date,
+    before: Date,
+    limit: number,
+  ): Promise<RefundMissingCreditNote[]> {
+    // Only refunds of the payment that confirmed the booking (the one the invoice covers): a duplicate-payment refund
+    // returns money that bought nothing and is not a GST event.
+    const rows = await this.db
+      .select({ id: refunds.id, bookingId: refunds.bookingId, processedAt: refunds.updatedAt })
+      .from(refunds)
+      .where(
+        and(
+          eq(refunds.status, 'processed'),
+          gte(refunds.updatedAt, since),
+          lt(refunds.updatedAt, before),
+          sql`exists (select 1 from ${invoices} i where i.booking_id = ${refunds.bookingId})`,
+          sql`exists (select 1 from ${bookingEvents} e where e.booking_id = ${refunds.bookingId}
+                and e.event = 'payment_captured' and e.meta ->> 'paymentId' = ${refunds.paymentId}::text)`,
+          sql`not exists (select 1 from ${creditNotes} c where c.refund_id = ${refunds.id})`,
+        ),
+      )
+      .orderBy(asc(refunds.updatedAt), asc(refunds.id))
+      .limit(limit);
+    return rows.map((r) => ({
+      refundId: r.id,
+      bookingId: r.bookingId,
+      processedAt: r.processedAt,
+    }));
+  }
+
+  // ----------------------------------------------------------------- seller profile (0011)
+
+  async getSellerProfile() {
+    const [row] = await this.db.select().from(sellerProfile).where(eq(sellerProfile.id, 1));
+    return row ? toSeller(row) : null;
+  }
+
+  async saveSellerProfileAudited(
+    input: SellerProfileInput,
+    actorId: string,
+    audit: AuditBuilder<SellerProfileRecord>,
+  ) {
+    return this.db.transaction(async (tx) => {
+      const [old] = await tx
+        .select()
+        .from(sellerProfile)
+        .where(eq(sellerProfile.id, 1))
+        .for('update');
+      const values = { ...input, updatedBy: actorId, updatedAt: new Date() };
+      const [row] = await tx
+        .insert(sellerProfile)
+        .values({ id: 1, ...values })
+        .onConflictDoUpdate({ target: sellerProfile.id, set: values })
+        .returning();
+      if (!row) throw new Error('seller_profile upsert returned no row');
+      const after = toSeller(row);
+      await this.insertAudit(tx, actorId, audit(old ? toSeller(old) : null, after));
+      return after;
+    });
   }
 
   // ----------------------------------------------------------------- reconciliation (5c)

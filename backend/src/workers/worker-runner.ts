@@ -2,6 +2,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  Optional,
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
@@ -15,6 +16,7 @@ import { JOB_QUEUE, type JobHandler, type JobQueue } from '../queue/job-queue.js
 import { BookingExpiryHandlers } from './booking-expiry.handlers.js';
 import { OpsHandlers } from './ops.handlers.js';
 import { OutboxDrainer } from './outbox-drainer.js';
+import { WORKER_REGISTRARS, type WorkerRegistrar } from './worker-registrar.js';
 import {
   OUTBOX_TOPIC,
   RECONCILE_EVERY_MS,
@@ -63,6 +65,8 @@ export class WorkerRunner implements OnApplicationBootstrap, OnApplicationShutdo
     private readonly expiry: BookingExpiryHandlers,
     private readonly drainer: OutboxDrainer,
     private readonly ops: OpsHandlers,
+    /** Job handlers of later slices (Phase 6: dispatch, notifications, ...), see worker-registrar.ts. */
+    @Optional() @Inject(WORKER_REGISTRARS) private readonly registrars: WorkerRegistrar[] = [],
   ) {}
 
   register(): void {
@@ -93,6 +97,14 @@ export class WorkerRunner implements OnApplicationBootstrap, OnApplicationShutdo
       OUTBOX_TOPIC.invoiceEmail,
       counted(m, OUTBOX_TOPIC.invoiceEmail, (d) => o.invoiceEmail(d)),
     );
+    q.process<{ refundId: string }>(
+      OUTBOX_TOPIC.creditNoteGenerate,
+      counted(m, OUTBOX_TOPIC.creditNoteGenerate, (d) => o.creditNoteGenerate(d)),
+    );
+    q.process<{ creditNoteId: string }>(
+      OUTBOX_TOPIC.creditNoteEmail,
+      counted(m, OUTBOX_TOPIC.creditNoteEmail, (d) => o.creditNoteEmail(d)),
+    );
     q.process<BookingJob>(
       OUTBOX_TOPIC.bookingConfirmed,
       counted(m, OUTBOX_TOPIC.bookingConfirmed, (d) => o.bookingConfirmed(d)),
@@ -113,6 +125,9 @@ export class WorkerRunner implements OnApplicationBootstrap, OnApplicationShutdo
       SCHEDULED_JOB.reconcileHourly,
       counted(m, SCHEDULED_JOB.reconcileHourly, () => o.reconcile()),
     );
+    for (const registrar of this.registrars) {
+      registrar.register({ queue: q, counted: (job, handler) => counted(m, job, handler) });
+    }
   }
 
   /** Repeatable jobs: the stuck-refund poll always, reconciliation unless RECONCILIATION_ENABLED=false (default off in dev). */

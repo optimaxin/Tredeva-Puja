@@ -91,15 +91,8 @@ services:
         sync: false
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
-      # Real values when known; format-valid placeholders are fine for a staging test (invoices are then not real).
-      - key: SELLER_LEGAL_NAME
-        sync: false
-      - key: SELLER_GSTIN
-        sync: false
-      - key: SELLER_ADDRESS
-        sync: false
-      - key: SELLER_STATE
-        sync: false
+      # The seller of record on GST invoices is managed in the admin panel (Settings -> Seller, stored in the DB), so
+      # SELLER_LEGAL_NAME / SELLER_GSTIN / SELLER_ADDRESS / SELLER_STATE are no longer set here (optional dev fallbacks only).
       - key: ZEPTOMAIL_TOKEN
         sync: false
       - key: ZEPTOMAIL_FROM_ADDRESS

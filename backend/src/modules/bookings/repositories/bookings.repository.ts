@@ -11,6 +11,9 @@ import type {
   BookingRecord,
   CityBandRecord,
   FestivalSurgeRecord,
+  CreditNoteDraft,
+  CreditNoteIssueContext,
+  CreditNoteRecord,
   HoldingBooking,
   InvoiceDraft,
   InvoiceRecord,
@@ -31,9 +34,12 @@ import type {
   ReconStatus,
   RefundListQuery,
   RefundListRow,
+  RefundMissingCreditNote,
   RefundPatch,
   RefundPolicyRecord,
   RefundRecord,
+  SellerProfileInput,
+  SellerProfileRecord,
   SlotCandidate,
   TxAudit,
   WebhookEventRecord,
@@ -59,6 +65,22 @@ export class RefundCapError extends Error {
   constructor() {
     super('refunds exceed captured amount');
     this.name = 'RefundCapError';
+  }
+}
+
+/** The SQL trigger refused a credit note: it would take the credit notes above the invoice total. */
+export class CreditNoteCapError extends Error {
+  constructor() {
+    super('credit notes exceed the invoice total');
+    this.name = 'CreditNoteCapError';
+  }
+}
+
+/** The credit note's refund is not a processed refund of the invoiced booking (the SQL trigger or the repository). */
+export class CreditNoteRefundError extends Error {
+  constructor() {
+    super('credit note needs a processed refund of the invoiced booking');
+    this.name = 'CreditNoteRefundError';
   }
 }
 
@@ -323,6 +345,45 @@ export interface BookingsRepository {
     produce: (number: string) => Promise<InvoiceDraft>,
   ): Promise<{ invoice: InvoiceRecord; created: boolean }>;
   markInvoiceEmailed(bookingId: string, at: Date): Promise<void>;
+
+  // ------------------------------------------------------------ credit notes (0011)
+  findCreditNote(id: string): Promise<CreditNoteRecord | null>;
+  findCreditNoteByRefund(refundId: string): Promise<CreditNoteRecord | null>;
+  /** The booking's credit notes, oldest first. */
+  listCreditNotes(bookingId: string): Promise<CreditNoteRecord[]>;
+  /**
+   * Issues the credit note of a processed refund exactly once. In ONE transaction (invoice row locked, then the
+   * per-fiscal-year numbering lock): return the existing note of that refund (`created: false`, no number consumed);
+   * otherwise take the per-FY credit note counter, call `produce({ number, creditedSoFarPaise })` (computes the split,
+   * renders and stores the PDF) and insert the row. If `produce` throws everything rolls back and the number is not
+   * used, so numbers stay gapless. Throws CreditNoteCapError when the sum of the invoice's credit notes would exceed
+   * its total, CreditNoteRefundError when the refund is not a processed refund of the invoice's booking.
+   */
+  issueCreditNote(
+    input: { invoiceId: string; refundId: string; fiscalYear: string; issuedAt: Date },
+    produce: (ctx: CreditNoteIssueContext) => Promise<CreditNoteDraft>,
+  ): Promise<{ creditNote: CreditNoteRecord; created: boolean }>;
+  markCreditNoteEmailed(id: string, at: Date): Promise<void>;
+  /**
+   * Refunds `processed` (updated in [since, before)) of a booking that has an invoice, where the refund is of the payment
+   * that confirmed the booking and no credit note exists yet. Oldest first. Candidates for a lost `credit_note.generate`
+   * job and for the reconciliation flag.
+   */
+  listRefundsMissingCreditNote(
+    since: Date,
+    before: Date,
+    limit: number,
+  ): Promise<RefundMissingCreditNote[]>;
+
+  // ------------------------------------------------------------ seller profile (0011)
+  /** The singleton row, or null while the seller has never been saved. */
+  getSellerProfile(): Promise<SellerProfileRecord | null>;
+  /** Upserts the singleton with the audit row in the same transaction. */
+  saveSellerProfileAudited(
+    input: SellerProfileInput,
+    actorId: string,
+    audit: AuditBuilder<SellerProfileRecord>,
+  ): Promise<SellerProfileRecord>;
 
   // ------------------------------------------------------------ reconciliation (5c)
   startReconRun(windowFrom: Date, windowTo: Date): Promise<ReconRunRecord>;

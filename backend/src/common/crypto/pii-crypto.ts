@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { aadhaarHash } from './aadhaar.js';
 import { blindIndex } from './blind-index.js';
 import { decrypt, encrypt, type KeyRing } from './aes-gcm.js';
@@ -13,6 +14,10 @@ export const PII_FIELDS = {
   addressLandmark: 'addresses.landmark',
   /** JSON snapshot of the address a booking was made for (Phase 5). */
   bookingAddressSnapshot: 'bookings.address_snapshot',
+  /** The 4 digit door OTP (Phase 6a): encrypted so the customer can read it back. */
+  bookingDoorOtp: 'booking_otps.otp',
+  /** Original text of a chat message (Phase 6b); the recipient's masked copy is derived from it. */
+  chatMessageBody: 'chat_messages.body',
   panditPan: 'pandit_profiles.pan',
   panditBankAccount: 'pandit_bank_accounts.account_number',
 } as const;
@@ -57,5 +62,10 @@ export class PiiCrypto {
 
   aadhaarHash(aadhaarNumber: string): string {
     return aadhaarHash(this.pepper, aadhaarNumber);
+  }
+
+  /** HMAC (hex) of a door OTP, bound to its booking so a hash cannot be replayed on another booking. */
+  otpHash(bookingId: string, otp: string): string {
+    return createHmac('sha256', this.pepper).update(`door-otp:${bookingId}:${otp}`).digest('hex');
   }
 }

@@ -139,6 +139,30 @@
     "adminPricing": {
       "title": "Pricing",
       "description": "Pricing, refund policy, city bands and festival surges."
+    },
+    "panditJobs": {
+      "title": "Jobs",
+      "description": "Live puja offers and your schedule."
+    },
+    "panditJob": {
+      "title": "Job details",
+      "description": "Details, tracking, chat and call for this puja."
+    },
+    "panditNotifications": {
+      "title": "Notifications",
+      "description": "Your recent notifications."
+    },
+    "accountNotifications": {
+      "title": "Notifications",
+      "description": "Your recent notifications."
+    },
+    "adminDispatch": {
+      "title": "Dispatch",
+      "description": "Bookings that need a pandit, offers and ranked candidates."
+    },
+    "adminTrust": {
+      "title": "Trust flags",
+      "description": "Review chats where contact details were shared."
     }
   },
   "common": {
@@ -1027,7 +1051,22 @@
     "REFUND_NOT_FOUND": "We couldn’t find that refund.",
     "INVOICE_NOT_AVAILABLE": "The invoice is not ready yet.",
     "REFUND_NOT_PENDING": "That refund has already been decided.",
-    "NOTHING_TO_REFUND": "There is nothing left to refund on this booking."
+    "NOTHING_TO_REFUND": "There is nothing left to refund on this booking.",
+    "OFFER_NOT_FOUND": "We couldn’t find that offer.",
+    "OFFER_EXPIRED": "This offer has expired.",
+    "OFFER_TAKEN": "This booking was just given to someone else.",
+    "JOB_NOT_FOUND": "We couldn’t find that job.",
+    "OTP_INVALID": "That code isn’t correct.",
+    "OTP_LOCKED": "Too many wrong codes. Entering the code is locked for a while.",
+    "OTP_RATE_LIMITED": "Too many code attempts. Please try again later.",
+    "PANDIT_NOT_APPROVED": "Jobs are open to approved pandits only.",
+    "TRACKING_NOT_ACTIVE": "Location sharing isn’t active for this booking right now.",
+    "CHAT_CLOSED": "This conversation is closed.",
+    "CHAT_RATE_LIMITED": "You are sending messages too fast. Please wait a moment.",
+    "CALL_NOT_ALLOWED": "Calls aren’t available for this booking right now. They open 30 minutes before the puja.",
+    "CALLS_NOT_CONFIGURED": "Calls aren’t available yet. Please use the chat.",
+    "FLAG_NOT_FOUND": "That flag no longer exists.",
+    "DISPATCH_NOT_AVAILABLE": "Dispatch can’t run for this booking right now (it may already have a pandit or be too early)."
   },
   "account": {
     "title": "Your account",
@@ -1036,7 +1075,8 @@
       "profile": "Profile",
       "addresses": "Addresses",
       "family": "Family",
-      "bookings": "Bookings"
+      "bookings": "Bookings",
+      "notifications": "Notifications"
     },
     "common": {
       "required": "Required fields are marked with an asterisk.",
@@ -1239,7 +1279,9 @@
       "apply": "Application",
       "training": "Training",
       "availability": "Availability",
-      "bank": "Bank"
+      "bank": "Bank",
+      "jobs": "Jobs",
+      "notifications": "Notifications"
     },
     "status": {
       "pending": "Application in progress",
@@ -1648,7 +1690,9 @@
       "catalog": "Puja catalog",
       "bookings": "Bookings",
       "refunds": "Refund approvals",
-      "pricing": "Pricing"
+      "pricing": "Pricing",
+      "dispatch": "Dispatch",
+      "trust": "Trust flags"
     },
     "status": {
       "pending": "Application in progress",
@@ -2684,6 +2728,143 @@
         "confirmed": "confirmed",
         "active": "active"
       }
+    },
+    "dispatch": {
+      "title": "Dispatch",
+      "lead": "Bookings that need a pandit: waiting to be offered, being offered now, or waiting for you.",
+      "loading": "Loading the dispatch queue…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load this.",
+      "empty": "Nothing needs a pandit right now.",
+      "open": "Open",
+      "loadMore": "Load more",
+      "back": "Dispatch queue",
+      "offerCount": "{count, plural, one {# offer} other {# offers}} so far",
+      "modes": {
+        "offline": "Pandit visits",
+        "online": "Online"
+      },
+      "queueState": {
+        "manual": "Needs an admin",
+        "offering": "Offering now",
+        "waiting": "Waiting"
+      },
+      "offerStatus": {
+        "offered": "Offered",
+        "accepted": "Accepted",
+        "rejected": "Rejected",
+        "expired": "Expired",
+        "cancelled": "Cancelled",
+        "failed": "Failed"
+      },
+      "rejectReasons": {
+        "busy": "Busy",
+        "too_far": "Too far",
+        "personal": "Personal reason",
+        "other": "Other"
+      },
+      "runStatus": {
+        "active": "Active",
+        "assigned": "Assigned",
+        "manual": "Needs an admin",
+        "cancelled": "Cancelled",
+        "exhausted": "No one left"
+      },
+      "runSources": {
+        "confirmed": "booking confirmed",
+        "scheduled": "scheduled start",
+        "admin": "started by an admin",
+        "unassign": "pandit removed"
+      },
+      "runSource": "Started: {source}",
+      "offeredAt": "offered {time}",
+      "respondedAt": "answered {time}",
+      "noOffers": "No offers were made in this run.",
+      "assignedTo": "Pandit {id}",
+      "unassigned": "No pandit yet",
+      "start": "Start dispatch now",
+      "starting": "Starting…",
+      "started": "Dispatch started. The first pandit has been offered the booking.",
+      "runsTitle": "Runs and offers",
+      "noRuns": "Dispatch has not started for this booking yet.",
+      "candidatesTitle": "Ranked pandits",
+      "noCandidates": "No eligible pandits right now.",
+      "cols": {
+        "pandit": "Pandit",
+        "score": "Score",
+        "distance": "Distance",
+        "jobs": "Jobs, 7 days",
+        "rating": "Rating"
+      },
+      "km": "{km} km",
+      "otp": {
+        "button": "Reset door OTP",
+        "title": "Reset the door OTP",
+        "note": "This makes a new 4-digit code for the customer, clears the wrong tries and unlocks entry. The customer sees the new code in their booking.",
+        "reason": "Reason (optional)",
+        "reasonHint": "For the audit log. Up to 200 characters.",
+        "confirm": "Reset OTP",
+        "working": "Resetting…",
+        "cancel": "Cancel",
+        "done": "A new door OTP was created and entry is unlocked."
+      }
+    },
+    "trust": {
+      "title": "Trust flags",
+      "lead": "Chats where someone tried to share contact details. The other person only ever sees the hidden version.",
+      "filter": "Show",
+      "all": "All flags",
+      "status": {
+        "open": "Open",
+        "reviewed": "Reviewed",
+        "dismissed": "Dismissed"
+      },
+      "severity": {
+        "high": "High"
+      },
+      "kind": {
+        "contact_sharing": "Contact sharing"
+      },
+      "categories": {
+        "phone": "phone number",
+        "phone_words": "number in words",
+        "email": "email",
+        "upi": "UPI ID",
+        "handle": "social handle",
+        "link": "link",
+        "social": "social app",
+        "phrase": "contact phrase"
+      },
+      "noCategories": "no details",
+      "matched": "Matched",
+      "loading": "Loading flags…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load this.",
+      "empty": "No flags here.",
+      "open": "Open",
+      "loadMore": "Load more",
+      "back": "All flags",
+      "unknownBooking": "Unknown booking",
+      "original": "Original message",
+      "auditNote": "Opening the original message is recorded in the audit log.",
+      "sender": {
+        "customer": "Sent by the customer",
+        "pandit": "Sent by the pandit"
+      },
+      "purged": "The message text was removed 24 hours after the puja.",
+      "noMessage": "There is no message attached to this flag.",
+      "resolved": "The flag was saved.",
+      "resolution": "How it was settled",
+      "resolve": {
+        "title": "Settle this flag",
+        "outcome": "Outcome",
+        "reviewed": "Reviewed: it was a real attempt",
+        "dismissed": "Dismissed: a false alarm",
+        "note": "Note (optional)",
+        "noteHint": "Up to 500 characters. Kept with the flag.",
+        "submit": "Save",
+        "saving": "Saving…"
+      }
     }
   },
   "catalog": {
@@ -2777,7 +2958,9 @@
       "hiring": "Pandit hiring",
       "catalog": "Puja catalog",
       "bookings": "Bookings and refunds",
-      "pricing": "Pricing"
+      "pricing": "Pricing",
+      "dispatch": "Dispatch",
+      "trust": "Trust and safety"
     },
     "lockedHint": "Needed by the other pandit features you chose.",
     "items": {
@@ -2844,6 +3027,14 @@
       "pricing_manage": {
         "label": "Manage pricing",
         "description": "Edit prices, premiums, the refund policy, city bands and festival surges. This changes what customers pay."
+      },
+      "dispatch_manage": {
+        "label": "Manage dispatch",
+        "description": "See the queue of bookings that need a pandit, start dispatch by hand, look at offers and ranked pandits, and reset a door OTP. Every change is recorded."
+      },
+      "trust_review": {
+        "label": "Review trust flags",
+        "description": "Read chats flagged for contact sharing, including the original message, and mark each flag reviewed or dismissed. Every read is recorded."
       }
     }
   },
@@ -3336,11 +3527,214 @@
         "confirm": "Cancel booking",
         "cancelling": "Cancelling…",
         "close": "Close"
-      }
+      },
+      "panditFallback": "your pandit"
     },
     "timelineEvent": {
       "refund_rejected": "Refund request rejected",
       "refund_completed": "Refund completed"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "lead": "Updates about your bookings and jobs.",
+    "bell": "Notifications",
+    "bellUnread": "Notifications, {count} unread",
+    "new": "New",
+    "urgent": "Urgent",
+    "loading": "Loading notifications…",
+    "unreadCount": "{count, plural, =0 {You’re all caught up.} one {# unread notification} other {# unread notifications}}",
+    "markAll": "Mark all as read",
+    "retry": "Try again",
+    "loadError": "We couldn’t load your notifications.",
+    "empty": "No notifications yet.",
+    "loadMore": "Load more",
+    "push": {
+      "title": "Get alerts on this device",
+      "body": "Turn on notifications to hear about new offers, your pandit on the way and messages, even when this page is closed.",
+      "enable": "Turn on notifications",
+      "enabling": "Turning on…",
+      "denied": "Notifications are blocked for this site. You can turn them on in your browser’s site settings."
+    }
+  },
+  "live": {
+    "otp": {
+      "title": "Your door code",
+      "codeLabel": "Door code: {digits}",
+      "hint": "Tell this 4-digit code to the pandit when they reach your door. They need it to start the puja.",
+      "privacy": "Only share it in person. Never send it in a message or tell anyone else."
+    },
+    "tracking": {
+      "title": "Live tracking",
+      "arrived": "Your pandit has arrived.",
+      "eta": "About {minutes, plural, one {# minute} other {# minutes}} away",
+      "onTheWay": "Your pandit is on the way.",
+      "waiting": "Waiting for the first location from your pandit…",
+      "distance": "{km} km away",
+      "updatedSeconds": "Updated {seconds, plural, one {# second} other {# seconds}} ago",
+      "updatedMinutes": "Updated {minutes, plural, one {# minute} other {# minutes}} ago",
+      "stale": "We haven’t had a location update for a while. Your pandit may be in an area with weak signal."
+    },
+    "chat": {
+      "title": "Chat with {name}",
+      "logLabel": "Messages",
+      "loadError": "We couldn’t load the messages.",
+      "loadEarlier": "Show earlier messages",
+      "loadingEarlier": "Loading…",
+      "empty": "No messages yet. Say hello.",
+      "you": "You",
+      "maskedNote": "Contact details were hidden",
+      "removed": "This message was removed to protect privacy.",
+      "contactNotice": "Sharing phone numbers or other contact details isn’t allowed here. Your message was sent, but the other person sees it with the details hidden.",
+      "label": "Your message",
+      "placeholder": "Write a message…",
+      "charsLeft": "{count} characters left",
+      "rules": "Please keep the conversation here. Contact details can’t be shared.",
+      "send": "Send",
+      "sending": "Sending…",
+      "closed": "This conversation is closed. You can still read it until the messages are removed."
+    },
+    "call": {
+      "title": "Voice call",
+      "hint": "Call {name} inside the app. Neither of you sees the other’s phone number.",
+      "start": "Call {name}",
+      "answer": "Answer the call",
+      "connecting": "Connecting…",
+      "incoming": "{name} is calling you.",
+      "waiting": "Calling {name}… waiting for them to join.",
+      "connected": "You are on a call with {name}.",
+      "micDenied": "The microphone is blocked, so {name} can’t hear you. Allow the microphone in your browser’s site settings, then press Unmute.",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "hangUp": "Hang up"
+    }
+  },
+  "jobs": {
+    "title": "Jobs",
+    "lead": "New offers appear here live. Each one stays open for 60 seconds.",
+    "offers": {
+      "title": "Live offers",
+      "loading": "Looking for offers…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load your offers.",
+      "empty": "No offers right now. Keep this page open and new offers will appear.",
+      "announce": "New offer: {name}",
+      "duration": "{minutes} min",
+      "expired": "Expired",
+      "timeLeft": "{seconds, plural, one {# second} other {# seconds}} left to answer",
+      "mode": "Type",
+      "modes": {
+        "offline": "At the customer’s home",
+        "online": "Online"
+      },
+      "area": "Area",
+      "distance": "Distance",
+      "km": "{km} km",
+      "addressLater": "The full address is shared after you accept.",
+      "accept": "Accept",
+      "accepting": "Accepting…",
+      "reject": "Decline",
+      "rejectTitle": "Why are you declining?",
+      "reasons": {
+        "busy": "I’m busy",
+        "too_far": "It’s too far",
+        "personal": "Personal reason",
+        "other": "Other"
+      },
+      "note": "Anything to add? (optional)",
+      "noteHint": "Up to {max} characters.",
+      "rejecting": "Declining…",
+      "rejectConfirm": "Decline this offer",
+      "back": "Go back"
+    },
+    "schedule": {
+      "title": "Your schedule",
+      "scopeLabel": "Show jobs",
+      "scopes": {
+        "today": "Today",
+        "upcoming": "Upcoming",
+        "past": "Past"
+      },
+      "loading": "Loading your jobs…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load your jobs.",
+      "empty": {
+        "today": "No jobs today.",
+        "upcoming": "No upcoming jobs.",
+        "past": "No past jobs yet."
+      },
+      "open": "Open",
+      "loadMore": "Load more"
+    },
+    "detail": {
+      "title": "Job",
+      "loading": "Loading the job…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load this job.",
+      "back": "All jobs",
+      "code": "Booking {code}",
+      "stale": "We couldn’t refresh just now. You are seeing the last information.",
+      "when": "When",
+      "duration": "Length",
+      "minutes": "{minutes} minutes",
+      "mode": "Type",
+      "modes": {
+        "offline": "At the customer’s home",
+        "online": "Online"
+      },
+      "customer": "Customer",
+      "where": "Where",
+      "sankalp": "Sankalp name",
+      "gotra": "Gotra",
+      "language": "Language",
+      "languages": {
+        "hi": "Hindi",
+        "en": "English"
+      },
+      "notes": "Notes",
+      "directions": "Get directions",
+      "noPhone": "The customer’s phone number is never shared. Use the chat or the call button.",
+      "nextTitle": "Next step",
+      "actions": {
+        "none": "There is nothing to do on this job right now.",
+        "departHint": "Tap when you set off. The customer will see that you are on the way.",
+        "depart": "I’m on my way",
+        "arriveHint": "Tap when you reach the door. This also happens automatically when you are very close.",
+        "arrive": "I’ve arrived",
+        "complete": "Mark the puja complete",
+        "completeConfirm": "Is the puja finished? This can’t be undone.",
+        "completeYes": "Yes, it’s complete",
+        "completeNo": "Not yet",
+        "working": "Please wait…"
+      }
+    },
+    "otp": {
+      "hint": "Ask the customer for the 4-digit door code, then enter it to start the puja.",
+      "label": "Door code",
+      "fieldHint": "{length} digits",
+      "attemptsLeft": "{count, plural, one {# try left} other {# tries left}}",
+      "invalid": "That code isn’t correct. Check it with the customer and try again.",
+      "locked": "Too many wrong codes. You can try again in {time}.",
+      "lockedUnknown": "Too many wrong codes. Entry is locked for a while. This page updates when it opens again.",
+      "checking": "Checking…",
+      "submit": "Start the puja"
+    },
+    "tracking": {
+      "title": "Sharing your location",
+      "states": {
+        "off": "Location sharing is off.",
+        "starting": "Finding your location…",
+        "sending": "The customer can see you are on the way.",
+        "denied": "Location is blocked, so the customer can’t see you on the way.",
+        "unavailable": "We can’t get your location right now. Check that location is on for your phone.",
+        "unsupported": "This browser can’t share a location.",
+        "weak": "Your location signal is weak. Move to an open area if you can.",
+        "offline": "You are offline. Your location will be shared again when the connection is back."
+      },
+      "deniedHelp": "Allow location for this site in your browser settings (tap the lock icon next to the address), then press Try again.",
+      "retry": "Try again",
+      "awake": "Your screen will stay on while you travel.",
+      "keepOpen": "Keep this page open while you travel so the customer can follow you."
     }
   }
 }

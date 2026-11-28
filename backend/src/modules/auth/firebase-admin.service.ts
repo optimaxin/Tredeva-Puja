@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { cert, getApps, initializeApp, type App } from 'firebase-admin/app';
 import { getAuth, type Auth, type DecodedIdToken } from 'firebase-admin/auth';
+import { getMessaging, type Messaging } from 'firebase-admin/messaging';
 import { ENV } from '../../config/config.module.js';
 import type { Env } from '../../config/env.schema.js';
 import { parseServiceAccount } from '../../config/service-account.js';
@@ -145,6 +146,15 @@ export class FirebaseAdminService implements TokenVerifier, ClaimsWriter {
     if (!this.app) return null;
     if (!this.checkRevoked && !process.env.FIREBASE_AUTH_EMULATOR_HOST) return null;
     return getAuth(this.app);
+  }
+
+  /**
+   * FCM, only with real credentials (a service account): the dev fallback and the emulator cannot send pushes. Null
+   * otherwise, and the notification service then skips the push channel instead of failing.
+   */
+  messaging(): Messaging | null {
+    if (!this.app || !this.checkRevoked || process.env.FIREBASE_AUTH_EMULATOR_HOST) return null;
+    return getMessaging(this.app);
   }
 
   async verify(idToken: string): Promise<VerifiedToken> {

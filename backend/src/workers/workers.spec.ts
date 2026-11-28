@@ -117,14 +117,16 @@ describe('outbox drainer: scope, failures and metrics', () => {
     const { u, detail } = await k.booked();
     await k.pay(u, detail.id);
     await k.bookings.cancel(u, detail.id, { reason: 'x' }, {}).catch(() => undefined);
-    await k.repo.enqueueOutbox([{ topic: 'booking.pandit_assigned', payload: {} }]);
+    // 6a took over `booking.pandit_assigned`: use a topic nobody owns (a later phase's).
+    await k.repo.enqueueOutbox([{ topic: 'payout.process', payload: {} }]);
     const owned = new Set(HANDLED_OUTBOX_TOPICS);
     const before = k.repo.outbox.filter((o) => !owned.has(o.topic)).map((o) => ({ ...o }));
-    expect(before.map((o) => o.topic)).toEqual(['booking.pandit_assigned']);
+    expect(before.map((o) => o.topic)).toEqual(['payout.process']);
     advance(k, 60 * MINUTE);
     await k.drainer.tick();
     expect(k.repo.outbox.filter((o) => !owned.has(o.topic))).toEqual(before);
-    for (const o of before) expect(Object.keys(NOT_IMPLEMENTED_OUTBOX_TOPICS)).toContain(o.topic);
+    // Nothing is parked as "not implemented" any more; an unowned topic simply stays untouched.
+    expect(Object.keys(NOT_IMPLEMENTED_OUTBOX_TOPICS)).toEqual([]);
     for (const t of HANDLED_OUTBOX_TOPICS)
       expect(NOT_IMPLEMENTED_OUTBOX_TOPICS).not.toHaveProperty(t);
   });
@@ -289,6 +291,8 @@ describe('WorkerRunner', () => {
         'booking.cancelled',
         'booking.confirmed',
         'booking.expire-quote',
+        'credit_note.email',
+        'credit_note.generate',
         'invoice.email',
         'invoice.generate',
         'payment.expire-order',

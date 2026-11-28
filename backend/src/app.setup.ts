@@ -1,3 +1,4 @@
+import type { Server as HttpServer } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -10,6 +11,7 @@ import { buildErrorBody } from './common/filters/error-response.js';
 import type { Env } from './config/env.schema.js';
 import { createHttpMetricsMiddleware } from './metrics/http-metrics.middleware.js';
 import { MetricsService } from './metrics/metrics.service.js';
+import { RealtimeGateway } from './modules/realtime/realtime.gateway.js';
 import {
   CATALOG_ADMIN_PATH,
   createImageUploadParser,
@@ -103,6 +105,9 @@ export async function configureApp(app: INestApplication, env: Env): Promise<voi
   // unknown path like /nope would fall through to Express's HTML page. Initialise now and add a
   // last-resort fallback so EVERY unknown route returns the standard error envelope.
   await app.init();
+  // Socket.IO on the same HTTP server (path /socket.io). After init so every module registered its inbound events;
+  // engine.io answers its own path before Express, so the 404 fallback below never sees socket traffic.
+  await app.get(RealtimeGateway, { strict: false }).attach(app.getHttpServer() as HttpServer);
   express.use((req: Request, res: Response) => {
     res
       .status(404)

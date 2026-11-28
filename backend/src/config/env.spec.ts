@@ -80,10 +80,6 @@ describe('validateEnv', () => {
     'RAZORPAY_KEY_ID',
     'RAZORPAY_KEY_SECRET',
     'RAZORPAY_WEBHOOK_SECRET',
-    'SELLER_LEGAL_NAME',
-    'SELLER_GSTIN',
-    'SELLER_ADDRESS',
-    'SELLER_STATE',
     'ZEPTOMAIL_TOKEN',
     'ZEPTOMAIL_FROM_ADDRESS',
   ])('requires %s in staging/prod', (key) => {
@@ -347,6 +343,15 @@ describe('validateEnv: hiring (Firebase web API key, Turnstile)', () => {
       );
       expect(() => validateEnv({ PAYMENTS_PROVIDER: 'stripe' })).toThrow(/PAYMENTS_PROVIDER/);
     });
+
+    it.each(['SELLER_LEGAL_NAME', 'SELLER_GSTIN', 'SELLER_ADDRESS', 'SELLER_STATE'])(
+      'does not require %s in staging/prod (the seller lives in the admin panel)',
+      (key) => {
+        const raw: Record<string, string | undefined> = { ...prodBase, APP_ENV: 'prod' };
+        delete raw[key];
+        expect(() => validateEnv(raw)).not.toThrow();
+      },
+    );
 
     it('validates the GSTIN shape and parses the placeholder escape hatch', () => {
       expect(() => validateEnv({ SELLER_GSTIN: 'not-a-gstin' })).toThrow(/SELLER_GSTIN/);

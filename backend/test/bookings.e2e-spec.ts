@@ -1,6 +1,20 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { CALL_REPOSITORY } from '../src/modules/calls/call.repository.js';
+import { InMemoryCallRepository } from '../src/modules/calls/testing/in-memory-call.js';
+import { CHAT_REPOSITORY } from '../src/modules/chat/chat.repository.js';
+import { InMemoryChatRepository } from '../src/modules/chat/testing/in-memory-chat.js';
+import { DISPATCH_REPOSITORY } from '../src/modules/dispatch/repositories/dispatch.repository.js';
+import { InMemoryDispatchRepository } from '../src/modules/dispatch/testing/in-memory.js';
+import { NOTIFICATIONS_REPOSITORY } from '../src/modules/notifications/repositories/notifications.repository.js';
+import { InMemoryNotificationsRepository } from '../src/modules/notifications/testing/in-memory.js';
+import { TRACKING_SUMMARY_REPOSITORY } from '../src/modules/tracking/tracking-summary.repository.js';
+import { InMemoryTrackingSummaryRepository } from '../src/modules/tracking/testing/in-memory-tracking-summary.js';
+import { TRUST_REPOSITORY } from '../src/modules/trust/trust.repository.js';
+import { InMemoryTrustRepository } from '../src/modules/trust/testing/in-memory-trust.js';
+import { PANDIT_DIRECTORY } from '../src/modules/realtime/pandit-directory.js';
+import { InMemoryPanditDirectory } from '../src/modules/realtime/testing/in-memory-pandit-directory.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { IDEMPOTENCY_STORE } from '../src/common/idempotency/idempotency.interceptor.js';
@@ -102,6 +116,20 @@ async function boot(extraEnv: Record<string, string> = {}): Promise<Harness> {
     .useValue(new InMemoryImageStorage())
     .overrideProvider(BOOKINGS_REPOSITORY)
     .useValue(repo)
+    .overrideProvider(DISPATCH_REPOSITORY)
+    .useValue(new InMemoryDispatchRepository(repo))
+    .overrideProvider(NOTIFICATIONS_REPOSITORY)
+    .useValue(new InMemoryNotificationsRepository(identity.store))
+    .overrideProvider(CHAT_REPOSITORY)
+    .useValue(new InMemoryChatRepository())
+    .overrideProvider(CALL_REPOSITORY)
+    .useValue(new InMemoryCallRepository())
+    .overrideProvider(TRACKING_SUMMARY_REPOSITORY)
+    .useValue(new InMemoryTrackingSummaryRepository())
+    .overrideProvider(TRUST_REPOSITORY)
+    .useValue(new InMemoryTrustRepository())
+    .overrideProvider(PANDIT_DIRECTORY)
+    .useValue(new InMemoryPanditDirectory())
     .overrideProvider(BOOKING_CLOCK)
     .useValue(() => new Date(START))
     .overrideProvider(IDEMPOTENCY_STORE)
@@ -731,6 +759,96 @@ describe('Bookings (e2e)', () => {
         categoryId: NIL,
       });
       expect(unknownRef.status).toBe(400);
+    });
+  });
+
+  describe('admin seller settings', () => {
+    const SELLER_BODY = {
+      legalName: 'Tredeva Puja Services Pvt Ltd',
+      gstin: '29ABCDE1234F1Z5',
+      address: '12 Residency Road, Bengaluru 560025',
+      state: 'Karnataka',
+    };
+    let settings: { token: string };
+    beforeAll(async () => {
+      settings = await staff(['settings.manage']);
+    });
+
+    it('needs settings.manage (staff without it, customers and anonymous callers are refused)', async () => {
+      await call('get', '/admin/settings/seller', null).expect(401);
+      await call('get', '/admin/settings/seller', person().token).expect(403);
+      const pricing = await staff(['pricing.manage', 'bookings.manage']);
+      await call('get', '/admin/settings/seller', pricing.token).expect(403);
+      await call('put', '/admin/settings/seller', pricing.token, SELLER_BODY).expect(403);
+      // admin / super_admin hold it implicitly
+      const adm = person({ roles: ['customer', 'admin'] });
+      await call('get', '/admin/settings/seller', adm.token).expect(200);
+    });
+
+    it('starts unconfigured, saves, reads back (no-store) and writes ONE audit row in the same request', async () => {
+      const before = await call('get', '/admin/settings/seller', settings.token).expect(200);
+      expect(before.headers['cache-control']).toBe('no-store');
+      expect(before.body).toEqual({
+        seller: null,
+        updatedAt: null,
+        updatedBy: null,
+        sellerConfigured: false,
+        source: 'none',
+      });
+      const saved = await call('put', '/admin/settings/seller', settings.token, {
+        ...SELLER_BODY,
+        gstin: ' 29abcde1234f1z5 ',
+        state: 'karnataka',
+      }).expect(200);
+      expect(saved.headers['cache-control']).toBe('no-store');
+      expect(saved.body).toMatchObject({
+        seller: SELLER_BODY,
+        sellerConfigured: true,
+        source: 'database',
+        updatedBy: expect.any(String),
+        updatedAt: expect.any(String),
+      });
+      expect(
+        (await call('get', '/admin/settings/seller', settings.token).expect(200)).body,
+      ).toEqual(saved.body);
+      const audits = h.repo.audits.filter((a) => a.action === 'settings.seller.update');
+      expect(audits).toHaveLength(1);
+      expect(audits[0]).toMatchObject({
+        targetType: 'seller_profile',
+        targetId: '1',
+        before: null,
+        after: { legalName: SELLER_BODY.legalName, gstin: SELLER_BODY.gstin, state: 'Karnataka' },
+      });
+      // a second save records the previous values as `before`
+      await call('put', '/admin/settings/seller', settings.token, {
+        ...SELLER_BODY,
+        state: 'Kerala',
+      }).expect(200);
+      const last = h.repo.audits.filter((a) => a.action === 'settings.seller.update').at(-1)!;
+      expect(last.before).toMatchObject({ state: 'Karnataka' });
+      expect(last.after).toMatchObject({ state: 'Kerala' });
+    });
+
+    it('validates the body: GSTIN shape, one of the 36 states, strict keys', async () => {
+      for (const bad of [
+        { gstin: 'NOT-A-GSTIN' },
+        { gstin: '29ABCDE1234F0Z5' },
+        { state: 'Atlantis' },
+        { legalName: '' },
+        { address: 'x' },
+        { unexpected: true },
+      ]) {
+        const res = await call('put', '/admin/settings/seller', settings.token, {
+          ...SELLER_BODY,
+          ...bad,
+        });
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      }
+      const missing = await call('put', '/admin/settings/seller', settings.token, {
+        legalName: 'X Y',
+      });
+      expect(missing.status).toBe(400);
     });
   });
 

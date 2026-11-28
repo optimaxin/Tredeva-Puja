@@ -101,6 +101,19 @@ export interface BookingDetail extends BookingSummary {
   invoiceAvailable: boolean;
   /** API-relative path of the invoice PDF (needs the bearer token); null until the invoice exists. */
   invoiceUrl: string | null;
+  // Phase 6 additions (docs/PHASE6_CONTRACT.md, "Customer additions").
+  /** The 4-digit door OTP: only while `pandit_assigned | pandit_en_route | pandit_arrived`, else null. */
+  doorOtp: string | null;
+  chatOpen: boolean;
+  callAvailable: boolean;
+  tracking: BookingTracking | null;
+}
+
+/** `BookingDetail.tracking`. `ts` of the last point is an ISO string (backend `detail-extras.ts`). */
+export interface BookingTracking {
+  enabled: boolean;
+  lastPoint: { lat: number; lng: number; ts: string } | null;
+  etaMinutes: number | null;
 }
 
 export interface Slot {

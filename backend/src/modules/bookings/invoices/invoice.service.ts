@@ -17,30 +17,30 @@ import {
 } from '../../users/repositories/users.repository.js';
 import { BOOKING_CLOCK, systemClock, type Clock } from '../clock.js';
 import { INVOICE_MISSING_MINUTES, INVOICE_SWEEP_WINDOW_DAYS } from '../constants.js';
-import { bookingNotFound, invoiceNotAvailable, sellerNotConfigured } from '../errors.js';
+import { bookingNotFound, invoiceNotAvailable } from '../errors.js';
 import { fiscalYear } from '../ist.js';
 import {
   BOOKINGS_REPOSITORY,
   type BookingsRepository,
 } from '../repositories/bookings.repository.js';
-import type { BookingRecord, InvoiceRecord } from '../repositories/records.js';
+import type { InvoiceRecord } from '../repositories/records.js';
+import { SellerProfileService } from '../seller/seller-profile.service.js';
 import { isIntraState, splitGst } from './gst.js';
-import { renderInvoicePdf, type InvoiceContent } from './invoice-pdf.js';
+import { renderInvoicePdf } from './invoice-pdf.js';
 import { INVOICE_STORAGE, type InvoiceStorage } from './invoice-storage.js';
+import { creditNoteDraft } from '../credit-notes/credit-note-outbox.js';
+import { customerStateOf, UNKNOWN_PLACE_OF_SUPPLY } from './place-of-supply.js';
 
-export type InvoiceOutcome = 'created' | 'exists' | 'skipped';
-
-const DEV_SELLER = {
-  legalName: 'SELLER NOT CONFIGURED (dev only)',
-  gstin: '-',
-  address: '-',
-  state: '',
-};
+/** `deferred` = the seller details are not configured: nothing issued, no number used, the sweep retries. */
+export type InvoiceOutcome = 'created' | 'exists' | 'skipped' | 'deferred';
 
 /**
  * GST invoices (docs/PHASE5_CONTRACT.md, decision 17). `generate` runs in the `invoice.generate` job after the booking was
  * confirmed. It is idempotent: a booking has at most one invoice, and re-running never takes a second number (the repository
  * allocates the number and inserts the row in one transaction, and gives the number back if rendering or storing fails).
+ *
+ * The seller comes from `SellerProfileService` (admin-managed profile, env fallback). Without one the invoice is NOT issued and
+ * no number is burned: `generate` returns `deferred` and the sweep re-enqueues it until the seller is set.
  *
  * Place of supply: the booking's address state; an online booking without an address uses the customer's default address
  * state; if neither exists the supply is treated as inter-state (IGST). That default is documented, not a guess about the customer.
@@ -57,31 +57,11 @@ export class InvoiceService {
     @Inject(ADDRESSES_REPOSITORY) private readonly addresses: AddressesRepository,
     @Inject(CATALOG_REPOSITORY) private readonly catalog: CatalogRepository,
     @Inject(ENV) private readonly env: Env,
+    private readonly sellers: SellerProfileService,
     private readonly metrics: MetricsService,
     @Optional() @Inject(BOOKING_CLOCK) clock?: Clock,
   ) {
     this.clock = clock ?? systemClock;
-  }
-
-  private seller(): InvoiceContent['seller'] {
-    const e = this.env;
-    if (e.SELLER_LEGAL_NAME && e.SELLER_GSTIN && e.SELLER_ADDRESS && e.SELLER_STATE) {
-      return {
-        legalName: e.SELLER_LEGAL_NAME,
-        gstin: e.SELLER_GSTIN,
-        address: e.SELLER_ADDRESS,
-        state: e.SELLER_STATE,
-      };
-    }
-    // Never issue a tax invoice with a missing seller outside dev.
-    if (e.APP_ENV !== 'dev') throw sellerNotConfigured();
-    return DEV_SELLER;
-  }
-
-  private async customerState(booking: BookingRecord): Promise<string | null> {
-    if (booking.state) return booking.state;
-    const all = await this.addresses.list(booking.customerId);
-    return (all.find((a) => a.isDefault) ?? all[0])?.state ?? null;
   }
 
   async generate(bookingId: string): Promise<InvoiceOutcome> {
@@ -101,12 +81,13 @@ export class InvoiceService {
       }
       throw storageNotConfigured();
     }
-    const seller = this.seller();
+    const seller = await this.sellers.sellerForIssuing(`invoice for booking ${booking.code}`);
+    if (!seller) return 'deferred';
     const [user, puja, pricing, state] = await Promise.all([
       this.users.findById(booking.customerId),
       this.catalog.findPujaById(booking.pujaTypeId),
       this.repo.getActivePricing(),
-      this.customerState(booking),
+      customerStateOf(this.addresses, booking),
     ]);
     const intra = isIntraState(state, seller.state);
     const split = splitGst(booking.quote, intra);
@@ -119,7 +100,7 @@ export class InvoiceService {
         issuedAt,
         seller,
         customerName: user?.displayName ?? 'Customer',
-        placeOfSupply: state ?? 'Not available (treated as inter-state)',
+        placeOfSupply: state ?? UNKNOWN_PLACE_OF_SUPPLY,
         bookingCode: booking.code,
         pujaName: puja?.nameEn ?? 'Puja',
         scheduledFor: booking.scheduledFor,
@@ -131,9 +112,12 @@ export class InvoiceService {
       });
       const storageKey = `${fy}/${number.replaceAll('/', '-')}.pdf`;
       await this.storage.put(storageKey, pdf);
-      return { storageKey, ...split };
+      return { storageKey, ...split, sellerSnapshot: seller };
     });
-    if (created) this.metrics.invoicesGenerated.inc();
+    if (created) {
+      this.metrics.invoicesGenerated.inc();
+      await this.enqueueCreditNotesForSettledRefunds(booking.id);
+    }
     await this.enqueueEmail(booking.id);
     return created ? 'created' : 'exists';
   }
@@ -161,6 +145,17 @@ export class InvoiceService {
       })),
     );
     return rows.length;
+  }
+
+  /**
+   * A refund that was processed BEFORE the invoice existed (the invoice job was deferred or late) could not get its credit
+   * note then: queue it now (same dedupe key as the refund path; the credit note job decides whether the refund qualifies).
+   */
+  private async enqueueCreditNotesForSettledRefunds(bookingId: string): Promise<void> {
+    const processed = (await this.repo.listRefunds(bookingId)).filter(
+      (r) => r.status === 'processed',
+    );
+    await this.repo.enqueueOutbox(processed.map((r) => creditNoteDraft(r.id, bookingId)));
   }
 
   /** The e-mail job is queued after the invoice exists; the dedupe key makes a re-run a no-op. */

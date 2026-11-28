@@ -12,6 +12,7 @@ import { notFound } from "next/navigation";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { RealtimeProvider } from "@/components/realtime/realtime-provider";
 import { routing } from "@/i18n/routing";
 import { AuthProvider } from "@/lib/firebase";
 import { SessionProvider } from "@/lib/session";
@@ -108,18 +109,20 @@ export default async function LocaleLayout({
         <NextIntlClientProvider>
           <AuthProvider>
             <SessionProvider>
-              <a
-                href="#main-content"
-                className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[1200] focus:flex focus:min-h-11 focus:items-center focus:rounded-pill focus:bg-gold focus:px-6 focus:font-ui focus:font-semibold focus:text-indigo-deep"
-              >
-                {t("skipToContent")}
-              </a>
-              <SiteHeader />
-              <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-                {children}
-              </main>
-              <SiteFooter />
-              <BottomNav />
+              <RealtimeProvider>
+                <a
+                  href="#main-content"
+                  className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[1200] focus:flex focus:min-h-11 focus:items-center focus:rounded-pill focus:bg-gold focus:px-6 focus:font-ui focus:font-semibold focus:text-indigo-deep"
+                >
+                  {t("skipToContent")}
+                </a>
+                <SiteHeader />
+                <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+                  {children}
+                </main>
+                <SiteFooter />
+                <BottomNav />
+              </RealtimeProvider>
             </SessionProvider>
           </AuthProvider>
         </NextIntlClientProvider>

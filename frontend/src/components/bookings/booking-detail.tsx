@@ -10,12 +10,18 @@ import {
 } from "@/components/account/feedback";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CallPanel } from "@/components/live/call-panel";
+import { ChatPanel } from "@/components/live/chat-panel";
 import { Link } from "@/i18n/navigation";
 import {
   bookingsApi as defaultApi,
   type BookingDetail,
   type BookingsApi,
 } from "@/lib/api/bookings";
+import {
+  customerConversationApi,
+  type ConversationApi,
+} from "@/lib/api/conversation";
 import { saveBlob } from "@/lib/bookings/download";
 import { formatMoney } from "@/lib/bookings/money";
 import { isTerminalStatus } from "@/lib/bookings/status";
@@ -25,6 +31,8 @@ import { RefundNotice } from "./refund-notice";
 import { BookingTimeline } from "./booking-timeline";
 import { CancelDialog } from "./cancel-dialog";
 import { QuoteLines } from "./quote-lines";
+import { DoorOtpCard, showDoorOtp } from "./live/door-otp-card";
+import { showTracking, TrackingPanel } from "./live/tracking-panel";
 import { StatusBadge } from "./status-badge";
 import { useBookingPoll } from "./use-booking-poll";
 
@@ -42,6 +50,10 @@ export function refundBannerFor(booking: BookingDetail): "not-confirmed" | "canc
   if (confirmed) return booking.status === "payment_pending" ? null : "cancelled";
   return "not-confirmed";
 }
+
+/** The chat is shown while open, and stays readable (closed) after a completed puja. */
+export const showChat = (b: BookingDetail): boolean =>
+  b.chatOpen || (b.pandit !== null && ["completed", "reviewed"].includes(b.status));
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -176,9 +188,11 @@ function Actions({
 export function BookingDetailView({
   id,
   api = defaultApi,
+  conversationApi = customerConversationApi,
 }: {
   id: string;
   api?: BookingsApi;
+  conversationApi?: Pick<ConversationApi, "messages" | "send" | "callToken">;
 }) {
   const t = useTranslations("booking.detail");
   const tm = useTranslations("booking.flow.mode");
@@ -266,6 +280,26 @@ export function BookingDetailView({
         </dl>
         <Actions booking={b} api={api} onChanged={apply} />
       </Card>
+
+      {showDoorOtp(b.status, b.doorOtp) ? <DoorOtpCard otp={b.doorOtp!} /> : null}
+      {showTracking(b.status, b.tracking) ? (
+        <TrackingPanel bookingId={b.id} status={b.status} tracking={b.tracking} />
+      ) : null}
+      {showChat(b) ? (
+        <ChatPanel
+          bookingId={b.id}
+          api={conversationApi}
+          chatOpen={b.chatOpen}
+          partyName={b.pandit?.firstName ?? t("panditFallback")}
+        />
+      ) : null}
+      {b.callAvailable ? (
+        <CallPanel
+          bookingId={b.id}
+          api={conversationApi}
+          partyName={b.pandit?.firstName ?? t("panditFallback")}
+        />
+      ) : null}
 
       <Card className="flex flex-col gap-4">
         <h2 className="type-h3 text-ctx-heading">{t("timeline")}</h2>

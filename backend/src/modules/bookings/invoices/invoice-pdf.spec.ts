@@ -1,4 +1,4 @@
-import { splitGst } from './gst.js';
+import { splitCredit, splitGst } from './gst.js';
 import { renderInvoicePdf, type InvoiceContent } from './invoice-pdf.js';
 
 /** Reads the text back from an UNCOMPRESSED pdfkit document: the hex strings of every `TJ` / `Tj` operator. */
@@ -94,5 +94,64 @@ describe('renderInvoicePdf', () => {
       await renderInvoicePdf(content({ totalPaise: 12_345_678 }), { compress: false }),
     );
     expect(text).toContain('INR 1,23,456.78');
+  });
+});
+
+describe('renderInvoicePdf as a credit note', () => {
+  const invoice = {
+    taxablePaise: 97_458,
+    gstPaise: 17_542,
+    cgstPaise: 8_771,
+    sgstPaise: 8_771,
+    igstPaise: 0,
+  };
+  const credit = (over: Partial<InvoiceContent> = {}): InvoiceContent => {
+    const split = splitCredit(invoice, 0, 57_500); // half of INR 1,150.00
+    return content({
+      kind: 'credit_note',
+      number: 'TPCN/2026-27/000007',
+      issuedAt: new Date('2026-12-05T05:00:00Z'),
+      against: { number: 'TP/2026-27/000123', issuedAt: new Date('2026-12-01T05:00:00Z') },
+      lines: [{ label: 'Refund against invoice TP/2026-27/000123', amountPaise: 57_500 }],
+      totalPaise: 57_500,
+      gst: split,
+      ...over,
+    });
+  };
+
+  it('is titled CREDIT NOTE, references the original invoice number and date, and carries the proportional split', async () => {
+    const pdf = await renderInvoicePdf(credit(), { compress: false });
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdf.includes(Buffer.from('(TPCN/2026-27/000007)'))).toBe(true);
+    const text = pdfText(pdf);
+    for (const expected of [
+      'CREDIT NOTE',
+      'Credit note number: TPCN/2026-27/000007',
+      'Date: 2026-12-05',
+      'Against invoice: TP/2026-27/000123 dated 2026-12-01',
+      'Tredeva Test Pvt Ltd',
+      'GSTIN: 29ABCDE1234F1Z5',
+      'Booking: TP-ABC234',
+      'Taxable value',
+      'INR 487.29',
+      'CGST @ 9%',
+      'SGST @ 9%',
+      'INR 43.86',
+      'Total credited (inclusive of GST)',
+      'INR 575.00',
+    ]) {
+      expect(text).toContain(expected);
+    }
+    expect(text).not.toContain('TAX INVOICE');
+    expect(text).not.toContain('IGST');
+  });
+
+  it('inter-state credit notes print IGST only', async () => {
+    const inter = { ...invoice, cgstPaise: 0, sgstPaise: 0, igstPaise: 17_542 };
+    const text = pdfText(
+      await renderInvoicePdf(credit({ gst: splitCredit(inter, 0, 57_500) }), { compress: false }),
+    );
+    expect(text).toContain('IGST @ 18%');
+    expect(text).not.toContain('CGST');
   });
 });

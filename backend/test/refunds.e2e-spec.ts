@@ -150,6 +150,13 @@ interface Detail {
   events: { event: string; reason: string | null }[];
   refunds: unknown[];
   payment: unknown;
+  creditNotes: {
+    id: string;
+    number: string;
+    amountPaise: number;
+    issuedAt: string;
+    available: boolean;
+  }[];
 }
 
 let ip = 0;
@@ -603,6 +610,117 @@ describe('Refunds, invoices and reconciliation (e2e, Razorpay stub over HTTP)', 
     expect(mail.sent.find((m) => m.attachments?.length)!.attachments![0]!.contentType).toBe(
       'application/pdf',
     );
+  });
+
+  const pdfOf = (token: string | null, path: string) =>
+    call('get', path, token)
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (x: Buffer) => chunks.push(x));
+        res.on('end', () => cb(null, Buffer.concat(chunks)));
+      });
+
+  it('credit note: a refund that reaches processed on an invoiced booking yields one numbered credit note, emailed and downloadable by the owner only', async () => {
+    const { c, bookingId, code, payment } = await paid();
+    await drain(); // invoice issued
+    expect((await detail(c, bookingId)).creditNotes).toEqual([]);
+
+    await call('post', `/bookings/${bookingId}/cancel`, c.token, {
+      reason: 'plans changed',
+    }).expect(200);
+    await drain();
+    const refund = [...h.repo.refundRows.values()].find((r) => r.bookingId === bookingId)!;
+    // Still only "processing": no credit note before the refund is processed.
+    expect((await detail(c, bookingId)).creditNotes).toEqual([]);
+
+    await hook(
+      stub.webhook('refund.processed', {
+        refund: { id: refund.providerRefundId!, payment_id: payment.id, amount: 100_000 },
+      }),
+    );
+    await idle();
+    await drain();
+
+    const after = await detail(c, bookingId);
+    expect(after.status).toBe('refunded');
+    expect(after.creditNotes).toEqual([
+      {
+        id: expect.any(String),
+        number: expect.stringMatching(/^TPCN\/2026-27\/\d{6}$/),
+        amountPaise: 100_000,
+        issuedAt: expect.any(String),
+        available: true,
+      },
+    ]);
+    const note = after.creditNotes[0]!;
+    const path = `/bookings/${bookingId}/credit-notes/${note.id}`;
+    const pdf = await pdfOf(c.token, path).expect(200);
+    expect(pdf.headers['content-type']).toMatch(/application\/pdf/);
+    expect(pdf.headers['cache-control']).toBe('private, no-store');
+    expect(pdf.headers['content-disposition']).toBe(
+      `attachment; filename="${note.number.replaceAll('/', '-')}.pdf"`,
+    );
+    expect((pdf.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+
+    // Owner only: other customers, staff who are not the owner and anonymous callers get nothing.
+    expect((await call('get', path, null)).status).toBe(401);
+    const stranger = await call('get', path, person().token);
+    expect(stranger.status).toBe(404);
+    expect(stranger.body.error.code).toBe('BOOKING_NOT_FOUND');
+    expect((await call('get', path, admin.token)).status).toBe(404);
+    const unknown = await call(
+      'get',
+      `/bookings/${bookingId}/credit-notes/00000000-0000-4000-8000-000000000999`,
+      c.token,
+    );
+    expect(unknown.status).toBe(404);
+    expect(unknown.body.error.code).toBe('CREDIT_NOTE_NOT_AVAILABLE');
+    expect(
+      (await call('get', `/bookings/${bookingId}/credit-notes/not-a-uuid`, c.token)).status,
+    ).toBe(400);
+
+    expect(mail.sent.map((m) => m.subject)).toContain(`Your credit note ${note.number}`);
+    const sent = mail.sent.find((m) => m.subject === `Your credit note ${note.number}`)!;
+    expect(sent.attachments![0]!.contentType).toBe('application/pdf');
+    expect(sent.text).toContain(code);
+
+    // A replayed webhook or a second drain issues nothing more.
+    await drain();
+    expect(
+      [...h.repo.creditNoteRows.values()].filter((n) => n.bookingId === bookingId),
+    ).toHaveLength(1);
+  });
+
+  it('credit note: two partial refunds give two notes (numbers ascending) that sum to what was refunded', async () => {
+    const { c, bookingId, payment } = await paid();
+    await drain();
+    const refunder = await staff(['bookings.refund']);
+    for (const [i, amount] of [30_000, 20_000].entries()) {
+      const made = await call(
+        'post',
+        `/admin/bookings/${bookingId}/refund`,
+        refunder.token,
+        { amountPaise: amount, reason: `quality ${i}` },
+        { 'Idempotency-Key': key() },
+      ).expect(201);
+      await drain();
+      const row = h.repo.refundRows.get(made.body.id)!;
+      await hook(
+        stub.webhook('refund.processed', {
+          refund: { id: row.providerRefundId!, payment_id: payment.id, amount },
+        }),
+      );
+      await idle();
+      await drain();
+    }
+    const view = await detail(c, bookingId);
+    expect(view.creditNotes.map((n) => n.amountPaise)).toEqual([30_000, 20_000]);
+    const [first, second] = view.creditNotes.map((n) => n.number);
+    expect(first! < second!).toBe(true);
+    const notes = [...h.repo.creditNoteRows.values()].filter((n) => n.bookingId === bookingId);
+    expect(notes.reduce((sum, n) => sum + n.taxablePaise + n.gstPaise, 0)).toBe(50_000);
+    expect(notes.every((n) => n.supply === 'intra' && n.igstPaise === 0)).toBe(true);
   });
 
   it('reconciliation: a clean run after the flows is empty; a payment the webhook missed is repaired and a second run is clean', async () => {

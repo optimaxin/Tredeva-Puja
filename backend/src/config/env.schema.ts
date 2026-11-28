@@ -179,7 +179,11 @@ export const envSchema = z
     RAZORPAY_KEY_SECRET: optionalString,
     /** HMAC secret for POST /webhooks/razorpay (set in the Razorpay dashboard). */
     RAZORPAY_WEBHOOK_SECRET: optionalString,
-    /** Seller of record on the GST invoice (the platform-vs-pandit question is a business/CA decision). */
+    /**
+     * OPTIONAL fallback for the seller of record on GST invoices (dev convenience). The seller is managed in the admin
+     * panel (`seller_profile`, GET|PUT /admin/settings/seller); these are used only when the DB profile is incomplete.
+     * The platform-vs-pandit question is a business/CA decision.
+     */
     SELLER_LEGAL_NAME: optionalString,
     SELLER_GSTIN: z.preprocess(
       emptyToUndefined,
@@ -231,10 +235,25 @@ export const envSchema = z
      * `node dist/workers/main.js` (WORKERS_ENABLED=true) as a separate process to do the work.
      */
     WORKERS_ENABLED: z.preprocess(emptyToUndefined, booleanString.default(true)),
+    /**
+     * Phase 6a dispatch: false = a confirmed booking is NOT offered to pandits automatically (admins assign by hand, as in
+     * Phase 5). Default true.
+     */
+    DISPATCH_ENABLED: z.preprocess(emptyToUndefined, booleanString.default(true)),
     /** Jobs one worker process runs in parallel. */
     QUEUE_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(5),
     /** How often the outbox drainer polls for due rows. */
     OUTBOX_POLL_INTERVAL_MS: z.coerce.number().int().min(250).max(60_000).default(5000),
+
+    /** Slice 6b realtime (docs/PHASE6_CONTRACT.md). All optional: defaults to CORS_ORIGINS / haversine ETA / no calls. */
+    SOCKET_CORS_ORIGINS: csv,
+    /** How often a booking's route ETA may be refreshed from AWS Routes (haversine runs on every ping). */
+    TRACKING_ETA_REFRESH_SECONDS: z.coerce.number().int().min(30).max(900).default(150),
+    /** LiveKit (in-app voice calls). Without all three, POST .../call/token answers 503 CALLS_NOT_CONFIGURED. */
+    LIVEKIT_URL: urlWithProtocol(['wss:', 'ws:', 'https:', 'http:'], 'LiveKit server URL'),
+    LIVEKIT_API_KEY: optionalString,
+    /** Server only: signs the call access tokens (HS256). Never sent to a client. */
+    LIVEKIT_API_SECRET: optionalString,
 
     RATE_LIMIT_TTL_SECONDS: z.coerce.number().int().min(1).default(60),
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(120),
@@ -311,13 +330,6 @@ export const envSchema = z
       ['RAZORPAY_KEY_ID', 'required when APP_ENV is staging or prod (payments)'],
       ['RAZORPAY_KEY_SECRET', 'required when APP_ENV is staging or prod (payments; server only)'],
       ['RAZORPAY_WEBHOOK_SECRET', 'required when APP_ENV is staging or prod (payment webhooks)'],
-      ['SELLER_LEGAL_NAME', 'required when APP_ENV is staging or prod (GST invoices)'],
-      ['SELLER_GSTIN', 'required when APP_ENV is staging or prod (GST invoices)'],
-      ['SELLER_ADDRESS', 'required when APP_ENV is staging or prod (GST invoices)'],
-      [
-        'SELLER_STATE',
-        'required when APP_ENV is staging or prod (GST invoices: CGST+SGST vs IGST)',
-      ],
       ['ZEPTOMAIL_TOKEN', 'required when APP_ENV is staging or prod (invoice and refund emails)'],
       [
         'ZEPTOMAIL_FROM_ADDRESS',

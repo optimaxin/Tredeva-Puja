@@ -15,6 +15,8 @@ import {
 } from '../pricing/config.js';
 
 export const idParamSchema = z.uuid();
+/** `:id/credit-notes/:creditNoteId` */
+export const creditNoteParamsSchema = z.object({ id: z.uuid(), creditNoteId: z.uuid() });
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const optionalText = (max: number) =>
@@ -215,8 +217,31 @@ export const bookingDetailSchema = bookingSummarySchema.extend({
   ),
   canCancel: z.boolean(),
   invoiceAvailable: z.boolean(),
+  /** GST credit notes of this booking, oldest first: one per processed refund of an invoiced booking. */
+  creditNotes: z.array(
+    z.object({
+      id: z.uuid(),
+      number: z.string(),
+      amountPaise: z.number().int(),
+      issuedAt: z.string(),
+      /** True while the PDF can be downloaded (GET /bookings/:id/credit-notes/:creditNoteId). Always true once issued. */
+      available: z.boolean(),
+    }),
+  ),
   /** Path (relative to the API base) that streams the PDF for the owner; null until the invoice exists. */
   invoiceUrl: z.string().nullable(),
+  /** Phase 6a: the door OTP, only while the booking is pandit_assigned / en route / arrived (null otherwise and for admins). */
+  doorOtp: z.string().nullable(),
+  /** Phase 6b (chat, calls, tracking): safe defaults until slice 6b fills them. */
+  chatOpen: z.boolean(),
+  callAvailable: z.boolean(),
+  tracking: z
+    .object({
+      enabled: z.boolean(),
+      lastPoint: z.object({ lat: z.number(), lng: z.number(), ts: z.string() }).nullable(),
+      etaMinutes: z.number().nullable(),
+    })
+    .nullable(),
 });
 
 /** What the refund policy means for a customer, without the admin-only numbers. Public and cacheable. */

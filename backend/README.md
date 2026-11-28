@@ -105,7 +105,7 @@ Validated with zod at startup. A bad config exits with code 1 and lists every pr
 | `RAZORPAY_KEY_ID`                                                     | -                                                     | Required in staging/prod. The key id is returned with the order, never put in the web build. With only some of the three keys in dev: 503 `PAYMENTS_NOT_CONFIGURED`.               |
 | `RAZORPAY_KEY_SECRET`                                                 | -                                                     | Required in staging/prod. Server only, never logged.                                                                                                                               |
 | `RAZORPAY_WEBHOOK_SECRET`                                             | -                                                     | Required in staging/prod. HMAC secret for `POST /webhooks/razorpay`.                                                                                                               |
-| `SELLER_LEGAL_NAME`, `SELLER_GSTIN`, `SELLER_ADDRESS`, `SELLER_STATE` | -                                                     | Required in staging/prod. Printed on the GST invoice (slice 5c); `SELLER_STATE` decides CGST+SGST versus IGST. GSTIN shape is validated.                                           |
+| `SELLER_LEGAL_NAME`, `SELLER_GSTIN`, `SELLER_ADDRESS`, `SELLER_STATE` | -                                                     | OPTIONAL dev fallback (all four or none; GSTIN shape validated). The seller of record is managed in the admin panel (`GET\|PUT /admin/settings/seller`, `settings.manage`, stored in `seller_profile`); these are used only while that profile is empty. NOT required in staging/prod. |
 | `INVOICE_BUCKET`                                                      | `invoices`                                            | Private Storage bucket for invoice PDFs (created by migration 0010). Uses `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`; without them dev skips invoices, staging/prod fail loudly. |
 | `ZEPTOMAIL_TOKEN`, `ZEPTOMAIL_FROM_ADDRESS`                           | -                                                     | Required in staging/prod (a dropped invoice email is a compliance gap); optional in dev, where a logging stand-in sends nothing. Server only, never logged.                        |
 | `ZEPTOMAIL_FROM_NAME`, `ZEPTOMAIL_API_URL`                            | `Tredeva Puja`, `https://api.zeptomail.in/v1.1/email` | Sender name and your ZeptoMail region endpoint (`.in`, `.com` or `.eu`).                                                                                                           |
@@ -443,8 +443,11 @@ account_created).
 Contract: `docs/PHASE5_CONTRACT.md` (see its "Implementation notes (5a)" for every place the code is stricter).
 Migration `infra/supabase/migrations/0010_bookings.sql` creates ALL Phase 5 tables (bookings, events, payments, refunds,
 webhook events, invoices, outbox, config, reconciliation) and the private `invoices` bucket in one go; it is **not applied
-to the live database yet**. Seeds: one active placeholder pricing config and refund policy (`is_placeholder = true`, invented
+to the live database yet** (stale: it is applied). Seeds: one active placeholder pricing config and refund policy (`is_placeholder = true`, invented
 numbers) and a neutral default city band.
+Migration `0011_seller_credit_notes.sql` (new, apply with `npm run db:apply` BEFORE deploying this code: the repository now reads
+`invoices.seller_snapshot`) adds `seller_profile`, `credit_notes`, `credit_note_counters`, `invoices.seller_snapshot` and the
+`settings.manage` permission.
 
 - **Pricing** (`pricing/price-quote.ts`): one pure function, integer paise, half-up rounding once per line, fixed order
   (base, tier / urgency / time-of-day on the base, festival on the subtotal, city band on subtotal + festival, inclusive GST).
@@ -460,8 +463,8 @@ numbers) and a neutral default city band.
   `POST /payments/fake/capture` plays "the customer paid". `PaymentsService.applyCaptured` is the single idempotent place a
   capture becomes `confirmed` (5b adds Razorpay verify + webhook as further callers). Cancelling in 5a computes and queues the
   policy refund (outbox topic `refund.process`) but never calls a gateway; executing refunds is 5c.
-- **Admin**: `bookings.manage` (list, detail, assign, cancel) and `pricing.manage` (config, refund policy, city bands, festival
-  surges); every write commits its audit row in the same transaction (`bookings.*`, `pricing.*`).
+- **Admin**: `bookings.manage` (list, detail, assign, cancel), `pricing.manage` (config, refund policy, city bands, festival
+  surges) and `settings.manage` (the seller of record); every write commits its audit row in the same transaction (`bookings.*`, `pricing.*`).
 - Tests: `*.spec.ts` beside the code (in-memory repository + `testing/kit.ts`), `test/bookings.e2e-spec.ts` (customer and admin
   journeys over HTTP with production wiring), and, opt-in with `TEST_DATABASE_URL`, `test/bookings-db.e2e-spec.ts` (migration
   0010, the exclusion constraint, triggers and the Drizzle repository on a throwaway schema; needs PostGIS and btree_gist).
@@ -538,8 +541,15 @@ afterDispatchBps, afterStartBps, isPlaceholder }`.
   `reconciliation_runs.mismatches` and raised (Sentry error, `reconciliation_mismatches_total{kind}`).
 - **GST invoice.** `payment_captured` already queues `invoice.generate`. The job allocates `TP/<FY>/<6 digits>` from `invoice_counters` in the
   same transaction as the `invoices` row (rolled back, so gapless, if rendering or storing fails), renders a PDF with `pdfkit`, stores it in the
-  private `INVOICE_BUCKET` and queues `invoice.email`. CGST+SGST when the booking's address state equals `SELLER_STATE`, else IGST (unknown
-  state = IGST). `GET /bookings/:id/invoice` streams it to the owner only (`Cache-Control: private, no-store`, 404 otherwise).
+  private `INVOICE_BUCKET` and queues `invoice.email`. CGST+SGST when the booking's address state equals the seller's state (from the admin-managed `seller_profile`, else the optional `SELLER_STATE`
+  fallback), else IGST (unknown state = IGST). Without a seller nothing is issued and no number is burned (the job is `deferred`, the sweep retries; prod
+  also answers 503 `SELLER_NOT_CONFIGURED` to paid bookings). `GET /bookings/:id/invoice` streams it to the owner only (`Cache-Control: private, no-store`, 404 otherwise).
+- **Credit notes (migration 0011).** When a refund reaches `processed` on a booking that has an invoice, outbox `credit_note.generate` (dedupe per refund)
+  issues a GST credit note `TPCN/<FY>/<6 digits>` (own gapless counter `credit_note_counters`, same advisory-lock pattern as invoices): the tax split is
+  proportional to the refund against the invoice total (cumulative half-up, so the notes of one invoice sum exactly to it) and follows the invoice's own
+  CGST+SGST / IGST decision; the PDF (pdfkit, "CREDIT NOTE", references the invoice number and date) goes to the private bucket under `credit-notes/`, then
+  `credit_note.email`. `GET /bookings/:id/credit-notes/:creditNoteId` streams it to the owner. The `refund.poll-stuck` job sweeps processed refunds with no
+  note; reconciliation flags one still missing after 60 min (`credit_note_missing`).
 - **Email.** `EmailSender` with a ZeptoMail HTTP implementation and a logging stand-in; topics `booking.confirmed`, `invoice.email` (PDF
   attached) and `refund.processed.email`. English and Hindi lines in every message (the Hindi needs native review).
 - **Metrics.** `refunds_processed_total`, `refunds_failed_total`, `reconciliation_runs_total{status}`, `reconciliation_mismatches_total{kind}`,

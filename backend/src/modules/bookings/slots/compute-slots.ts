@@ -52,7 +52,7 @@ export interface Slot {
 const busyEnd = (h: HoldingBooking) =>
   addMinutes(h.scheduledFor, h.durationMinutes + h.bufferMinutes);
 
-function covers(
+export function covers(
   candidate: SlotCandidate,
   weekday: number,
   fromMin: number,

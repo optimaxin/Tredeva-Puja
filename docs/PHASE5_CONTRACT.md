@@ -656,10 +656,11 @@ Code: `backend/src/modules/bookings/refunds/` (`refund-processor`, `refund-compl
 - New error codes (en + hi copy needed): `REFUND_NOT_FOUND`, `REFUND_NOT_PENDING`, `REFUND_EXCEEDS_CAPTURED`, `NOTHING_TO_REFUND`, `INVOICE_NOT_AVAILABLE`.
 
 ### Follow-ups (out of scope here)
-- **Credit note on refund** is NOT built: a refunded booking keeps its original invoice. A GST credit note (own numbering, linked to the invoice) is needed
-  before a real launch; it is a CA / business decision as much as code.
-- Separation of duties for refund approval (approver must differ from the requester) is not enforced.
-- Seller-of-record (platform vs pandit) is still open (decision 17).
+- ~~**Credit note on refund** is NOT built~~ **DONE (migration 0011, see "Implementation notes (seller profile + credit notes)").** The numbering, split and wording
+  still need the CA's sign-off before a real launch.
+- Separation of duties for refund approval (approver must differ from the requester) is not enforced. **Still open.**
+- Seller-of-record (platform vs pandit) is still open (decision 17). **Still open** (the profile now makes it a data change, not a deploy; the GST treatment is the CA's call).
+- ~~Seller details from env~~ **DONE:** admin-managed `seller_profile` (`settings.manage`).
 
 ### Tests and what is NOT verified
 58. Counts at the end of 5c: see the final report of the slice (unit files / tests, e2e files / tests). New: `refunds/refunds.spec.ts` (refund matrix over
@@ -732,3 +733,101 @@ plus updated specs), then fixed. **No SQL change** (0010 is untouched). Nothing 
 New Drizzle SQL (`claimRefund`, `listStaleOpenRefunds`, `listConfirmedWithoutInvoice`, the cancel-event query in `reconciliationSnapshot`, the transaction-bound slot
 reads) was never run against Postgres; the in-memory repository mirrors it. `claimRefund` relies on READ COMMITTED re-checking the WHERE after a concurrent
 update (the `set_updated_at` trigger refreshes `updated_at`), which is standard Postgres behaviour but untested here.
+
+## Implementation notes (seller profile + credit notes, backend, 2026-11-27)
+
+Code: `backend/src/modules/bookings/seller/` (`seller-profile.service|controller`, `seller.dto`, `seller.ts` = the pure resolver),
+`credit-notes/` (`credit-note.service`, `credit-note-outbox`), `invoices/gst.ts` (`splitCredit`), `invoices/invoice-pdf.ts` (one renderer, `kind: 'invoice' | 'credit_note'`),
+`invoices/place-of-supply.ts`, `backend/src/db/schema/seller.ts`, `infra/supabase/migrations/0011_seller_credit_notes.sql`. **0010 is untouched; 0011 is NOT applied
+to the live database** (the user applies it with `npm run db:apply`). **Apply it BEFORE deploying this code**: the repository now reads `invoices.seller_snapshot` and
+`seller_profile` / `credit_notes`. The opt-in DB spec ran green against a throwaway schema (dropped afterwards), see "Tests" below.
+
+### Migration 0011
+60. `staff_permissions` check widened with `settings.manage`. New tables, all RLS-on with no policies: `seller_profile` (singleton `id = 1`; `legal_name`, `gstin`
+    (regex), `address`, `state` (one of the 36 in `common/geo/india-states.ts`), `updated_by`, `updated_at` with the `set_updated_at` trigger; no row = not configured),
+    `credit_note_counters` (`fiscal_year` pk, `last_number`; own sequence, NOT a `kind` column on `invoice_counters`, because changing the primary key of a live table for
+    a second kind is the riskier choice), `credit_notes` (below). New column `invoices.seller_snapshot jsonb` (null for invoices issued before 0011).
+61. `credit_notes`: `id, invoice_id (fk invoices, restrict), refund_id (fk refunds, restrict, UNIQUE), number (UNIQUE, ^TPCN/YYYY-YY/NNNNNN$), amount_paise, taxable_paise,
+    gst_paise, cgst_paise, sgst_paise, igst_paise, supply ('intra'|'inter'), storage_key, seller_snapshot jsonb, issued_at, emailed_at, created_at`. Checks:
+    `taxable + gst = amount`, `cgst + sgst + igst = gst`, all >= 0, amount > 0, intra => `igst = 0`, inter => `cgst = sgst = 0`. A trigger (`credit_notes_enforce_cap`)
+    locks the invoice row and refuses (SQLSTATE 23514) a note whose refund is not a `processed` refund of the invoiced booking (`credit_notes_refund_check`) or that would take the
+    sum of the invoice's notes above `invoice.taxable + invoice.gst` (`credit_notes_cap_check`).
+
+### Seller profile (admin)
+62. `GET /admin/settings/seller` and `PUT /admin/settings/seller`, permission `settings.manage` (admin / super_admin implicit; registered next to `pricing.manage` in
+    `db/schema/permissions.ts`, `staff/permissions.ts` incl. its description, the SQL check). Both `Cache-Control: no-store`. The write is audited in the SAME
+    transaction as `settings.seller.update` (`targetType` `seller_profile`, `targetId` `'1'`); the audit rows use `legalName`, `gstin`, `registeredAddress`, `state`
+    (the redactor blanks keys that start with `name`, and `address`).
+63. **API shapes**
+    ```ts
+    // GET and PUT (200) answer the same shape
+    interface SellerSettings {
+      seller: { legalName: string; gstin: string; address: string; state: string } | null; // the DB profile; null until first save
+      updatedAt: string | null;      // ISO
+      updatedBy: string | null;      // user id (uuid), never a name
+      sellerConfigured: boolean;     // true when invoices/credit notes can be issued: complete DB profile, else complete env fallback
+      source: 'database' | 'env' | 'none'; // where documents take the seller from right now
+    }
+    // PUT body (strict: unknown keys are 400)
+    interface PutSellerBody { legalName: string /*2-200, trimmed*/; gstin: string /*trimmed, upper-cased, ^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$*/;
+      address: string /*5-500*/; state: string /*one of the 36 states; aliases such as "Orissa" are canonicalised*/ }
+    ```
+    Errors: 400 `VALIDATION_ERROR` (`details` lists the fields), 401, 403. A second PUT replaces the singleton. While `sellerConfigured` is false the admin UI should say that
+    no invoice or credit note is issued (and, in prod, that paid bookings answer 503 `SELLER_NOT_CONFIGURED`). With `source: 'env'` the form is empty (`seller: null`) but documents
+    still work from the fallback; saving takes over.
+64. **Resolution**: the DB profile, else the four `SELLER_*` env vars (only when ALL are set; the state is canonicalised), else nobody (`seller/seller.ts`). The seller state decides
+    CGST+SGST vs IGST for NEW invoices (read from the DB profile). `SELLER_*` are optional in every environment now: removed from the staging/prod `required` list in
+    `env.schema.ts` (+ `env.spec.ts`), made optional (`${VAR:-}`) in `infra/docker-compose.yml`, dropped from `render.yaml`, documented as a dev fallback in `backend/README.md` and `.env.example`.
+65. **No seller, no invoice**: `InvoiceService.generate` returns `deferred` (new outcome) BEFORE taking a number: nothing is rendered, uploaded or counted, the job ends normally and the
+    existing `refund.poll-stuck` sweep (`sweepMissing`, every 30 min per confirmed booking without an invoice) re-enqueues it until a seller exists. A warning ("seller details are not
+    configured ... Set them in the admin panel") is logged at most once per 15 minutes (`SELLER_WARN_INTERVAL_MINUTES`) however many jobs retry. The dev placeholder seller is gone
+    (dev also defers). `INVOICE_SELLER_NOT_CONFIGURED` no longer exists.
+66. **Booking gate**: in `APP_ENV=prod`, `POST /bookings` and `POST /bookings/:id/pay` answer **503 `SELLER_NOT_CONFIGURED`** when neither the DB profile nor a complete env fallback exists.
+    It sits in `assertConfigConfirmed()` next to `CONFIG_PLACEHOLDER` (checked after it) and honours `BOOKING_PRICING_ALLOW_PLACEHOLDER=true` as the same escape hatch. Quotes are never refused;
+    dev and staging never refuse.
+67. **Invoice seller snapshot**: a new invoice stores the seller it printed (`invoices.seller_snapshot`), so a credit note shows the same supplier even if the profile is edited later.
+
+### Credit notes
+68. **Trigger**: `RefundCompletion.onProcessed` (refund reached `processed`, idempotent) enqueues outbox `credit_note.generate` `{ refundId, bookingId }` (dedupe `credit-note:<refundId>`) **only
+    when the booking has an invoice**. A refund processed before the invoice existed is queued when the invoice is created (`InvoiceService.generate`) or by the sweep (item 72). Refunds on
+    bookings with no invoice produce nothing. Partial and full refunds each produce exactly one credit note.
+69. **Which refunds qualify**: only a refund of the payment that CONFIRMED the booking (the `payment_captured` event's `paymentId`, the payment the invoice covers). A duplicate-payment refund
+    returns money that bought nothing, the invoice stays valid, so it gets no credit note (and the sweep and reconciliation do not chase it).
+70. **Numbering**: `TPCN/<FY>/<6 digits>`, FY April-March on the IST issue date, own gapless counter, same pattern as invoices: `BookingsRepository.issueCreditNote` does everything in ONE transaction
+    (invoice row `for update`, then `pg_advisory_xact_lock(hashtext('credit-note-number:<FY>'))`, existing note of that refund returned with no number consumed, counter upsert, `produce` renders and uploads the PDF,
+    insert). If `produce` throws the counter bump rolls back. A refused note (cap / not processed / wrong booking: `CreditNoteCapError`, `CreditNoteRefundError`) is logged, Sentry-captured and the job ends without retrying forever.
+71. **GST split** (`invoices/gst.ts`, `splitCredit`): the intra/inter decision is read from what the invoice STORED (`cgst + sgst > 0` = intra), never recomputed from today's seller or address; it is stored on the note
+    (`supply`). The tax of a refund is proportional to the refund against the invoice total with **cumulative half-up rounding**: the tax credited up to and including this note is `round(invoiceGst x creditedAfter / invoiceTotal)`
+    and the note carries the difference to what was credited before (BigInt, no float error); `taxable = amount - gst`; intra halves the cumulative tax the same way as the invoice (CGST = floor, SGST = the rest). So each note is
+    within one paisa of its exact share and **the notes of one invoice always sum exactly to the invoice's taxable / GST / CGST / SGST / IGST** when credited in full, however the refund was cut (property-tested over 300 random invoices).
+    Consequence: a single note can differ by a paisa from `round(G x R / T)`. The note's seller is the invoice's snapshot (an invoice from before 0011 has none: the configured seller at issue time is used, and `deferred` applies if there is none).
+72. **Sweep and reconciliation**: `refund.poll-stuck` (every 5 min) also calls `CreditNoteService.sweepMissing` (processed refunds of the last 7 days, an invoice, the confirming payment, no note after 30 min; dedupe
+    `credit-note-sweep:<refundId>:<30-min bucket>`). Reconciliation adds kind **`credit_note_missing`** (processed refund with an invoice and no note after 60 min; not auto-fixable; detail `{ processedMinutesAgo }`).
+73. **Documents**: PDF through the same pdfkit renderer (`kind: 'credit_note'`): title "CREDIT NOTE", "Credit note number", "Against invoice: <number> dated <YYYY-MM-DD>", one line "Refund against invoice <number>", taxable value, CGST+SGST or IGST,
+    "Total credited (inclusive of GST)". For an intra-state note the place of supply is the seller's state; otherwise the customer's state. Stored in the private invoices bucket as `credit-notes/<FY>/TPCN-<FY>-<n>.pdf`.
+    Email: outbox `credit_note.email` `{ creditNoteId }` (dedupe `credit-note-email:<id>`), English + Hindi (Hindi is a first draft), PDF attached, `emailed_at` stamped once. New outbox topics `credit_note.generate`, `credit_note.email` are in
+    `HANDLED_OUTBOX_TOPICS` (job retry 6 x 30 s doubling). New metric `credit_notes_generated_total`; `emails_sent_total{topic="credit_note.email"}`.
+74. **Customer API** (owner only; someone else's booking is 404 `BOOKING_NOT_FOUND`, never 403)
+    ```ts
+    // BookingDetail (and AdminBookingDetail, which extends it) gains an ADDITIVE field, oldest first, [] when none
+    creditNotes: { id: string /*uuid*/; number: string /*TPCN/2026-27/000001*/; amountPaise: number /*the refund, GST inclusive*/;
+                   issuedAt: string /*ISO*/; available: boolean /*true: the PDF can be downloaded*/ }[]
+    ```
+    `GET /bookings/:id/credit-notes/:creditNoteId` streams the PDF (`application/pdf`, `Content-Disposition: attachment; filename="TPCN-2026-27-000001.pdf"`, `Cache-Control: private, no-store`, bearer token like the invoice).
+    Errors: 400 `VALIDATION_ERROR` (non-uuid id), 401, 404 `BOOKING_NOT_FOUND` (not yours), 404 **`CREDIT_NOTE_NOT_AVAILABLE`** (unknown id, a credit note of another booking, or the object is missing from storage).
+    There is no new timeline event: show the credit notes as a list under the refunds. **There is no admin download route** (admins see `creditNotes` in the admin booking detail but cannot fetch the PDF through the API yet).
+75. **New error codes** (en + hi copy needed): `SELLER_NOT_CONFIGURED` (503, prod only), `CREDIT_NOTE_NOT_AVAILABLE` (404). Removed: `INVOICE_SELLER_NOT_CONFIGURED`.
+76. **Frontend list** (everything the next agent needs): the seller settings page (`settings.manage`, nav entry like pricing), a state `<select>` with the 36 states (same list as `india-states`), GSTIN input (upper-case, regex above),
+    `sellerConfigured: false` banner, `permission` catalogue entry `settings.manage`; the booking detail's credit note list + download (blob helper, same as the invoice); error copy for the two codes; booking flow handling of 503 `SELLER_NOT_CONFIGURED` like `CONFIG_PLACEHOLDER`.
+
+### Tests
+77. New or extended: `invoices/gst.spec.ts` (`splitCredit` golden cases, rounding at .5, three uneven partials summing exactly, a 300-round property test, refusals), `invoices/invoice-pdf.spec.ts` (credit note PDF text),
+    `invoices/invoice.service.spec.ts` (no seller: deferred, no number burned, warning once per interval, DB beats env, seller state from the DB, snapshot), `credit-notes/credit-note.service.spec.ts` (26: full and partial refunds,
+    inter-state following the invoice, idempotency, no invoice, refund before invoice, duplicate-payment refund, gapless numbering under concurrency, rollback, fiscal year boundary, cap, seller deferral, sweep, reconciliation, delivery),
+    `seller/seller-profile.service.spec.ts` (21: schema, resolver, service, audit keys and rollback, `SELLER_NOT_CONFIGURED` gating and the escape hatch), `reconciliation/reconcile.spec.ts`, `staff/permissions.spec.ts`, `config/env.spec.ts`,
+    `test/bookings.e2e-spec.ts` (seller settings over HTTP: permission, no-store, audit, validation), `test/refunds.e2e-spec.ts` (refund processed -> credit note -> download; two partials) and the opt-in `test/bookings-db.e2e-spec.ts`
+    (migration 0011: singleton, GSTIN and state checks for all 36 states, upsert + audit rollback, invoice snapshot, numbering under 12 concurrent connections, counter rollback, exact sums, the cap trigger, refund-must-be-processed, table constraints, the sweep query).
+78. **Verified against a real Postgres**: the opt-in DB spec was run on a throwaway schema of the project's Postgres (PostGIS, btree_gist available), `public` untouched, schema dropped afterwards.
+    **NOT verified**: the PDFs were only read back as text (never opened in a viewer or printed); the credit note email (ZeptoMail request) and the Supabase Storage upload under the `credit-notes/` prefix were exercised against in-memory fakes only;
+    the cumulative rounding rule, the "no credit note for a duplicate payment" rule and the layout of the credit note are engineering choices that a CA must confirm; the Hindi email copy is unreviewed.
+

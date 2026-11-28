@@ -6,10 +6,12 @@ import { AuthModule } from '../auth/auth.module.js';
 import { createImageStorage } from '../catalog/catalog.module.js';
 import { CatalogDataModule } from '../catalog/catalog-data.module.js';
 import { IMAGE_STORAGE } from '../catalog/storage/image-storage.js';
+import { DispatchDataModule } from '../dispatch/dispatch-data.module.js';
 import { IdentityDataModule } from '../users/identity-data.module.js';
 import { AdminBookingsService } from './admin-bookings.service.js';
 import { BookingCancellationService } from './booking-cancellation.service.js';
 import { BookingQuoteService } from './booking-quote.service.js';
+import { CreditNoteService } from './credit-notes/credit-note.service.js';
 import { createEmailSender } from './email/create-email-sender.js';
 import { BookingMailer } from './email/booking-mailer.js';
 import { EMAIL_SENDER } from './email/email-sender.js';
@@ -24,6 +26,7 @@ import { RefundProcessor } from './refunds/refund-processor.service.js';
 import { RefundPolicyController } from './refunds/refund-policy.controller.js';
 import { AdminRefundsController } from './refunds/refunds-admin.controller.js';
 import { BookingTransitions } from './booking-transitions.service.js';
+import { TransitionObservers } from './transition-observers.js';
 import { BookingViewService } from './booking-view.service.js';
 import { AdminBookingsController } from './bookings-admin.controller.js';
 import { BookingsController } from './bookings.controller.js';
@@ -43,10 +46,12 @@ import { REFUND_EVENT_HANDLERS, RefundEventRegistry } from './payments/refund-ev
 import { WebhooksController } from './payments/webhooks.controller.js';
 import { PricingAdminController } from './pricing-admin.controller.js';
 import { PricingAdminService } from './pricing-admin.service.js';
+import { SellerProfileController } from './seller/seller-profile.controller.js';
+import { SellerProfileService } from './seller/seller-profile.service.js';
 import { SlotAvailabilityService } from './slots/slot-availability.service.js';
 
 @Module({
-  imports: [BookingsDataModule, CatalogDataModule, IdentityDataModule, AuthModule],
+  imports: [BookingsDataModule, CatalogDataModule, IdentityDataModule, AuthModule, DispatchDataModule],
   controllers: [
     // Before BookingsController: `/bookings/refund-policy` must not be captured by `/bookings/:id`.
     RefundPolicyController,
@@ -59,6 +64,7 @@ import { SlotAvailabilityService } from './slots/slot-availability.service.js';
     AdminRefundsController,
     ReconciliationController,
     PricingAdminController,
+    SellerProfileController,
   ],
   providers: [
     { provide: BOOKING_CLOCK, useValue: systemClock },
@@ -71,6 +77,7 @@ import { SlotAvailabilityService } from './slots/slot-availability.service.js';
     { provide: IMAGE_STORAGE, inject: [ENV], useFactory: createImageStorage },
     { provide: INVOICE_STORAGE, inject: [ENV], useFactory: createInvoiceStorage },
     { provide: EMAIL_SENDER, inject: [ENV], useFactory: createEmailSender },
+    TransitionObservers,
     BookingTransitions,
     BookingQuoteService,
     SlotAvailabilityService,
@@ -91,6 +98,8 @@ import { SlotAvailabilityService } from './slots/slot-availability.service.js';
     RefundProcessor,
     AdminRefundsService,
     InvoiceService,
+    CreditNoteService,
+    SellerProfileService,
     BookingMailer,
     ReconciliationService,
     AdminPaymentsService,
@@ -101,11 +110,14 @@ import { SlotAvailabilityService } from './slots/slot-availability.service.js';
   // The worker module (src/workers) builds on these.
   exports: [
     BookingsDataModule,
+    TransitionObservers,
     BookingTransitions,
     PaymentsService,
     PaymentWebhookProcessor,
     RefundProcessor,
     InvoiceService,
+    CreditNoteService,
+    SellerProfileService,
     BookingMailer,
     ReconciliationService,
     PAYMENT_PROVIDER,

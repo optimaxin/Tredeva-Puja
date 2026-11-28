@@ -14,6 +14,8 @@ import {
 import type { PricingConfigSnapshot, Quote } from '../pricing/price-quote.js';
 import {
   BookingNotFoundError,
+  CreditNoteCapError,
+  CreditNoteRefundError,
   PanditOverlapError,
   RefundCapError,
   type AuditBuilder,
@@ -44,6 +46,9 @@ import type {
   BookingPatch,
   BookingRecord,
   CityBandRecord,
+  CreditNoteDraft,
+  CreditNoteIssueContext,
+  CreditNoteRecord,
   FestivalSurgeRecord,
   HoldingBooking,
   InvoiceDraft,
@@ -62,9 +67,12 @@ import type {
   ReconSnapshot,
   RefundListQuery,
   RefundListRow,
+  RefundMissingCreditNote,
   RefundPatch,
   RefundPolicyRecord,
   RefundRecord,
+  SellerProfileInput,
+  SellerProfileRecord,
   SlotCandidate,
   TxAudit,
   WebhookEventRecord,
@@ -85,6 +93,12 @@ export interface TestPandit {
   radiusKm: number;
   weekly: WeeklyWindow[];
   blocked: string[];
+  /** Phase 6a (dispatch): the pandit's user account, languages, online flag and travel preference. */
+  userId: string;
+  languages: string[];
+  isOnline: boolean;
+  travelOutsideCity: boolean;
+  travelRadiusKm: number | null;
 }
 
 const HOLDING: readonly BookingStatus[] = [
@@ -124,9 +138,15 @@ export class InMemoryBookingsRepository implements BookingsRepository {
   readonly webhookEvents = new Map<string, WebhookEventRecord>();
   readonly invoiceRows = new Map<string, InvoiceRecord>();
   readonly invoiceCounters = new Map<string, number>();
+  readonly creditNoteRows = new Map<string, CreditNoteRecord>();
+  readonly creditNoteCounters = new Map<string, number>();
+  /** The singleton seller profile (null = never saved). */
+  sellerRow: SellerProfileRecord | null = null;
   reconRuns: ReconRunRecord[] = [];
   /** Throw from the next `issueInvoice` after the number was taken (proves the number is given back). */
   invoiceFault: Error | null = null;
+  /** Same for `issueCreditNote`. */
+  creditNoteFault: Error | null = null;
   outbox: OutboxRecord[] = [];
   readonly pandits = new Map<string, TestPandit>();
   readonly audits: (TxAudit & { actorId: string })[] = [];
@@ -189,6 +209,11 @@ export class InMemoryBookingsRepository implements BookingsRepository {
       radiusKm: 25,
       weekly: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, start: '05:00', end: '21:00' })),
       blocked: [],
+      userId: randomUUID(),
+      languages: ['hi', 'en'],
+      isOnline: true,
+      travelOutsideCity: false,
+      travelRadiusKm: null,
       ...p,
     };
     this.pandits.set(pandit.id, pandit);
@@ -861,6 +886,123 @@ export class InMemoryBookingsRepository implements BookingsRepository {
   async markInvoiceEmailed(bookingId: string, at: Date) {
     const i = [...this.invoiceRows.values()].find((x) => x.bookingId === bookingId);
     if (i && !i.emailedAt) i.emailedAt = at;
+  }
+
+  // ------------------------------------------------------------------ credit notes (0011)
+  async findCreditNote(id: string) {
+    const c = this.creditNoteRows.get(id);
+    return c ? structuredClone(c) : null;
+  }
+
+  async findCreditNoteByRefund(refundId: string) {
+    const c = [...this.creditNoteRows.values()].find((x) => x.refundId === refundId);
+    return c ? structuredClone(c) : null;
+  }
+
+  async listCreditNotes(bookingId: string) {
+    return [...this.creditNoteRows.values()]
+      .filter((c) => c.bookingId === bookingId)
+      .sort(
+        (a, b) => a.issuedAt.getTime() - b.issuedAt.getTime() || a.number.localeCompare(b.number),
+      )
+      .map((c) => structuredClone(c));
+  }
+
+  async issueCreditNote(
+    input: { invoiceId: string; refundId: string; fiscalYear: string; issuedAt: Date },
+    produce: (ctx: CreditNoteIssueContext) => Promise<CreditNoteDraft>,
+  ) {
+    // One chain for every credit note: the invoice row lock plus the numbering lock in Postgres.
+    return this.serial('credit-note-counter', async () => {
+      const existing = await this.findCreditNoteByRefund(input.refundId);
+      if (existing) return { creditNote: existing, created: false };
+      const invoice = [...this.invoiceRows.values()].find((i) => i.id === input.invoiceId);
+      const refund = this.refundRows.get(input.refundId);
+      if (!invoice || refund?.status !== 'processed' || refund.bookingId !== invoice.bookingId) {
+        throw new CreditNoteRefundError();
+      }
+      const creditedSoFarPaise = [...this.creditNoteRows.values()]
+        .filter((c) => c.invoiceId === invoice.id)
+        .reduce((sum, c) => sum + c.amountPaise, 0);
+      if (creditedSoFarPaise + refund.amountPaise > invoice.taxablePaise + invoice.gstPaise) {
+        throw new CreditNoteCapError();
+      }
+      const n = (this.creditNoteCounters.get(input.fiscalYear) ?? 0) + 1;
+      const number = `TPCN/${input.fiscalYear}/${String(n).padStart(6, '0')}`;
+      if (this.creditNoteFault) {
+        const fault = this.creditNoteFault;
+        this.creditNoteFault = null;
+        throw fault;
+      }
+      const draft = await produce({ number, creditedSoFarPaise });
+      if (draft.amountPaise !== refund.amountPaise) {
+        throw new Error('credit note amount must equal the refund amount');
+      }
+      const creditNote: CreditNoteRecord = {
+        id: randomUUID(),
+        invoiceId: invoice.id,
+        bookingId: invoice.bookingId,
+        refundId: refund.id,
+        number,
+        issuedAt: input.issuedAt,
+        emailedAt: null,
+        ...structuredClone(draft),
+      };
+      this.creditNoteCounters.set(input.fiscalYear, n);
+      this.creditNoteRows.set(creditNote.id, creditNote);
+      return { creditNote: structuredClone(creditNote), created: true };
+    });
+  }
+
+  async markCreditNoteEmailed(id: string, at: Date) {
+    const c = this.creditNoteRows.get(id);
+    if (c && !c.emailedAt) c.emailedAt = at;
+  }
+
+  async listRefundsMissingCreditNote(
+    since: Date,
+    before: Date,
+    limit: number,
+  ): Promise<RefundMissingCreditNote[]> {
+    return [...this.refundRows.values()]
+      .filter(
+        (r) =>
+          r.status === 'processed' &&
+          r.updatedAt >= since &&
+          r.updatedAt < before &&
+          [...this.invoiceRows.values()].some((i) => i.bookingId === r.bookingId) &&
+          this.events.some(
+            (e) =>
+              e.bookingId === r.bookingId &&
+              e.event === 'payment_captured' &&
+              e.meta['paymentId'] === r.paymentId,
+          ) &&
+          ![...this.creditNoteRows.values()].some((c) => c.refundId === r.id),
+      )
+      .sort((a, b) => a.updatedAt.getTime() - b.updatedAt.getTime() || a.id.localeCompare(b.id))
+      .slice(0, limit)
+      .map((r) => ({ refundId: r.id, bookingId: r.bookingId, processedAt: new Date(r.updatedAt) }));
+  }
+
+  // ------------------------------------------------------------------ seller profile (0011)
+  async getSellerProfile() {
+    return this.sellerRow ? structuredClone(this.sellerRow) : null;
+  }
+
+  async saveSellerProfileAudited(
+    input: SellerProfileInput,
+    actorId: string,
+    audit: AuditBuilder<SellerProfileRecord>,
+  ) {
+    const before = this.sellerRow ? structuredClone(this.sellerRow) : null;
+    const row: SellerProfileRecord = {
+      ...input,
+      updatedBy: actorId,
+      updatedAt: this.clock(),
+    };
+    this.audit(actorId, audit(before, row)); // throws before anything is stored (rollback)
+    this.sellerRow = row;
+    return structuredClone(row);
   }
 
   // ------------------------------------------------------------------ reconciliation (5c)

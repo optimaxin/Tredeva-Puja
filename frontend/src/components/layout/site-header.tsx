@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { LanguageSwitcher } from "./language-switcher";
+import { NotificationsBell } from "@/components/notifications/notifications-bell";
 import { MobileNav } from "./mobile-nav";
 import { BOOK_NOW_HREF, isActivePath, navLinks } from "./nav-links";
 import { HeaderAuth } from "./header-auth";
@@ -40,13 +41,18 @@ export function SiteHeader() {
         scrolled ? "bg-indigo-deep/95 shadow-nav-solid" : "bg-indigo-deep/85",
       )}
     >
-      <div className="container-page flex h-full items-center justify-between gap-4">
+      <div className="group/hdr container-page flex h-full items-center justify-between gap-4">
         <Link
           href="/"
           aria-label={t("common.homeLinkLabel")}
           className="flex min-h-11 shrink-0 items-center rounded-md"
         >
-          <Logo tone="dark" />
+          {/* Signed in, the bell joins the row: on phones up to 430px the wordmark text would push the
+              menu button off-screen, so only the mark stays (the link keeps its aria-label). */}
+          <Logo
+            tone="dark"
+            wordmarkClassName="max-[380px]:text-[1.375rem] max-[350px]:hidden group-has-[[data-notifications-bell]]/hdr:max-[430px]:hidden"
+          />
         </Link>
 
         <nav
@@ -79,6 +85,7 @@ export function SiteHeader() {
 
         <div className="flex shrink-0 items-center gap-2 md:ml-3 lg:gap-3">
           <LanguageSwitcher />
+          <NotificationsBell />
           <HeaderAuth className="hidden md:block" />
           <Button asChild size="sm" className="hidden shrink-0 lg:inline-flex">
             <Link href={BOOK_NOW_HREF}>{t("nav.bookNow")}</Link>

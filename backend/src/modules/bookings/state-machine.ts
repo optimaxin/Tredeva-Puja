@@ -108,6 +108,13 @@ export const OUTBOX_TOPICS: Readonly<Partial<Record<BookingEvent, readonly strin
   cancel: ['booking.cancelled'],
   slot_lost: ['booking.cancelled'],
   assign_pandit: ['booking.pandit_assigned'],
+  // Phase 6a: a pandit un-assign starts a new dispatch run; the pandit lifecycle events notify the customer and
+  // push `booking.status` to the sockets (also for events fired by the geofence or an admin).
+  unassign_pandit: ['booking.pandit_unassigned'],
+  pandit_depart: ['booking.status-changed'],
+  pandit_arrive: ['booking.status-changed'],
+  start: ['booking.status-changed'],
+  complete: ['booking.status-changed'],
 };
 
 export type TransitionPlan =

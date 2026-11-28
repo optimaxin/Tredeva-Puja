@@ -48,3 +48,12 @@ export const INVOICE_MISSING_MINUTES = 30;
 export const INVOICE_SWEEP_WINDOW_DAYS = 7;
 /** Manual refunds sent without an Idempotency-Key are de-duplicated inside this window (double click). */
 export const MANUAL_REFUND_DEDUPE_SECONDS = 120;
+
+/** "Seller details are not configured" is logged at most this often, however many jobs hit it. */
+export const SELLER_WARN_INTERVAL_MINUTES = 15;
+/** A processed refund with an invoice and no credit note after this long lost its `credit_note.generate` job: the sweep re-enqueues it. */
+export const CREDIT_NOTE_MISSING_MINUTES = 30;
+/** Reconciliation flags a processed refund that still has no credit note after this long (the sweep did not fix it). */
+export const CREDIT_NOTE_ALERT_MINUTES = 60;
+/** The credit note sweep only looks at refunds processed within this many days. */
+export const CREDIT_NOTE_SWEEP_WINDOW_DAYS = 7;

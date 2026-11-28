@@ -1,6 +1,8 @@
+import { Logger } from '@nestjs/common';
 import type { Env } from '../../../config/env.schema.js';
 import { MetricsService } from '../../../metrics/metrics.service.js';
-import { createBookingsKit, type BookingsKit } from '../testing/kit.js';
+import { SellerProfileService } from '../seller/seller-profile.service.js';
+import { createBookingsKit, TEST_SELLER, type BookingsKit } from '../testing/kit.js';
 import { InvoiceService } from './invoice.service.js';
 import { type InMemoryInvoiceStorage, NotConfiguredInvoiceStorage } from './invoice-storage.js';
 
@@ -8,14 +10,8 @@ const code = (err: unknown) => (err as { response?: { code?: string } }).respons
 const rejectsWith = (p: Promise<unknown>, expected: string) =>
   expect(p).rejects.toSatisfy((e: unknown) => code(e) === expected);
 
-const SELLER = {
-  SELLER_LEGAL_NAME: 'Tredeva Test Pvt Ltd',
-  SELLER_GSTIN: '29ABCDE1234F1Z5',
-  SELLER_ADDRESS: '1 Test Street, Bengaluru',
-  SELLER_STATE: 'Karnataka',
-};
-
-const kitWithSeller = () => createBookingsKit({ env: SELLER });
+/** The kit seeds a complete admin-managed seller profile (Karnataka) by default. */
+const kitWithSeller = () => createBookingsKit();
 const outbox = (k: BookingsKit, topic: string) => k.repo.listOutbox({ topic });
 
 /** A paid (confirmed) booking whose slot is `day` December 2026. */
@@ -171,6 +167,7 @@ describe('InvoiceService.generate', () => {
         k.identity.addresses,
         k.catalog,
         { ...k.env, ...env },
+        new SellerProfileService(k.repo, { ...k.env, ...env }, k.clock),
         new MetricsService(),
         k.clock,
       );
@@ -187,15 +184,89 @@ describe('InvoiceService.generate', () => {
       );
     });
 
-    it('refuses to issue an invoice without the seller details outside dev; dev uses a marked placeholder', async () => {
-      const k = createBookingsKit(); // no SELLER_*
+    it('stores the seller it printed on the invoice (a snapshot, so a later edit never rewrites it)', async () => {
+      const k = kitWithSeller();
       const { detail } = await paidOn(k, 3);
-      await rejectsWith(
-        build(k, { APP_ENV: 'prod' }).generate(detail.id),
-        'INVOICE_SELLER_NOT_CONFIGURED',
+      await k.invoices.generate(detail.id);
+      expect((await k.repo.findInvoice(detail.id))?.sellerSnapshot).toEqual(TEST_SELLER);
+    });
+
+    it('reads the seller state from the DB profile: CGST+SGST only for customers in THAT state', async () => {
+      const k = createBookingsKit({ seller: { ...TEST_SELLER, state: 'Kerala' } });
+      const { detail } = await paidOn(k, 3); // Karnataka customer, Kerala seller
+      await k.invoices.generate(detail.id);
+      expect(await k.repo.findInvoice(detail.id)).toMatchObject({
+        cgstPaise: 0,
+        sgstPaise: 0,
+        igstPaise: detail.quote.gstPaise,
+      });
+    });
+
+    it('the DB profile wins over the env fallback; the env fallback works while the DB has nothing', async () => {
+      const fallback = {
+        SELLER_LEGAL_NAME: 'Env Seller',
+        SELLER_GSTIN: '27ABCDE1234F1Z5',
+        SELLER_ADDRESS: '2 Env Road, Pune',
+        SELLER_STATE: 'Maharashtra',
+      };
+      const fromDb = createBookingsKit({ env: fallback });
+      const a = await paidOn(fromDb, 3);
+      await fromDb.invoices.generate(a.detail.id);
+      expect((await fromDb.repo.findInvoice(a.detail.id))?.sellerSnapshot?.legalName).toBe(
+        TEST_SELLER.legalName,
       );
-      expect(k.repo.invoiceCounters.size).toBe(0);
-      await expect(build(k, {}).generate(detail.id)).resolves.toBe('created');
+
+      const fromEnv = createBookingsKit({ env: fallback, seller: false });
+      const b = await paidOn(fromEnv, 3);
+      await fromEnv.invoices.generate(b.detail.id);
+      expect((await fromEnv.repo.findInvoice(b.detail.id))?.sellerSnapshot).toEqual({
+        legalName: 'Env Seller',
+        gstin: '27ABCDE1234F1Z5',
+        address: '2 Env Road, Pune',
+        state: 'Maharashtra',
+      });
+      // Maharashtra seller, Karnataka customer: IGST.
+      expect((await fromEnv.repo.findInvoice(b.detail.id))?.igstPaise).toBe(
+        b.detail.quote.gstPaise,
+      );
+    });
+
+    it('without ANY seller (DB empty, env incomplete) nothing is issued and no number is burned, in every environment', async () => {
+      const half = { SELLER_LEGAL_NAME: 'Only A Name' }; // a half-configured env is not a seller
+      for (const appEnv of ['dev', 'prod'] as const) {
+        const k = createBookingsKit({ seller: false, env: half });
+        const { detail } = await paidOn(k, 3);
+        const svc = build(k, { APP_ENV: appEnv });
+        await expect(svc.generate(detail.id)).resolves.toBe('deferred');
+        await expect(svc.generate(detail.id)).resolves.toBe('deferred');
+        expect(k.repo.invoiceRows.size).toBe(0);
+        expect(k.repo.invoiceCounters.size).toBe(0);
+        expect(await outbox(k, 'invoice.email')).toEqual([]);
+        // The seller is saved later: the SAME booking now gets number 000001 (nothing was burned while waiting).
+        k.repo.sellerRow = { ...TEST_SELLER, updatedBy: null, updatedAt: new Date() };
+        await expect(svc.generate(detail.id)).resolves.toBe('created');
+        expect((await k.repo.findInvoice(detail.id))?.number).toBe('TP/2026-27/000001');
+      }
+    });
+
+    it('the sweep keeps re-enqueueing a deferred invoice, and the warning is logged once per interval', async () => {
+      const k = createBookingsKit({ seller: false });
+      const { detail } = await paidOn(k, 3);
+      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      try {
+        for (let i = 0; i < 5; i++) await k.invoices.generate(detail.id);
+        const sellerWarnings = () =>
+          warn.mock.calls.filter((c) => String(c[0]).includes('seller details are not configured'));
+        expect(sellerWarnings()).toHaveLength(1);
+        k.time.now = new Date(k.time.now.getTime() + 16 * 60_000);
+        await k.invoices.generate(detail.id);
+        expect(sellerWarnings()).toHaveLength(2);
+        // Still a confirmed booking without an invoice: the sweep brings it back.
+        k.time.now = new Date(k.time.now.getTime() + 31 * 60_000);
+        await expect(k.invoices.sweepMissing()).resolves.toBe(1);
+      } finally {
+        warn.mockRestore();
+      }
     });
   });
 });

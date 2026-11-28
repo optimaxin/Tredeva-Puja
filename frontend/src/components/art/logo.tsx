@@ -72,11 +72,12 @@ export function Logo({
   tone = "dark",
   className,
   markClassName,
-}: WordmarkProps & { markClassName?: string }) {
+  wordmarkClassName,
+}: WordmarkProps & { markClassName?: string; wordmarkClassName?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <BrandMark className={markClassName} />
-      <Wordmark tone={tone} />
+      <Wordmark tone={tone} className={wordmarkClassName} />
     </span>
   );
 }

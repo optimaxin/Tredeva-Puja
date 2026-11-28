@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { z } from 'zod';
 import { PII_CRYPTO, PII_FIELDS, type PiiCrypto } from '../../common/crypto/pii-crypto.js';
 import type { BookingStatus } from '../../db/schema/bookings.js';
@@ -23,6 +23,16 @@ import {
 } from './repositories/bookings.repository.js';
 import type { BookingRecord, PaymentRecord } from './repositories/records.js';
 import { isCancellable } from './state-machine.js';
+import {
+  BOOKING_DETAIL_EXTRAS,
+  NO_DETAIL_EXTRAS,
+  type BookingDetailExtras,
+} from './booking-detail-extras.js';
+import { OTP_VISIBLE_STATUSES } from '../dispatch/constants.js';
+import {
+  DISPATCH_REPOSITORY,
+  type DispatchRepository,
+} from '../dispatch/repositories/dispatch.repository.js';
 
 export type BookingSummary = z.infer<typeof bookingSummarySchema>;
 export type BookingDetail = z.infer<typeof bookingDetailSchema>;
@@ -60,6 +70,10 @@ export class BookingViewService {
     @Inject(IMAGE_STORAGE) private readonly storage: ImageStorage,
     @Inject(FAMILY_MEMBERS_REPOSITORY) private readonly family: FamilyMembersRepository,
     @Inject(PII_CRYPTO) private readonly crypto: PiiCrypto,
+    /** Phase 6a: the door OTP lives in the dispatch tables (optional so older wiring and unit kits still build). */
+    @Optional() @Inject(DISPATCH_REPOSITORY) private readonly dispatch: DispatchRepository | null = null,
+    /** Phase 6b: chat window, call window and live tracking (optional so unit kits still build). */
+    @Optional() @Inject(BOOKING_DETAIL_EXTRAS) private readonly realtime: BookingDetailExtras | null = null,
   ) {}
 
   private async pujaCards(ids: string[]) {
@@ -148,18 +162,37 @@ export class BookingViewService {
     };
   }
 
-  async detail(b: BookingRecord): Promise<BookingDetail> {
-    const [cards, events, payments, refunds, invoice, members, panditName] = await Promise.all([
-      this.pujaCards([b.pujaTypeId]),
-      this.repo.listEvents(b.id),
-      this.repo.listPayments(b.id),
-      this.repo.listRefunds(b.id),
-      this.repo.findInvoice(b.id),
-      b.familyMemberId ? this.family.list(b.customerId) : Promise.resolve([]),
-      b.panditId && PANDIT_VISIBLE.includes(b.status)
-        ? this.repo.findPanditFirstName(b.panditId)
-        : Promise.resolve(null),
-    ]);
+  /** The customer's door OTP, only in the three pre-start states (decision 6). */
+  private async doorOtp(b: BookingRecord): Promise<string | null> {
+    if (!this.dispatch || !OTP_VISIBLE_STATUSES.includes(b.status)) return null;
+    const row = await this.dispatch.findOtp(b.id);
+    return row ? this.crypto.decrypt(PII_FIELDS.bookingDoorOtp, row.otpEnc) : null;
+  }
+
+  /** Chat / call window and live tracking; a failure here must never break the booking page. */
+  private async realtimeExtras(b: BookingRecord) {
+    if (!this.realtime) return NO_DETAIL_EXTRAS;
+    try {
+      return await this.realtime.extras(b);
+    } catch {
+      return NO_DETAIL_EXTRAS;
+    }
+  }
+
+  async detail(b: BookingRecord, opts: { includeOtp?: boolean } = {}): Promise<BookingDetail> {
+    const [cards, events, payments, refunds, invoice, creditNotes, members, panditName] =
+      await Promise.all([
+        this.pujaCards([b.pujaTypeId]),
+        this.repo.listEvents(b.id),
+        this.repo.listPayments(b.id),
+        this.repo.listRefunds(b.id),
+        this.repo.findInvoice(b.id),
+        this.repo.listCreditNotes(b.id),
+        b.familyMemberId ? this.family.list(b.customerId) : Promise.resolve([]),
+        b.panditId && PANDIT_VISIBLE.includes(b.status)
+          ? this.repo.findPanditFirstName(b.panditId)
+          : Promise.resolve(null),
+      ]);
     const card = cards.get(b.pujaTypeId) ?? {
       slug: '',
       nameEn: 'Puja',
@@ -197,12 +230,21 @@ export class BookingViewService {
       canCancel: isCancellable(b.status),
       invoiceAvailable: invoice !== null,
       invoiceUrl: invoice ? `/bookings/${b.id}/invoice` : null,
+      doorOtp: opts.includeOtp === false ? null : await this.doorOtp(b),
+      ...(await this.realtimeExtras(b)),
+      creditNotes: creditNotes.map((c) => ({
+        id: c.id,
+        number: c.number,
+        amountPaise: c.amountPaise,
+        issuedAt: c.issuedAt.toISOString(),
+        available: true,
+      })),
     };
   }
 
   async adminDetail(b: BookingRecord): Promise<AdminBookingDetail> {
     const [detail, events, payments] = await Promise.all([
-      this.detail(b),
+      this.detail(b, { includeOtp: false }),
       this.repo.listEvents(b.id),
       this.repo.listPayments(b.id),
     ]);

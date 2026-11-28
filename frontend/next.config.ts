@@ -14,6 +14,25 @@ function apiOrigin(): string {
   }
 }
 
+/** The API origin as ws(s):// too (some browsers do not map https to wss in connect-src). */
+function socketOrigins(): string[] {
+  const origin = apiOrigin();
+  if (!origin) return [];
+  return [origin.replace(/^http/, "ws")];
+}
+
+/** Self-hosted LiveKit (optional build-time NEXT_PUBLIC_LIVEKIT_URL); LiveKit Cloud is allowed above. */
+function livekitOrigin(): string | undefined {
+  try {
+    const v = process.env.NEXT_PUBLIC_LIVEKIT_URL?.trim();
+    if (!v) return undefined;
+    const url = new URL(v);
+    return `${url.protocol === "https:" ? "wss:" : "ws:"}//${url.host}`;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Origin that serves catalog images (Cloudflare R2 public bucket / custom domain), when configured. */
 function mediaUrl(): URL | undefined {
   try {
@@ -79,6 +98,11 @@ function contentSecurityPolicy(): string {
       "https://*.firebaseio.com",
       "https://tiles.openfreemap.org",
       awsMapsOrigin(),
+      // Phase 6: the realtime socket (wss on the API origin) and LiveKit voice (the server returns the URL).
+      ...socketOrigins(),
+      "https://*.livekit.cloud",
+      "wss://*.livekit.cloud",
+      livekitOrigin(),
       ...(isDev ? ["ws:", "http://localhost:*"] : []),
     ].filter((v): v is string => Boolean(v)),
     "frame-src": [
@@ -110,7 +134,9 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=(self)",
+    // Phase 6: voice calls need the microphone and the pandit's tracking needs geolocation, both
+    // only for this origin. Camera stays off.
+    value: "camera=(), microphone=(self), geolocation=(self), payment=(self)",
   },
   { key: "X-Frame-Options", value: "DENY" },
 ];
@@ -141,6 +167,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Same for the push worker (Phase 6): it must never be served stale.
+      {
+        source: "/firebase-messaging-sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
       // The pandit service worker must always be revalidated so a fix reaches installed apps.
       {
         source: "/sw-pandit.js",

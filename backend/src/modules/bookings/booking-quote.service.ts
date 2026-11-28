@@ -9,7 +9,14 @@ import {
 import type { PujaView } from '../catalog/repositories/records.js';
 import { BOOKING_CLOCK, systemClock, type Clock } from './clock.js';
 import { MAX_ADVANCE_DAYS, MIN_GATEWAY_AMOUNT_PAISE } from './constants.js';
-import { configPlaceholder, leadTimeTooShort, pujaNotBookable, validationError } from './errors.js';
+import {
+  configPlaceholder,
+  leadTimeTooShort,
+  pujaNotBookable,
+  sellerNotConfigured,
+  validationError,
+} from './errors.js';
+import { resolveSeller } from './seller/seller.js';
 import { addMinutes, minutesBetween } from './ist.js';
 import {
   priceQuote,
@@ -133,7 +140,8 @@ export class BookingQuoteService {
 
   /**
    * In APP_ENV=prod, paid bookings need pricing AND the refund policy confirmed by the business: 503 CONFIG_PLACEHOLDER
-   * while either is a placeholder, unless BOOKING_PRICING_ALLOW_PLACEHOLDER=true. Other environments never refuse.
+   * while either is a placeholder, and 503 SELLER_NOT_CONFIGURED while neither the admin-managed seller profile nor the env
+   * fallback is complete (no invoice could be issued), unless BOOKING_PRICING_ALLOW_PLACEHOLDER=true. Other environments never refuse.
    */
   async assertConfigConfirmed(): Promise<void> {
     if (this.env.APP_ENV !== 'prod' || this.env.BOOKING_PRICING_ALLOW_PLACEHOLDER === true) return;
@@ -142,5 +150,7 @@ export class BookingQuoteService {
       this.repo.getActiveRefundPolicy(),
     ]);
     if (pricing.isPlaceholder || policy.isPlaceholder) throw configPlaceholder();
+    const { seller } = resolveSeller(await this.repo.getSellerProfile(), this.env);
+    if (!seller) throw sellerNotConfigured();
   }
 }

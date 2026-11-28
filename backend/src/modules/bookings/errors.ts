@@ -130,9 +130,12 @@ export const nothingToRefund = () =>
   err(HttpStatus.CONFLICT, 'NOTHING_TO_REFUND', 'This booking has no captured payment to refund');
 export const invoiceNotAvailable = () =>
   err(HttpStatus.NOT_FOUND, 'INVOICE_NOT_AVAILABLE', 'No invoice is available for this booking');
+/** Prod only (like CONFIG_PLACEHOLDER): no paid booking while there is no seller to put on the invoice. */
 export const sellerNotConfigured = () =>
   err(
     HttpStatus.SERVICE_UNAVAILABLE,
-    'INVOICE_SELLER_NOT_CONFIGURED',
-    'SELLER_LEGAL_NAME, SELLER_GSTIN, SELLER_ADDRESS and SELLER_STATE are required to issue invoices',
+    'SELLER_NOT_CONFIGURED',
+    'Bookings are not open yet: the seller details for GST invoices have not been set up',
   );
+export const creditNoteNotAvailable = () =>
+  err(HttpStatus.NOT_FOUND, 'CREDIT_NOTE_NOT_AVAILABLE', 'This credit note is not available');

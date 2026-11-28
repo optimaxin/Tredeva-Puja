@@ -16,9 +16,16 @@ import { AdminModule } from './modules/admin/admin.module.js';
 import { HiringModule } from './modules/hiring/hiring.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { BookingsModule } from './modules/bookings/bookings.module.js';
+import { CallsModule } from './modules/calls/calls.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { ChatModule } from './modules/chat/chat.module.js';
+import { DispatchModule } from './modules/dispatch/dispatch.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { PanditsModule } from './modules/pandits/pandits.module.js';
+import { RealtimeModule } from './modules/realtime/realtime.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
+import { TrackingModule } from './modules/tracking/tracking.module.js';
+import { TrustModule } from './modules/trust/trust.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { MetricsModule } from './metrics/metrics.module.js';
 import { QueueModule } from './queue/queue.module.js';
@@ -52,6 +59,14 @@ import { WorkersModule } from './workers/workers.module.js';
     HiringModule,
     CatalogModule,
     BookingsModule,
+    NotificationsModule,
+    DispatchModule,
+    // Slice 6b: Socket.IO gateway, live tracking, chat, trust flags, in-app calls.
+    RealtimeModule,
+    TrackingModule,
+    TrustModule,
+    ChatModule,
+    CallsModule,
     WorkersModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],

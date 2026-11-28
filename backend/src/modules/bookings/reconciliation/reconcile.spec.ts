@@ -104,6 +104,25 @@ describe('compare (pure)', () => {
     expect(r.checked).toBe(2);
   });
 
+  it('a processed refund of an invoiced booking with no credit note is flagged only after 60 minutes', () => {
+    const missing = (minutes: number) => [
+      { refundId: 'r1', bookingId: 'b1', processedAt: ago(minutes) },
+    ];
+    expect(kinds(input({ missingCreditNotes: missing(59) }))).toEqual([]);
+    expect(kinds(input({ missingCreditNotes: missing(60) }))).toEqual([]);
+    const flagged = compare(input({ missingCreditNotes: missing(75) })).findings;
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0]).toMatchObject({
+      fix: null,
+      mismatch: {
+        kind: 'credit_note_missing',
+        refundId: 'r1',
+        bookingId: 'b1',
+        detail: { processedMinutesAgo: 75 },
+      },
+    });
+  });
+
   it('a clean state after a full refund is also clean', () => {
     const r = compare(
       input({

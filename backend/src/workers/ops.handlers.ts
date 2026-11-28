@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { CreditNoteService } from '../modules/bookings/credit-notes/credit-note.service.js';
 import { BookingMailer } from '../modules/bookings/email/booking-mailer.js';
 import { InvoiceService } from '../modules/bookings/invoices/invoice.service.js';
 import { ReconciliationService } from '../modules/bookings/reconciliation/reconciliation.service.js';
@@ -14,6 +15,7 @@ export class OpsHandlers {
   constructor(
     private readonly refunds: RefundProcessor,
     private readonly invoices: InvoiceService,
+    private readonly creditNotes: CreditNoteService,
     private readonly mailer: BookingMailer,
     private readonly reconciliation: ReconciliationService,
     private readonly expiry: BookingExpiryHandlers,
@@ -35,6 +37,17 @@ export class OpsHandlers {
     // Same schedule, second safety net: confirmed bookings whose invoice job was lost.
     const invoices = await this.invoices.sweepMissing();
     if (invoices > 0) this.logger.warn(`invoice jobs re-enqueued: ${invoices}`);
+    // And processed refunds whose credit note job was lost.
+    const creditNotes = await this.creditNotes.sweepMissing();
+    if (creditNotes > 0) this.logger.warn(`credit note jobs re-enqueued: ${creditNotes}`);
+  }
+
+  async creditNoteGenerate(data: { refundId: string }): Promise<void> {
+    await this.creditNotes.generate(data.refundId);
+  }
+
+  creditNoteEmail(data: { creditNoteId: string }): Promise<void> {
+    return this.mailer.creditNote(data.creditNoteId);
   }
 
   async invoiceGenerate(data: { bookingId: string }): Promise<void> {

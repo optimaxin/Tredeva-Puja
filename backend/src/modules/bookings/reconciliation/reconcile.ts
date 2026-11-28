@@ -1,10 +1,11 @@
-import { REFUND_OPEN_ALERT_MINUTES } from '../constants.js';
+import { CREDIT_NOTE_ALERT_MINUTES, REFUND_OPEN_ALERT_MINUTES } from '../constants.js';
 import type { PaymentProviderName } from '../../../db/schema/bookings.js';
 import type { ProviderPayment, ProviderRefund } from '../payments/payment-provider.js';
 import type {
   BookingRecord,
   PaymentRecord,
   ReconMismatch,
+  RefundMissingCreditNote,
   RefundRecord,
   WebhookEventRecord,
 } from '../repositories/records.js';
@@ -23,6 +24,8 @@ export interface ReconInput {
   staleWebhooks: WebhookEventRecord[];
   /** Bookings that were cancelled with a refund due (policy amount > 0 at cancel time), by booking id. */
   cancelRefundDue?: Record<string, number>;
+  /** Processed refunds of an invoiced booking that still have no credit note (any age: this function applies the 60 min rule). */
+  missingCreditNotes?: RefundMissingCreditNote[];
 }
 
 /** The one repair a run may do itself: replay the idempotent capture path. */
@@ -239,6 +242,23 @@ function checkRefunds(input: ReconInput, out: ReconFinding[]): void {
   }
 }
 
+/** A GST credit note is owed for every processed refund of an invoiced booking; still missing after an hour = the sweep failed. */
+function checkCreditNotes(input: ReconInput, out: ReconFinding[]): void {
+  const now = input.now.getTime();
+  for (const m of input.missingCreditNotes ?? []) {
+    const ageMinutes = Math.floor((now - m.processedAt.getTime()) / 60_000);
+    if (ageMinutes <= CREDIT_NOTE_ALERT_MINUTES) continue;
+    out.push({
+      mismatch: mismatch(
+        'credit_note_missing',
+        { refundId: m.refundId, bookingId: m.bookingId },
+        { processedMinutesAgo: ageMinutes },
+      ),
+      fix: null,
+    });
+  }
+}
+
 function checkWebhooks(input: ReconInput, out: ReconFinding[]): void {
   for (const e of input.staleWebhooks) {
     out.push({
@@ -267,6 +287,7 @@ export function compare(input: ReconInput): { checked: number; findings: ReconFi
   checkDbCaptures(input, findings);
   checkBookings(input, findings);
   checkRefunds(input, findings);
+  checkCreditNotes(input, findings);
   checkWebhooks(input, findings);
   const checked =
     input.providerPayments.length +

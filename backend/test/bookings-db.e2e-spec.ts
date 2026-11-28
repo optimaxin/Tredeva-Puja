@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres, { type Sql } from 'postgres';
+import { INDIA_STATES } from '../src/common/geo/india-states.js';
 import type { DbService } from '../src/db/db.module.js';
 import * as schema from '../src/db/schema/index.js';
 import { PERMISSIONS } from '../src/db/schema/permissions.js';
@@ -15,6 +16,8 @@ import {
 import { priceQuote } from '../src/modules/bookings/pricing/price-quote.js';
 import { quoteTimerAt } from '../src/modules/bookings/constants.js';
 import {
+  CreditNoteCapError,
+  CreditNoteRefundError,
   PanditOverlapError,
   RefundCapError,
 } from '../src/modules/bookings/repositories/bookings.repository.js';
@@ -32,8 +35,8 @@ import {
 
 /**
  * Opt-in: runs only when TEST_DATABASE_URL points at a disposable Postgres with PostGIS (and the ability to
- * create btree_gist). Builds a throwaway schema from 0001 + 0005 + 0006 + 0009 + 0010 and exercises migration
- * 0010 (constraints, the pandit-overlap exclusion constraint, triggers, RLS, seeds) and the real Drizzle
+ * create btree_gist). Builds a throwaway schema from 0001 + 0005 + 0006 + 0009 + 0010 + 0011 and exercises migrations
+ * 0010 and 0011 (seller profile, credit notes) (constraints, the pandit-overlap exclusion constraint, triggers, RLS, seeds) and the real Drizzle
  * repository (row locks, advisory locks, ST_DWithin slot candidates). Nothing is written to `public`; the schema
  * is dropped afterwards. NEVER point it at a database that holds real data.
  */
@@ -43,6 +46,12 @@ const read = (n: string) => readFileSync(resolve(dir, n), 'utf8');
 
 const SLUG = 'db-test-puja';
 const SYSTEM = { userId: null, role: 'system' } as const;
+const SELLER = {
+  legalName: 'DB Test Pvt Ltd',
+  gstin: '29ABCDE1234F1Z5',
+  address: '1 Test Street, Bengaluru',
+  state: 'Karnataka',
+};
 
 describe.skipIf(!url)('bookings (real Postgres)', { timeout: 120_000 }, () => {
   const schemaName = `bk_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
@@ -149,6 +158,7 @@ describe.skipIf(!url)('bookings (real Postgres)', { timeout: 120_000 }, () => {
       '0006_staff.sql',
       '0009_catalog.sql',
       '0010_bookings.sql',
+      '0011_seller_credit_notes.sql',
     ]) {
       await sql.unsafe(read(m));
     }
@@ -178,6 +188,8 @@ describe.skipIf(!url)('bookings (real Postgres)', { timeout: 120_000 }, () => {
   describe('migration 0010', () => {
     it('is safe to re-run', async () => {
       await sql.unsafe(read('0010_bookings.sql'));
+      // 0010 puts its own (older) permission list back: re-running 0011 afterwards is the normal order.
+      await sql.unsafe(read('0011_seller_credit_notes.sql'));
       const [n] = await sql<{ n: number }[]>`select count(*)::int as n from pricing_config`;
       expect(n!.n).toBe(1);
     });
@@ -1129,8 +1141,7 @@ describe.skipIf(!url)('bookings (real Postgres)', { timeout: 120_000 }, () => {
       const refused = results.filter((r) => r.status === 'rejected');
       expect(ok).toHaveLength(3);
       expect(refused).toHaveLength(3);
-      for (const r of refused)
-        expect((r).reason).toBeInstanceOf(RefundCapError);
+      for (const r of refused) expect(r.reason).toBeInstanceOf(RefundCapError);
       expect((await repo.paymentSummary(b.id)).refundedPaise).toBe(90_000);
     });
 
@@ -1332,6 +1343,7 @@ describe.skipIf(!url)('bookings (real Postgres)', { timeout: 120_000 }, () => {
       cgstPaise: 7_627,
       sgstPaise: 7_627,
       igstPaise: 0,
+      sellerSnapshot: SELLER,
     });
 
     it('twelve invoices at once get 1..12 with no gap or duplicate; the same booking racing twice takes one number', async () => {
@@ -1384,6 +1396,456 @@ describe.skipIf(!url)('bookings (real Postgres)', { timeout: 120_000 }, () => {
           Promise.resolve({ ...draft(n), cgstPaise: 1 }),
         ),
       ).rejects.toThrow();
+    });
+  });
+
+  // ===================================================================== migration 0011
+  describe('migration 0011: seller profile', () => {
+    const row = (over: Record<string, unknown> = {}) => ({
+      id: 1,
+      legal_name: 'DB Test Pvt Ltd',
+      gstin: '29ABCDE1234F1Z5',
+      address: '1 Test Street, Bengaluru',
+      state: 'Karnataka',
+      ...over,
+    });
+    const insert = (r: ReturnType<typeof row>) =>
+      sql`insert into seller_profile ${sql(r)} on conflict (id) do update set
+        legal_name = excluded.legal_name, gstin = excluded.gstin, address = excluded.address, state = excluded.state`;
+
+    it('is safe to re-run, and has RLS with no policies on its three tables', async () => {
+      await sql.unsafe(read('0011_seller_credit_notes.sql'));
+      const tables = ['seller_profile', 'credit_note_counters', 'credit_notes'];
+      const rows = await sql<{ relname: string; relrowsecurity: boolean }[]>`
+        select c.relname, c.relrowsecurity from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = ${schemaName} and c.relname in ${sql(tables)}`;
+      expect(rows.map((r) => r.relname).sort()).toEqual([...tables].sort());
+      expect(rows.every((r) => r.relrowsecurity)).toBe(true);
+      const policies =
+        await sql`select 1 from pg_policies where schemaname = ${schemaName} and tablename in ${sql(tables)}`;
+      expect(policies).toHaveLength(0);
+    });
+
+    it('is a singleton with a GSTIN shape check and a state check that accepts exactly the 36 states', async () => {
+      await insert(row());
+      await expect(insert(row({ id: 2 }))).rejects.toThrow(/seller_profile_singleton_check/);
+      for (const bad of ['29ABCDE1234F1Z', '29abcde1234f1z5', '29ABCDE1234F0Z5', '']) {
+        await expect(insert(row({ gstin: bad }))).rejects.toThrow(/seller_profile_gstin_check/);
+      }
+      await expect(insert(row({ state: 'Atlantis' }))).rejects.toThrow(
+        /seller_profile_state_check/,
+      );
+      await expect(insert(row({ legal_name: ' ' }))).rejects.toThrow(
+        /seller_profile_legal_name_check/,
+      );
+      await expect(insert(row({ address: 'x' }))).rejects.toThrow(/seller_profile_address_check/);
+      for (const state of INDIA_STATES) await insert(row({ state }));
+      expect(await sql`select 1 from seller_profile`).toHaveLength(1);
+      // The updated_at trigger moves it on every update.
+      const [a] = await sql<{ updated_at: Date }[]>`select updated_at from seller_profile`;
+      await new Promise((r) => setTimeout(r, 15));
+      await sql`update seller_profile set legal_name = 'Renamed Pvt Ltd'`;
+      const [b] = await sql<{ updated_at: Date }[]>`select updated_at from seller_profile`;
+      expect(new Date(b!.updated_at).getTime()).toBeGreaterThan(new Date(a!.updated_at).getTime());
+      await sql`delete from seller_profile`;
+    });
+
+    it('the repository upserts the singleton and writes the audit row in the same transaction (a failing audit rolls it back)', async () => {
+      expect(await repo.getSellerProfile()).toBeNull();
+      const saved = await repo.saveSellerProfileAudited(
+        SELLER,
+        adminUserId,
+        audit('settings.seller.update'),
+      );
+      expect(saved).toMatchObject({ ...SELLER, updatedBy: adminUserId });
+      expect(await repo.getSellerProfile()).toMatchObject(SELLER);
+      const next = { ...SELLER, legalName: 'Second Pvt Ltd', state: 'Kerala' };
+      await repo.saveSellerProfileAudited(next, adminUserId, (before, after) => ({
+        ...audit('settings.seller.update')(before, after),
+        before: before && { legalName: (before as { legalName: string }).legalName },
+      }));
+      expect(await sql`select 1 from seller_profile`).toHaveLength(1);
+      expect(await repo.getSellerProfile()).toMatchObject({
+        legalName: 'Second Pvt Ltd',
+        state: 'Kerala',
+      });
+      const audits =
+        await sql`select before, after from admin_audit_log where action = 'settings.seller.update' order by created_at`;
+      expect(audits).toHaveLength(2);
+      expect(audits[1]!.before).toMatchObject({ legalName: 'DB Test Pvt Ltd' });
+      await expect(
+        repo.saveSellerProfileAudited(
+          { ...SELLER, legalName: 'Never Saved Ltd' },
+          adminUserId,
+          () => {
+            throw new Error('audit down');
+          },
+        ),
+      ).rejects.toThrow('audit down');
+      expect((await repo.getSellerProfile())?.legalName).toBe('Second Pvt Ltd');
+      // Constraint violations surface (the service validates first; this is the second lock).
+      await expect(
+        repo.saveSellerProfileAudited({ ...SELLER, state: 'Atlantis' }, adminUserId, audit('x')),
+      ).rejects.toThrow();
+      await sql`delete from seller_profile`;
+    });
+
+    it('invoices store the seller snapshot they printed', async () => {
+      const b = await create();
+      const { invoice } = await repo.issueInvoice(b.id, '2095-96', new Date(), (n) =>
+        Promise.resolve({
+          storageKey: `k/${n.replaceAll('/', '-')}.pdf`,
+          taxablePaise: 84_746,
+          gstPaise: 15_254,
+          cgstPaise: 7_627,
+          sgstPaise: 7_627,
+          igstPaise: 0,
+          sellerSnapshot: SELLER,
+        }),
+      );
+      expect(invoice.sellerSnapshot).toEqual(SELLER);
+      expect((await repo.findInvoice(b.id))?.sellerSnapshot).toEqual(SELLER);
+      await expect(
+        sql`update invoices set seller_snapshot = '"text"'::jsonb where id = ${invoice.id}`,
+      ).rejects.toThrow(/invoices_seller_snapshot_check/);
+    });
+  });
+
+  describe('migration 0011: credit notes (gapless numbering, cap trigger, proportional split)', () => {
+    async function invoiced(totalPaise = 100_000, supply: 'intra' | 'inter' = 'intra') {
+      const b = await create();
+      const { payment } = await repo.createPayment({
+        bookingId: b.id,
+        provider: 'fake',
+        providerOrderId: `order-${randomUUID()}`,
+        amountPaise: totalPaise,
+      });
+      await repo.markPaymentCaptured(payment.id, {
+        providerPaymentId: `pay-${randomUUID()}`,
+        method: 'upi',
+        capturedAt: new Date(),
+        raw: {},
+      });
+      const gst = Math.round((totalPaise * 18) / 118);
+      const { invoice } = await repo.issueInvoice(b.id, '2093-94', new Date(), (n) =>
+        Promise.resolve({
+          storageKey: `k/${n.replaceAll('/', '-')}.pdf`,
+          taxablePaise: totalPaise - gst,
+          gstPaise: gst,
+          cgstPaise: supply === 'intra' ? Math.floor(gst / 2) : 0,
+          sgstPaise: supply === 'intra' ? gst - Math.floor(gst / 2) : 0,
+          igstPaise: supply === 'inter' ? gst : 0,
+          sellerSnapshot: SELLER,
+        }),
+      );
+      return { b, payment, invoice };
+    }
+
+    async function processedRefund(
+      ctx: { b: { id: string }; payment: { id: string } },
+      amountPaise: number,
+    ) {
+      const { refund } = await repo.createRefund({
+        paymentId: ctx.payment.id,
+        bookingId: ctx.b.id,
+        amountPaise,
+        reason: 'test',
+        status: 'requested',
+        policySnapshot: {},
+        requestedBy: null,
+        idempotencyKey: `cn:${randomUUID()}`,
+      });
+      await repo.transitionRefund(refund.id, ['requested'], { status: 'processed' });
+      return refund;
+    }
+
+    /** A producer that cuts the split like the service does (cumulative half-up, supply copied from the invoice). */
+    const draftFor =
+      (invoice: { taxablePaise: number; gstPaise: number }, amountPaise: number, n = 'x') =>
+      (ctx: { number: string; creditedSoFarPaise: number }) => {
+        const total = invoice.taxablePaise + invoice.gstPaise;
+        const up = (c: number) => Math.floor((2 * invoice.gstPaise * c + total) / (2 * total));
+        const gst = up(ctx.creditedSoFarPaise + amountPaise) - up(ctx.creditedSoFarPaise);
+        const cgst =
+          Math.floor(up(ctx.creditedSoFarPaise + amountPaise) / 2) -
+          Math.floor(up(ctx.creditedSoFarPaise) / 2);
+        return Promise.resolve({
+          amountPaise,
+          taxablePaise: amountPaise - gst,
+          gstPaise: gst,
+          cgstPaise: cgst,
+          sgstPaise: gst - cgst,
+          igstPaise: 0,
+          supply: 'intra' as const,
+          storageKey: `credit-notes/${ctx.number.replaceAll('/', '-')}.pdf${n}`,
+          sellerSnapshot: SELLER,
+        });
+      };
+    const input = (invoiceId: string, refundId: string, fiscalYear: string) => ({
+      invoiceId,
+      refundId,
+      fiscalYear,
+      issuedAt: new Date(),
+    });
+
+    it('twelve credit notes at once get 1..12 with no gap or duplicate; each refund racing twice takes one number', async () => {
+      const fy = `2090-${String(Math.floor(Math.random() * 90) + 10)}`;
+      const contexts = await Promise.all(Array.from({ length: 12 }, () => invoiced()));
+      const refundsList = await Promise.all(contexts.map((c) => processedRefund(c, 30_000)));
+      const calls = [...contexts.entries(), ...contexts.slice(0, 4).entries()].map(([i, c]) =>
+        repo.issueCreditNote(
+          input(c.invoice.id, refundsList[i]!.id, fy),
+          draftFor(c.invoice, 30_000),
+        ),
+      );
+      const results = await Promise.all(calls);
+      expect(results.filter((r) => r.created)).toHaveLength(12);
+      const numbers = (await Promise.all(refundsList.map((r) => repo.findCreditNoteByRefund(r.id))))
+        .map((n) => n!.number)
+        .sort();
+      expect(numbers).toEqual(
+        Array.from({ length: 12 }, (_, i) => `TPCN/${fy}/${String(i + 1).padStart(6, '0')}`),
+      );
+      const [counter] = await sql<
+        { last_number: number }[]
+      >`select last_number from credit_note_counters where fiscal_year = ${fy}`;
+      expect(counter!.last_number).toBe(12);
+      // Invoices keep their own, separate counter.
+      expect(await sql`select 1 from invoice_counters where fiscal_year = ${fy}`).toHaveLength(0);
+    });
+
+    it('a failed render rolls the counter back: the next credit note reuses the number; a retry is idempotent', async () => {
+      const fy = '2091-92';
+      const a = await invoiced();
+      const b = await invoiced();
+      const ra = await processedRefund(a, 10_000);
+      const rb = await processedRefund(b, 10_000);
+      await expect(
+        repo.issueCreditNote(input(a.invoice.id, ra.id, fy), () =>
+          Promise.reject(new Error('storage down')),
+        ),
+      ).rejects.toThrow('storage down');
+      expect(await sql`select 1 from credit_note_counters where fiscal_year = ${fy}`).toHaveLength(
+        0,
+      );
+      const ok = await repo.issueCreditNote(
+        input(b.invoice.id, rb.id, fy),
+        draftFor(b.invoice, 10_000),
+      );
+      expect(ok.creditNote.number).toBe(`TPCN/${fy}/000001`);
+      const retry = await repo.issueCreditNote(
+        input(a.invoice.id, ra.id, fy),
+        draftFor(a.invoice, 10_000),
+      );
+      expect(retry.creditNote.number).toBe(`TPCN/${fy}/000002`);
+      const again = await repo.issueCreditNote(
+        input(a.invoice.id, ra.id, fy),
+        draftFor(a.invoice, 10_000),
+      );
+      expect(again).toMatchObject({ created: false, creditNote: { id: retry.creditNote.id } });
+      expect(ok.creditNote).toMatchObject({
+        bookingId: b.b.id,
+        invoiceId: b.invoice.id,
+        refundId: rb.id,
+      });
+    });
+
+    it('partial refunds sum exactly to the invoice in the real tables; listCreditNotes and markCreditNoteEmailed work', async () => {
+      const ctx = await invoiced(100_000);
+      const amounts = [33_333, 33_333, 33_334];
+      for (const [i, amount] of amounts.entries()) {
+        const r = await processedRefund(ctx, amount);
+        await repo.issueCreditNote(
+          input(ctx.invoice.id, r.id, '2092-93'),
+          draftFor(ctx.invoice, amount, String(i)),
+        );
+      }
+      const [sums] = await sql<Record<string, number>[]>`
+        select sum(taxable_paise)::int as taxable, sum(gst_paise)::int as gst, sum(cgst_paise)::int as cgst,
+               sum(sgst_paise)::int as sgst, sum(amount_paise)::int as amount
+          from credit_notes where invoice_id = ${ctx.invoice.id}`;
+      expect(sums).toEqual({
+        taxable: ctx.invoice.taxablePaise,
+        gst: ctx.invoice.gstPaise,
+        cgst: ctx.invoice.cgstPaise,
+        sgst: ctx.invoice.sgstPaise,
+        amount: 100_000,
+      });
+      const notes = await repo.listCreditNotes(ctx.b.id);
+      expect(notes).toHaveLength(3);
+      expect(notes.map((n) => n.amountPaise)).toEqual(amounts);
+      const t1 = new Date('2026-12-01T00:00:00Z');
+      await repo.markCreditNoteEmailed(notes[0]!.id, t1);
+      await repo.markCreditNoteEmailed(notes[0]!.id, new Date('2026-12-02T00:00:00Z'));
+      expect((await repo.findCreditNote(notes[0]!.id))?.emailedAt).toEqual(t1);
+    });
+
+    it('the cap trigger refuses credit notes above the invoice total (SQLSTATE 23514), mapped to CreditNoteCapError', async () => {
+      const ctx = await invoiced(100_000);
+      const r1 = await processedRefund(ctx, 60_000);
+      await repo.issueCreditNote(
+        input(ctx.invoice.id, r1.id, '2094-95'),
+        draftFor(ctx.invoice, 60_000),
+      );
+      // Shrink the INVOICE to test the credit note cap on its own (the refund cap would stop us first otherwise).
+      await sql`update invoices set taxable_paise = taxable_paise - 1000 where id = ${ctx.invoice.id}`;
+      const r2 = await processedRefund(ctx, 40_000);
+      await expect(
+        repo.issueCreditNote(
+          input(ctx.invoice.id, r2.id, '2094-95'),
+          draftFor(ctx.invoice, 40_000),
+        ),
+      ).rejects.toBeInstanceOf(CreditNoteCapError);
+      // ... and the raw SQL path hits the trigger itself.
+      await expect(
+        sql`insert into credit_notes (invoice_id, refund_id, number, amount_paise, taxable_paise, gst_paise,
+              cgst_paise, sgst_paise, supply, storage_key, seller_snapshot)
+            values (${ctx.invoice.id}, ${r2.id}, 'TPCN/2094-95/000099', 40000, 33898, 6102, 3051, 3051,
+              'intra', 'k', '{}'::jsonb)`,
+      ).rejects.toThrow(/credit notes exceed the invoice total/);
+      expect(await repo.findCreditNoteByRefund(r2.id)).toBeNull();
+      expect(
+        (await sql`select 1 from credit_note_counters where fiscal_year = '2094-95'`).length,
+      ).toBe(1);
+      const [c] = await sql<
+        { last_number: number }[]
+      >`select last_number from credit_note_counters where fiscal_year = '2094-95'`;
+      expect(c!.last_number).toBe(1); // the refused attempt did not burn a number
+    });
+
+    it('credit notes of ONE invoice racing across two fiscal years can never exceed the invoice total', async () => {
+      const ctx = await invoiced(100_000);
+      const refundsList = await Promise.all(
+        [30_000, 30_000, 30_000, 10_000].map((a) => processedRefund(ctx, a)),
+      );
+      const results = await Promise.allSettled(
+        refundsList.map((r, i) =>
+          repo.issueCreditNote(
+            input(ctx.invoice.id, r.id, i % 2 === 0 ? '2096-97' : '2097-98'),
+            draftFor(ctx.invoice, r.amountPaise, String(i)),
+          ),
+        ),
+      );
+      expect(results.every((r) => r.status === 'fulfilled')).toBe(true); // 100_000 fits exactly
+      const [sum] = await sql<
+        { s: number }[]
+      >`select sum(amount_paise)::int as s from credit_notes where invoice_id = ${ctx.invoice.id}`;
+      expect(sum!.s).toBe(100_000);
+    });
+
+    it('a credit note needs a PROCESSED refund of the invoiced booking (trigger and repository agree)', async () => {
+      const ctx = await invoiced();
+      const other = await invoiced();
+      const { refund: pending } = await repo.createRefund({
+        paymentId: ctx.payment.id,
+        bookingId: ctx.b.id,
+        amountPaise: 10_000,
+        reason: 'x',
+        status: 'requested',
+        policySnapshot: {},
+        requestedBy: null,
+        idempotencyKey: `cn:${randomUUID()}`,
+      });
+      await expect(
+        repo.issueCreditNote(
+          input(ctx.invoice.id, pending.id, '2098-99'),
+          draftFor(ctx.invoice, 10_000),
+        ),
+      ).rejects.toBeInstanceOf(CreditNoteRefundError);
+      const foreign = await processedRefund(other, 10_000);
+      await expect(
+        repo.issueCreditNote(
+          input(ctx.invoice.id, foreign.id, '2098-99'),
+          draftFor(ctx.invoice, 10_000),
+        ),
+      ).rejects.toBeInstanceOf(CreditNoteRefundError);
+      // The trigger on its own, bypassing the repository:
+      await expect(
+        sql`insert into credit_notes (invoice_id, refund_id, number, amount_paise, taxable_paise, gst_paise,
+              cgst_paise, sgst_paise, supply, storage_key, seller_snapshot)
+            values (${ctx.invoice.id}, ${pending.id}, 'TPCN/2098-99/000098', 100, 85, 15, 8, 7, 'intra', 'k', '{}'::jsonb)`,
+      ).rejects.toThrow(/processed refund/);
+      expect(
+        await sql`select 1 from credit_note_counters where fiscal_year = '2098-99'`,
+      ).toHaveLength(0);
+    });
+
+    it('table constraints: number shape, unique refund and number, uneven split, supply vs split, positive amount', async () => {
+      const ctx = await invoiced();
+      const r = await processedRefund(ctx, 1_000);
+      const base = {
+        invoice_id: ctx.invoice.id,
+        refund_id: r.id,
+        number: 'TPCN/2099-00/000001',
+        amount_paise: 1_000,
+        taxable_paise: 847,
+        gst_paise: 153,
+        cgst_paise: 76,
+        sgst_paise: 77,
+        igst_paise: 0,
+        supply: 'intra',
+        storage_key: 'k',
+        seller_snapshot: JSON.stringify({ legalName: 'X' }),
+      };
+      const attempt = (over: Record<string, unknown>) =>
+        sql`insert into credit_notes ${sql({ ...base, ...over } as never)}`;
+      await expect(attempt({ number: 'CN-1' })).rejects.toThrow(/credit_notes_number_check/);
+      await expect(attempt({ cgst_paise: 1 })).rejects.toThrow(/credit_notes_amounts_check/);
+      await expect(attempt({ taxable_paise: 800 })).rejects.toThrow(/credit_notes_amounts_check/);
+      await expect(
+        attempt({ amount_paise: 0, taxable_paise: 0, gst_paise: 0, cgst_paise: 0, sgst_paise: 0 }),
+      ).rejects.toThrow(/credit_notes_amounts_check/);
+      await expect(attempt({ supply: 'inter' })).rejects.toThrow(/credit_notes_supply_split_check/);
+      await expect(attempt({ supply: 'both' })).rejects.toThrow(/credit_notes_supply_check/);
+      await attempt({});
+      await expect(attempt({ number: 'TPCN/2099-00/000002' })).rejects.toThrow(
+        /credit_notes_refund_key/,
+      );
+    });
+
+    it('listRefundsMissingCreditNote: only processed refunds of the confirming payment on an invoiced booking, until a note exists', async () => {
+      const ctx = await invoiced();
+      const r = await processedRefund(ctx, 10_000);
+      // The booking's payment_captured event names the confirming payment (the production transition writes it).
+      await sql`insert into booking_events (booking_id, from_status, to_status, event, actor_role, meta)
+                values (${ctx.b.id}, 'payment_pending', 'confirmed', 'payment_captured', 'system',
+                        ${JSON.stringify({ paymentId: ctx.payment.id })}::jsonb)`;
+      const since = new Date(Date.now() - 86_400_000);
+      const before = new Date(Date.now() + 60_000);
+      const found = await repo.listRefundsMissingCreditNote(since, before, 500);
+      expect(found.find((x) => x.refundId === r.id)).toMatchObject({ bookingId: ctx.b.id });
+      // A duplicate-payment refund (a different payment) is not listed.
+      const { payment: dup } = await repo.createPayment({
+        bookingId: ctx.b.id,
+        provider: 'fake',
+        providerOrderId: `order-${randomUUID()}`,
+        amountPaise: 50_000,
+      });
+      await repo.markPaymentCaptured(dup.id, {
+        providerPaymentId: `pay-${randomUUID()}`,
+        method: 'upi',
+        capturedAt: new Date(),
+        raw: {},
+      });
+      const dupRefund = await processedRefund({ b: ctx.b, payment: dup }, 50_000);
+      const again = await repo.listRefundsMissingCreditNote(since, before, 500);
+      expect(again.some((x) => x.refundId === dupRefund.id)).toBe(false);
+      // An age window excludes it too.
+      expect(
+        (
+          await repo.listRefundsMissingCreditNote(since, new Date(Date.now() - 3_600_000), 500)
+        ).some((x) => x.refundId === r.id),
+      ).toBe(false);
+      await repo.issueCreditNote(
+        input(ctx.invoice.id, r.id, '2089-90'),
+        draftFor(ctx.invoice, 10_000),
+      );
+      expect(
+        (await repo.listRefundsMissingCreditNote(since, before, 500)).some(
+          (x) => x.refundId === r.id,
+        ),
+      ).toBe(false);
     });
   });
 

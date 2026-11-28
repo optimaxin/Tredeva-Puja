@@ -2,7 +2,12 @@ import { HttpException, Inject, Injectable, Logger, Optional } from '@nestjs/com
 import * as Sentry from '@sentry/node';
 import { MetricsService } from '../../../metrics/metrics.service.js';
 import { BOOKING_CLOCK, systemClock, type Clock } from '../clock.js';
-import { RECONCILIATION_WINDOW_HOURS, WEBHOOK_STALE_MINUTES } from '../constants.js';
+import {
+  CREDIT_NOTE_ALERT_MINUTES,
+  CREDIT_NOTE_SWEEP_WINDOW_DAYS,
+  RECONCILIATION_WINDOW_HOURS,
+  WEBHOOK_STALE_MINUTES,
+} from '../constants.js';
 import { PAYMENT_PROVIDER, type PaymentProvider } from '../payments/payment-provider.js';
 import { PaymentsService } from '../payments/payments.service.js';
 import {
@@ -18,6 +23,7 @@ export interface ReconRunResult {
 }
 
 const MAX_REFUND_LOOKUPS = 200;
+const MAX_CREDIT_NOTE_FLAGS = 200;
 
 const describe = (err: unknown): string =>
   err instanceof HttpException
@@ -70,6 +76,11 @@ export class ReconciliationService {
       staleBefore,
     );
     const refunds = await this.withProviderView(snap.refunds);
+    const missingCreditNotes = await this.repo.listRefundsMissingCreditNote(
+      new Date(to.getTime() - CREDIT_NOTE_SWEEP_WINDOW_DAYS * 86_400_000),
+      new Date(to.getTime() - CREDIT_NOTE_ALERT_MINUTES * 60_000),
+      MAX_CREDIT_NOTE_FLAGS,
+    );
     const { checked, findings } = compare({
       providerName: this.provider.name,
       window: { from, to },
@@ -80,6 +91,7 @@ export class ReconciliationService {
       refunds,
       staleWebhooks: snap.staleWebhooks,
       cancelRefundDue: snap.cancelRefundDue,
+      missingCreditNotes,
     });
 
     const unresolved: ReconMismatch[] = [];

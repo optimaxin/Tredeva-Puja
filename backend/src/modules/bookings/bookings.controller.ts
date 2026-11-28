@@ -28,6 +28,7 @@ import {
   cancelBodySchema,
   cancelPreviewSchema,
   cancelResultSchema,
+  creditNoteParamsSchema,
   createBookingSchema,
   idParamSchema,
   payOrderSchema,
@@ -41,6 +42,7 @@ import {
   type QuoteBody,
   type SlotsQuery,
 } from './dto/schemas.js';
+import { CreditNoteService } from './credit-notes/credit-note.service.js';
 import { InvoiceService } from './invoices/invoice.service.js';
 import { PaymentsService } from './payments/payments.service.js';
 import { RequestCtx } from './request-context.js';
@@ -57,6 +59,7 @@ export class BookingsController {
     private readonly bookings: BookingsService,
     private readonly payments: PaymentsService,
     private readonly invoices: InvoiceService,
+    private readonly creditNotes: CreditNoteService,
   ) {}
 
   @Get('slots')
@@ -144,6 +147,30 @@ export class BookingsController {
       type: 'application/pdf',
       length: pdf.length,
       disposition: `attachment; filename="${invoice.number.replaceAll('/', '-')}.pdf"`,
+    });
+  }
+
+  @Get(':id/credit-notes/:creditNoteId')
+  @ApiOperation({
+    summary:
+      "A GST credit note PDF (owner only; 404 BOOKING_NOT_FOUND for anyone else, 404 CREDIT_NOTE_NOT_AVAILABLE for an unknown one or another booking's)",
+  })
+  async creditNote(
+    @CurrentUser() user: AuthUser,
+    @Param(new ZodValidationPipe(creditNoteParamsSchema))
+    params: { id: string; creditNoteId: string },
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { pdf, creditNote } = await this.creditNotes.pdfFor(
+      user.id,
+      params.id,
+      params.creditNoteId,
+    );
+    res.setHeader('Cache-Control', 'private, no-store');
+    return new StreamableFile(pdf, {
+      type: 'application/pdf',
+      length: pdf.length,
+      disposition: `attachment; filename="${creditNote.number.replaceAll('/', '-')}.pdf"`,
     });
   }
 

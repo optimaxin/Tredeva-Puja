@@ -15,11 +15,16 @@ import {
   BOOKINGS_REPOSITORY,
   type BookingsRepository,
 } from '../repositories/bookings.repository.js';
-import { bookingConfirmedEmail, invoiceEmail, refundProcessedEmail } from './booking-emails.js';
+import {
+  bookingConfirmedEmail,
+  creditNoteEmail,
+  invoiceEmail,
+  refundProcessedEmail,
+} from './booking-emails.js';
 import { EMAIL_SENDER, type EmailSender } from './email-sender.js';
 
 /**
- * The three customer emails (outbox topics `booking.confirmed`, `invoice.email`, `refund.processed.email`). Each method
+ * The customer emails (outbox topics `booking.confirmed`, `invoice.email`, `credit_note.email`, `refund.processed.email`). Each method
  * is safe to run twice (the invoice one records `emailed_at`); a provider failure throws so the job retries. A customer
  * with no email on file is skipped, not an error. Logs never contain the address or the body.
  */
@@ -102,5 +107,37 @@ export class BookingMailer {
     });
     await this.repo.markInvoiceEmailed(bookingId, this.clock());
     this.metrics.emailsSent.inc({ topic: 'invoice.email' });
+  }
+
+  async creditNote(creditNoteId: string): Promise<void> {
+    const note = await this.repo.findCreditNote(creditNoteId);
+    if (!note) throw new Error(`credit note ${creditNoteId} does not exist`);
+    if (note.emailedAt) return;
+    const [booking, invoice] = await Promise.all([
+      this.repo.findById(note.bookingId),
+      this.repo.findInvoice(note.bookingId),
+    ]);
+    const to = booking && (await this.recipient(booking.customerId));
+    if (!booking || !to) return;
+    const pdf = await this.storage.get(note.storageKey);
+    if (!pdf) throw new Error(`credit note PDF ${note.number} is missing from storage`);
+    await this.sender.send({
+      to,
+      ...creditNoteEmail({
+        code: booking.code,
+        creditNoteNumber: note.number,
+        invoiceNumber: invoice?.number ?? '',
+        amountPaise: note.amountPaise,
+      }),
+      attachments: [
+        {
+          filename: `${note.number.replaceAll('/', '-')}.pdf`,
+          contentType: 'application/pdf',
+          content: pdf,
+        },
+      ],
+    });
+    await this.repo.markCreditNoteEmailed(note.id, this.clock());
+    this.metrics.emailsSent.inc({ topic: 'credit_note.email' });
   }
 }

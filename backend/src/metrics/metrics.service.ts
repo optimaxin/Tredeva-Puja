@@ -22,6 +22,7 @@ export class MetricsService {
   readonly reconciliationMismatches: Counter<'kind'>;
   readonly reconciliationFixed: Counter<'kind'>;
   readonly invoicesGenerated: Counter;
+  readonly creditNotesGenerated: Counter;
   readonly emailsSent: Counter<'topic'>;
 
   constructor() {
@@ -85,6 +86,7 @@ export class MetricsService {
       ['kind'],
     );
     this.invoicesGenerated = counter('invoices_generated_total', 'GST invoices issued');
+    this.creditNotesGenerated = counter('credit_notes_generated_total', 'GST credit notes issued');
     this.emailsSent = counter('emails_sent_total', 'Transactional emails handed to the provider', [
       'topic',
     ]);

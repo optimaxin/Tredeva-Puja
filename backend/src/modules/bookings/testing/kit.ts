@@ -10,6 +10,7 @@ import { InMemoryCatalogRepository } from '../../catalog/testing/in-memory.js';
 import { InMemoryImageStorage } from '../../catalog/storage/image-storage.js';
 import { createTestCrypto } from '../../users/testing/test-crypto.js';
 import { createInMemoryIdentity } from '../../users/testing/in-memory.js';
+import type { SellerSnapshot } from '../repositories/records.js';
 import type { AddressRecord } from '../../users/repositories/records.js';
 import { MetricsService } from '../../../metrics/metrics.service.js';
 import { InlineQueue } from '../../../queue/inline-queue.js';
@@ -27,6 +28,7 @@ import { BookingViewService } from '../booking-view.service.js';
 import { BookingsService } from '../bookings.service.js';
 import { BookingMailer } from '../email/booking-mailer.js';
 import { RecordingEmailSender, type EmailSender } from '../email/email-sender.js';
+import { CreditNoteService } from '../credit-notes/credit-note.service.js';
 import { InvoiceService } from '../invoices/invoice.service.js';
 import { InMemoryInvoiceStorage, type InvoiceStorage } from '../invoices/invoice-storage.js';
 import { ReconciliationService } from '../reconciliation/reconciliation.service.js';
@@ -41,6 +43,7 @@ import { PaymentWebhookService } from '../payments/payment-webhook.service.js';
 import { PaymentsService } from '../payments/payments.service.js';
 import { RefundEventRegistry, type RefundEventHandler } from '../payments/refund-event-handler.js';
 import { PricingAdminService } from '../pricing-admin.service.js';
+import { SellerProfileService } from '../seller/seller-profile.service.js';
 import { SlotAvailabilityService } from '../slots/slot-availability.service.js';
 import { InMemoryBookingsRepository } from './in-memory.js';
 
@@ -69,7 +72,19 @@ export interface KitOptions {
   refundHandlers?: RefundEventHandler[];
   invoiceStorage?: InvoiceStorage;
   emailSender?: EmailSender;
+  /**
+   * The admin-managed seller profile the kit starts with. Default: a complete Karnataka seller (so invoices and credit
+   * notes work out of the box). `false` = never configured (nothing may be issued).
+   */
+  seller?: SellerSnapshot | false;
 }
+
+export const TEST_SELLER: SellerSnapshot = {
+  legalName: 'Tredeva Test Pvt Ltd',
+  gstin: '29ABCDE1234F1Z5',
+  address: '1 Test Street, Bengaluru',
+  state: 'Karnataka',
+};
 
 /** Everything the booking services need, wired against in-memory repositories and a controllable clock. */
 export function createBookingsKit(opts: KitOptions = {}) {
@@ -78,6 +93,10 @@ export function createBookingsKit(opts: KitOptions = {}) {
   const env: Env = validateEnv({ APP_ENV: 'dev', NODE_ENV: 'test', ...opts.env });
   const repo = new InMemoryBookingsRepository();
   repo.clock = clock;
+  const sellerSeed = opts.seller === undefined ? TEST_SELLER : opts.seller;
+  if (sellerSeed) {
+    repo.sellerRow = { ...sellerSeed, updatedBy: null, updatedAt: new Date(START) };
+  }
   const catalog = new InMemoryCatalogRepository();
   const storage = new InMemoryImageStorage();
   const identity = createInMemoryIdentity();
@@ -140,6 +159,7 @@ export function createBookingsKit(opts: KitOptions = {}) {
   const invoiceStorage = opts.invoiceStorage ?? new InMemoryInvoiceStorage();
   const recorder = new RecordingEmailSender();
   const emailSender = opts.emailSender ?? recorder;
+  const sellers = new SellerProfileService(repo, env, clock);
   const invoices = new InvoiceService(
     repo,
     invoiceStorage,
@@ -147,6 +167,18 @@ export function createBookingsKit(opts: KitOptions = {}) {
     identity.addresses,
     catalog,
     env,
+    sellers,
+    metrics,
+    clock,
+  );
+  const creditNotes = new CreditNoteService(
+    repo,
+    invoiceStorage,
+    identity.users,
+    identity.addresses,
+    catalog,
+    env,
+    sellers,
     metrics,
     clock,
   );
@@ -162,7 +194,14 @@ export function createBookingsKit(opts: KitOptions = {}) {
   );
   const reconciliation = new ReconciliationService(repo, provider, payments, metrics, clock);
   const adminRefunds = new AdminRefundsService(repo, clock);
-  const ops = new OpsHandlers(refundProcessor, invoices, mailer, reconciliation, expiry);
+  const ops = new OpsHandlers(
+    refundProcessor,
+    invoices,
+    creditNotes,
+    mailer,
+    reconciliation,
+    expiry,
+  );
   const drainer = new OutboxDrainer(repo, queue, metrics, env);
   const adminPayments = new AdminPaymentsService(repo, webhooks);
   // Registers the real job handlers (no DB: the interval drainer is never started in tests; call drainer.tick()).
@@ -292,6 +331,8 @@ export function createBookingsKit(opts: KitOptions = {}) {
     refundProcessor,
     adminRefunds,
     invoices,
+    creditNotes,
+    sellers,
     invoiceStorage,
     mailer,
     emailSender,

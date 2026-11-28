@@ -8,12 +8,22 @@ import {
   type BookingsApi,
 } from "@/lib/api/bookings";
 import { BOOKING_POLL_MS, isTerminalStatus } from "@/lib/bookings/status";
+import {
+  useBookingRoom,
+  useRealtimeEvent,
+  useRealtimeStatus,
+} from "@/components/realtime/realtime-provider";
+
+/** While the socket is live the poll only backs it up (events trigger the real refreshes). */
+export const BOOKING_POLL_LIVE_MS = 60_000;
 
 export interface BookingPoll {
   state: ResourceState<BookingDetail>;
   reload: () => void;
   /** Replaces the booking with a fresher copy (e.g. the result of a cancel). */
   apply: (booking: BookingDetail) => void;
+  /** Silent re-read (used after a chat or call event; failures only set `stale`). */
+  refresh: () => void;
   /** The last background refresh failed (the shown data may be stale). */
   stale: boolean;
 }
@@ -23,8 +33,9 @@ export interface BookingPoll {
  * is visible, and straight away when the tab becomes visible again. Polling stops at a terminal
  * status. A failed background refresh keeps the last good data and sets `stale`.
  *
- * TODO(Phase 6): replace this polling with a Socket.IO subscription to the booking room (the
- * same events feed the pandit app and the live tracking map). This is the only place that polls.
+ * Phase 6: when the realtime socket is connected the hook joins the booking room, refreshes on every
+ * `booking.status` event, and slows the poll to a 60 s safety net; otherwise it polls as before.
+ * Without a provider (or signed out) nothing changes: this is the polling fallback.
  */
 export function useBookingPoll(
   id: string,
@@ -34,6 +45,9 @@ export function useBookingPoll(
   const [state, setState] = useState<ResourceState<BookingDetail>>({ status: "loading" });
   const [stale, setStale] = useState(false);
   const current = useRef<BookingDetail | null>(null);
+  const live = useRealtimeStatus() === "connected";
+  const pollMs = live ? Math.max(intervalMs, BOOKING_POLL_LIVE_MS) : intervalMs;
+  useBookingRoom(id);
 
   const apply = useCallback((booking: BookingDetail) => {
     current.current = booking;
@@ -64,28 +78,39 @@ export function useBookingPoll(
     };
   }, [api, id, apply]);
 
+  useRealtimeEvent("booking.status", (event) => {
+    if (event.bookingId === id) void fetchOnce(true);
+  });
+
+  // A socket that (re)connects may have missed events: read the booking once more.
   useEffect(() => {
-    const live = () =>
+    if (live && current.current) void fetchOnce(true);
+  }, [live, fetchOnce]);
+
+  useEffect(() => {
+    const active = () =>
       document.visibilityState === "visible" &&
       current.current !== null &&
       !isTerminalStatus(current.current.status);
     const timer = setInterval(() => {
-      if (live()) void fetchOnce(true);
-    }, intervalMs);
+      if (active()) void fetchOnce(true);
+    }, pollMs);
     const onVisible = () => {
-      if (live()) void fetchOnce(true);
+      if (active()) void fetchOnce(true);
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [fetchOnce, intervalMs]);
+  }, [fetchOnce, pollMs]);
 
   const reload = useCallback(() => {
     setState({ status: "loading" });
     void fetchOnce(false);
   }, [fetchOnce]);
 
-  return { state, reload, apply, stale };
+  const refresh = useCallback(() => void fetchOnce(true), [fetchOnce]);
+
+  return { state, reload, apply, stale, refresh };
 }

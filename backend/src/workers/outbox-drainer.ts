@@ -10,6 +10,7 @@ import {
 import type { OutboxRecord } from '../modules/bookings/repositories/records.js';
 import { JOB_QUEUE, type JobQueue } from '../queue/job-queue.js';
 import {
+  FANOUT_JOBS,
   HANDLED_OUTBOX_TOPICS,
   NOT_IMPLEMENTED_OUTBOX_TOPICS,
   OUTBOX_TOPIC,
@@ -41,7 +42,7 @@ export class OutboxDrainer implements OnModuleDestroy {
 
   start(): void {
     if (this.timer) return;
-    const pending = Object.keys(NOT_IMPLEMENTED_OUTBOX_TOPICS).join(', ');
+    const pending = Object.keys(NOT_IMPLEMENTED_OUTBOX_TOPICS).join(', ') || 'none';
     this.logger.log(`outbox drainer started; not handled yet (left unprocessed): ${pending}`);
     this.timer = setInterval(() => void this.safeTick(), this.env.OUTBOX_POLL_INTERVAL_MS);
     this.timer.unref();
@@ -98,5 +99,8 @@ export class OutboxDrainer implements OnModuleDestroy {
     const options = QUEUED_TOPIC_OPTIONS[row.topic];
     if (!options) throw new Error(`outbox topic ${row.topic} has no dispatcher`);
     await this.queue.add(row.topic, row.payload, { jobId: `outbox-${row.id}`, ...options });
+    for (const job of FANOUT_JOBS[row.topic] ?? []) {
+      await this.queue.add(job, row.payload, { jobId: `outbox-${row.id}-${job}`, ...options });
+    }
   }
 }

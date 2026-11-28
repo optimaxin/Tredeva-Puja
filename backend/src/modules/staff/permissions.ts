@@ -33,6 +33,11 @@ export const PERMISSION_DESCRIPTIONS: Readonly<Record<Permission, string>> = {
     'Approve or reject refunds above the approval threshold and issue manual refunds',
   'pricing.manage':
     'Edit the pricing configuration, the refund policy, city bands and festival surges',
+  'settings.manage':
+    'Edit platform settings: the seller of record printed on GST invoices and credit notes',
+  'dispatch.manage':
+    'See the dispatch queue and candidates, force-start or restart dispatch, reset door OTPs',
+  'trust.review': 'Review trust flags raised by the chat contact-sharing detector',
 };
 
 /** Sorted in catalogue order, de-duplicated. */

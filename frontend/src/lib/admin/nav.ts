@@ -9,6 +9,8 @@ export type AdminNavKey =
   | "bookings"
   | "refunds"
   | "pricing"
+  | "dispatch"
+  | "trust"
   | "training"
   | "policies"
   | "users"
@@ -39,6 +41,8 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   },
   { href: "/admin/refunds", key: "refunds", exact: false, permission: "bookings.refund" },
   { href: "/admin/pricing", key: "pricing", exact: false, permission: "pricing.manage" },
+  { href: "/admin/dispatch", key: "dispatch", exact: false, permission: "dispatch.manage" },
+  { href: "/admin/trust", key: "trust", exact: false, permission: "trust.review" },
   {
     href: "/admin/training",
     key: "training",

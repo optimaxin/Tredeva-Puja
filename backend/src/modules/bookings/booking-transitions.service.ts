@@ -15,6 +15,7 @@ import type {
   TxAudit,
 } from './repositories/records.js';
 import { OUTBOX_TOPICS, planTransition, type BookingEvent } from './state-machine.js';
+import { TransitionObservers } from './transition-observers.js';
 
 export interface Actor {
   userId: string | null;
@@ -79,6 +80,7 @@ export class BookingTransitions {
   constructor(
     @Inject(BOOKINGS_REPOSITORY) private readonly repo: BookingsRepository,
     @Optional() @Inject(BOOKING_CLOCK) clock?: Clock,
+    @Optional() private readonly observers?: TransitionObservers,
   ) {
     this.clock = clock ?? systemClock;
   }
@@ -89,10 +91,32 @@ export class BookingTransitions {
     actor: Actor,
     meta: ApplyMeta = {},
   ): Promise<TransitionResult> {
+    const result = await this.applyLocked(bookingId, event, actor, meta);
+    if (!result.replayed && this.observers) {
+      this.observers.publish({
+        bookingId,
+        event,
+        from: result.from,
+        to: result.booking.status,
+        actor,
+        before: result.before,
+        after: result.booking,
+        at: this.clock(),
+      });
+    }
+    return { booking: result.booking, from: result.from, replayed: result.replayed };
+  }
+
+  private applyLocked(
+    bookingId: string,
+    event: BookingEvent,
+    actor: Actor,
+    meta: ApplyMeta,
+  ): Promise<TransitionResult & { before: BookingRecord }> {
     return this.repo.withBookingLock(bookingId, async (tx) => {
       const before = tx.booking;
       if (meta.idempotencyKey && (await tx.findEventByKey(meta.idempotencyKey))) {
-        return { booking: before, from: before.status, replayed: true };
+        return { booking: before, from: before.status, replayed: true, before };
       }
       const plan = planTransition(before.status, event, actor.role);
       if (!plan.ok) throw invalidTransition(event, before.status, plan.reason);
@@ -142,7 +166,7 @@ export class BookingTransitions {
       if (meta.afterApply) await meta.afterApply(tx, before, after, recorded);
       const auditor = meta.auditActorId ?? actor.userId;
       if (meta.audit && auditor) await tx.audit(auditor, meta.audit(before, after));
-      return { booking: after, from: before.status, replayed: false };
+      return { booking: after, from: before.status, replayed: false, before };
     });
   }
 }

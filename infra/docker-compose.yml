@@ -48,16 +48,18 @@ x-backend-env: &backend-env
   R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?set R2_SECRET_ACCESS_KEY}
   R2_BUCKET: ${R2_BUCKET:?set R2_BUCKET}
   R2_PUBLIC_BASE_URL: ${R2_PUBLIC_BASE_URL:?set R2_PUBLIC_BASE_URL}
-  # Payments (Razorpay) and the seller printed on GST invoices. PAYMENTS_PROVIDER is razorpay here: the fake provider
+  # Payments (Razorpay) and the seller printed on GST invoices (see the SELLER_* note below). PAYMENTS_PROVIDER is razorpay here: the fake provider
   # has no money behind it and the API refuses to boot with it in staging/prod. Server only: never ship the secrets to the web image.
   PAYMENTS_PROVIDER: ${PAYMENTS_PROVIDER:-razorpay}
   RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:?set RAZORPAY_KEY_ID}
   RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:?set RAZORPAY_KEY_SECRET}
   RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:?set RAZORPAY_WEBHOOK_SECRET}
-  SELLER_LEGAL_NAME: ${SELLER_LEGAL_NAME:?set SELLER_LEGAL_NAME}
-  SELLER_GSTIN: ${SELLER_GSTIN:?set SELLER_GSTIN}
-  SELLER_ADDRESS: ${SELLER_ADDRESS:?set SELLER_ADDRESS}
-  SELLER_STATE: ${SELLER_STATE:?set SELLER_STATE}
+  # The seller of record is managed in the admin panel (Settings -> Seller, stored in the DB). These four are OPTIONAL
+  # fallbacks used only while the DB profile is incomplete; leave them unset in staging/prod.
+  SELLER_LEGAL_NAME: ${SELLER_LEGAL_NAME:-}
+  SELLER_GSTIN: ${SELLER_GSTIN:-}
+  SELLER_ADDRESS: ${SELLER_ADDRESS:-}
+  SELLER_STATE: ${SELLER_STATE:-}
   INVOICE_BUCKET: ${INVOICE_BUCKET:-invoices}
   # Transactional email (invoice, booking confirmed, refund processed). Required: a dropped GST invoice email is a compliance gap.
   ZEPTOMAIL_TOKEN: ${ZEPTOMAIL_TOKEN:?set ZEPTOMAIL_TOKEN}

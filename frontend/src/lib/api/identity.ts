@@ -258,6 +258,23 @@ export const API_ERROR_CODES = [
   "REFUND_NOT_PENDING",
   "NOTHING_TO_REFUND",
   "INVOICE_NOT_AVAILABLE",
+  // Phase 6: dispatch, jobs, tracking, chat, calls, trust (docs/PHASE6_CONTRACT.md)
+  "OFFER_NOT_FOUND",
+  "OFFER_EXPIRED",
+  "OFFER_TAKEN",
+  "JOB_NOT_FOUND",
+  "OTP_INVALID",
+  "OTP_LOCKED",
+  /** Emitted by the 6a backend, not in the contract's list (per-pandit hourly limit). */
+  "OTP_RATE_LIMITED",
+  "PANDIT_NOT_APPROVED",
+  "TRACKING_NOT_ACTIVE",
+  "CHAT_CLOSED",
+  "CHAT_RATE_LIMITED",
+  "CALL_NOT_ALLOWED",
+  "CALLS_NOT_CONFIGURED",
+  "FLAG_NOT_FOUND",
+  "DISPATCH_NOT_AVAILABLE",
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
