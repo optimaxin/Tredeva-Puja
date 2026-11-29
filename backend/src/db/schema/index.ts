@@ -22,3 +22,4 @@ export * from './realtime.js';
 export * from './live-video.js';
 export * from './subscriptions.js';
 export * from './library.js';
+export * from './temple-portal.js';

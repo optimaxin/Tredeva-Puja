@@ -68,6 +68,11 @@ export function AccountMenu() {
             <Link href="/pandit">{t("pandit")}</Link>
           </DropdownMenuItem>
         ) : null}
+        {roles.includes("temple_admin") ? (
+          <DropdownMenuItem asChild>
+            <Link href="/temple-portal">{t("templePortal")}</Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void signOut()}>
           {t("signOut")}

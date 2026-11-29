@@ -163,9 +163,11 @@ const slotFields = {
   status: z.enum(SLOT_STATUSES.filter((s) => s !== 'cancelled') as ['open', 'closed']),
 };
 const MAX_SLOT_MS = MAX_SLOT_HOURS * 3_600_000;
+// The object-level refine also runs when a field failed its own check (zod 4), so a value may not be a Date here:
+// skip the window rule then and let the field error be the 400 (instead of a TypeError -> 500).
 const windowOk = (b: { startsAt?: Date; endsAt?: Date }) =>
-  b.startsAt === undefined ||
-  b.endsAt === undefined ||
+  !(b.startsAt instanceof Date) ||
+  !(b.endsAt instanceof Date) ||
   (b.endsAt > b.startsAt && b.endsAt.getTime() - b.startsAt.getTime() <= MAX_SLOT_MS);
 export const createSlotSchema = z
   .strictObject({

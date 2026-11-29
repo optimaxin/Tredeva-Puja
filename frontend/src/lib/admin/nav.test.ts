@@ -20,6 +20,7 @@ describe("visibleNavItems", () => {
       "trust",
       "temples",
       "templeBookings",
+      "templeRequests",
       "chadawa",
       "settlements",
       "library",
@@ -79,7 +80,10 @@ describe("visibleNavItems", () => {
       "dashboard",
       "temples",
       "templeBookings",
+      "templeRequests",
     ]);
+    expect(navItemForPath("/admin/temple-requests/r1")?.key).toBe("templeRequests");
+    expect(keys(["staff"], ["chadawa.manage"])).not.toContain("templeRequests");
     expect(keys(["staff"], ["chadawa.manage"])).toEqual(["dashboard", "chadawa"]);
     expect(keys(["staff"], ["temples.settlement"])).toEqual(["dashboard", "settlements"]);
     expect(keys(["staff"], ["temples.manage"])).not.toContain("chadawa");

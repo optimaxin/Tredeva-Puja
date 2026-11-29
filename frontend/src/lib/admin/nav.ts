@@ -13,6 +13,7 @@ export type AdminNavKey =
   | "trust"
   | "temples"
   | "templeBookings"
+  | "templeRequests"
   | "chadawa"
   | "settlements"
   | "library"
@@ -59,6 +60,12 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   {
     href: "/admin/temple-bookings",
     key: "templeBookings",
+    exact: false,
+    permission: "temples.manage",
+  },
+  {
+    href: "/admin/temple-requests",
+    key: "templeRequests",
     exact: false,
     permission: "temples.manage",
   },

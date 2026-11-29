@@ -5,7 +5,7 @@ import { isFullAccess, type Permission } from "@/lib/permissions";
  * Client-side route gating. This is UX only (it decides what to render or where to send the
  * user); the API re-reads roles from the database and is the only enforcement.
  */
-export type GateRequirement = "signed-in" | "admin" | "staff-area" | "pandit";
+export type GateRequirement = "signed-in" | "admin" | "staff-area" | "pandit" | "temple";
 
 export type SessionStatus = "loading" | "anonymous" | "authenticated" | "error";
 
@@ -16,6 +16,7 @@ const REQUIRED_ROLES: Record<GateRequirement, readonly Role[] | null> = {
   admin: ["admin", "super_admin"],
   "staff-area": null, // handled in hasRequiredRole
   pandit: ["pandit"],
+  temple: ["temple_admin"],
 };
 
 export function hasRequiredRole(

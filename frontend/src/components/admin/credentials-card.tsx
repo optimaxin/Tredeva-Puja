@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Select } from "@/components/ui/field";
-import { buildShareText } from "@/lib/hiring/credentials";
+import { buildShareText, type ShareTextInput } from "@/lib/hiring/credentials";
 
 export interface CredentialsCardProps {
   name: string | null;
@@ -13,6 +13,8 @@ export interface CredentialsCardProps {
   temporaryPassword: string;
   loginUrl: string;
   defaultLocale: "en" | "hi";
+  /** The message template (the pandit one by default; the temple portal passes its own). */
+  buildText?: (input: ShareTextInput) => string;
 }
 
 /**
@@ -25,13 +27,14 @@ export function CredentialsCard({
   temporaryPassword,
   loginUrl,
   defaultLocale,
+  buildText = buildShareText,
 }: CredentialsCardProps) {
   const t = useTranslations("admin.credentials");
   const [shareLocale, setShareLocale] = useState<"en" | "hi">(defaultLocale);
   const [revealed, setRevealed] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
 
-  const shareText = buildShareText({
+  const shareText = buildText({
     name,
     loginEmail: loginEmail ?? "",
     temporaryPassword,

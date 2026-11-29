@@ -6,6 +6,8 @@ import { LibraryHandlers } from '../modules/library/library.handlers.js';
 import { LibraryModule } from '../modules/library/library.module.js';
 import { LiveVideoHandlers } from '../modules/live-video/live-video.handlers.js';
 import { LiveVideoModule } from '../modules/live-video/live-video.module.js';
+import { TemplePortalHandlers } from '../modules/temple-portal/temple-portal.handlers.js';
+import { TemplePortalModule } from '../modules/temple-portal/temple-portal.module.js';
 import { SubscriptionsHandlers } from '../modules/subscriptions/subscriptions.handlers.js';
 import { SubscriptionsModule } from '../modules/subscriptions/subscriptions.module.js';
 import { TemplePujaHandlers } from '../modules/temple-pujas/temple-pujas.handlers.js';
@@ -31,6 +33,7 @@ import { WorkerRunner } from './worker-runner.js';
     LiveVideoModule,
     SubscriptionsModule,
     LibraryModule,
+    TemplePortalModule,
   ],
   providers: [
     BookingExpiryHandlers,
@@ -47,6 +50,7 @@ import { WorkerRunner } from './worker-runner.js';
         LiveVideoHandlers,
         SubscriptionsHandlers,
         LibraryHandlers,
+        TemplePortalHandlers,
       ],
       useFactory: (...registrars: unknown[]) => registrars,
     },

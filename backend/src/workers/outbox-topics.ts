@@ -37,6 +37,11 @@ export const OUTBOX_TOPIC = {
   liveStartRecording: 'live.start-recording',
   // Slice 8c (premium subscriptions): payment receipt e-mail ("payment receipt, not a tax invoice") after a recurring charge
   subscriptionReceipt: 'subscription.receipt',
+  // Temple portal: a request was filed (notify the admins), a request was decided (e-mail the temple user), a slot was
+  // cancelled at the temple's request (refund every confirmed booking through the existing refund path).
+  templePortalRequestFiled: 'temple-portal.request-filed',
+  templePortalRequestDecided: 'temple-portal.request-decided',
+  templePortalSlotCancelRefund: 'temple-portal.slot-cancel-refund',
 } as const;
 
 export const HANDLED_OUTBOX_TOPICS: readonly string[] = Object.values(OUTBOX_TOPIC);
@@ -115,6 +120,9 @@ export const QUEUED_TOPIC_OPTIONS: Readonly<
   [OUTBOX_TOPIC.liveOpenRoom]: RETRY_30S,
   [OUTBOX_TOPIC.liveStartRecording]: RETRY_30S,
   [OUTBOX_TOPIC.subscriptionReceipt]: RETRY_30S,
+  [OUTBOX_TOPIC.templePortalRequestFiled]: RETRY_30S,
+  [OUTBOX_TOPIC.templePortalRequestDecided]: RETRY_30S,
+  [OUTBOX_TOPIC.templePortalSlotCancelRefund]: RETRY_30S,
 };
 
 /**

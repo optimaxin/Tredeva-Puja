@@ -28,12 +28,16 @@ describe("email + password is login only", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("only the Firebase wrapper signs in with a password, and only the pandit page uses it", () => {
+  it("only the Firebase wrapper signs in with a password, and only the pandit and temple portal pages use it", () => {
     const users = files
       .filter((f) => readFileSync(f, "utf8").includes("signInWithEmailPassword"))
       .map((f) => f.slice(SRC.length + 1));
     expect(users.sort()).toEqual(
-      ["components/auth/pandit-sign-in-view.tsx", "lib/firebase/sign-in.ts"].sort(),
+      [
+        "components/auth/pandit-sign-in-view.tsx",
+        "components/auth/temple-sign-in-view.tsx",
+        "lib/firebase/sign-in.ts",
+      ].sort(),
     );
   });
 });

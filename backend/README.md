@@ -611,6 +611,42 @@ Contract: `docs/PHASE8_CONTRACT.md` (decisions 1-5). Live video is `bookings.mod
   for recording (self-hosted needs a separate egress process).
 - **Not verified here:** real LiveKit rooms/Egress/R2 (see the UNVERIFIED notes in `livekit-api.ts` and `livekit-webhook.ts`).
 
+## Temple portal (`src/modules/temple-portal`)
+
+Contract: `docs/TEMPLE_PORTAL_CONTRACT.md` (extends `PHASE7_CONTRACT.md`, which left the portal out). Migration `0019_temple_portal.sql` (NOT applied live; validated on
+PGlite; it does not touch `staff_permissions_permission_check`). Drizzle mirror: `src/db/schema/temple-portal.ts`.
+
+- **Identity.** Admins issue the login (nobody self-registers): Firebase email + password with a generated temporary password shown to the admin ONCE (never stored,
+  logged, audited, e-mailed or put in an error), a `users` row with `must_change_password`, role `temple_admin` and a `temple_users` membership of exactly ONE temple with a
+  portal role `owner | manager | viewer`. Same flow and guards as pandit accounts (`PasswordChangedGuard`, `POST /me/password-changed`); the Firebase user is deleted again if
+  the database transaction fails. `HiringAccountService` is the template (the few helpers are duplicated on purpose, hiring is untouched).
+- **Scope.** Every `/temple/*` route is `@Roles('temple_admin')` + `PasswordChangedGuard` + `TempleScopeGuard`, which resolves the temple ONLY from the caller's ACTIVE membership
+  (read from the database on every request, so disabling a user or suspending a temple bites on the next call). No route, query or body ever carries a temple id (strict zod
+  schemas reject a stray `templeId`). Read = viewer+, write / export / receipt = manager+. A suspended temple is read-only (409 `TEMPLE_SUSPENDED` on writes). A row of another
+  temple answers 404 exactly like a missing one.
+- **Stats** (`/temple/stats/*`) are SQL over the real tables, in IST days, inclusive `from`/`to` (default last 30 days, max 366, `compare=true` = previous period). Chadawa counts
+  `paid` offerings captured in range (`refunded` reported apart; the convenience fee is never part of a figure); puja money counts `confirmed` bookings captured in range; seats
+  (`seatsSold/seatsOffered/fillRateBps`) are measured on the non-cancelled slots that START in range. A 30 s in-process cache is keyed by temple + range.
+  The index `chadawa_transactions_temple_captured_idx` (0019) serves the per-temple range scans.
+- **Lists and exports.** Cursor-paginated transactions, bookings, slots, rosters, pujas, offerings, settlements (`/temple/settlements`, at most 92 days, built from the 7b
+  settlement rows with the fee removed). CSV exports (`/temple/export/{chadawa,bookings,settlements,roster/:slotId}`): at most 50,000 rows (413 `EXPORT_TOO_LARGE` before
+  anything is sent), streamed, UTF-8 + BOM, CRLF, formula-injection guard (`= + - @ \t \r` get a leading `'`), `tredeva-<slug>-<what>-<from>_<to>.csv`, audited.
+- **Direct decisions** (manager+, audited as `temple_portal.*` with the temple user as actor): pause / resume an offering or puja, edit offering text, create future slots (no
+  overlap with another open slot, capacity at most the puja's), change capacity (never below the seats taken), close / reopen, set / clear the stream and recording links
+  (the 7b `stream-url.ts` normaliser). **Requests** (`/temple/requests`, manager+; at most 20 pending, one pending per kind + target) cover money and the catalogue:
+  `offering_create`, `offering_change_amount`, `puja_create`, `puja_change_price`, `slot_cancel`, `profile_change`.
+- **Approval** (`POST /admin/temple-change-requests/:id/approve`, `temples.manage`): the request row is locked, the payload is validated AGAIN, then applied through the
+  existing admin services (`ChadawaOfferingsAdminService`, `TemplePujasAdminService`, `TemplesAdminService`), then marked approved with its audit row. Anything that no longer
+  applies is 409 `TEMPLE_REQUEST_NOT_APPLICABLE` and the request stays pending. `slot_cancel` cancels the slot and queues `temple-portal.slot-cancel-refund` (now and 20 min
+  later): the EXISTING refund path (reverse the transfer, then refund) for each confirmed booking. The temple can never refund.
+- **Jobs / notifications.** Outbox topics `temple-portal.request-filed` (in-app + e-mail to every admin / `temples.manage` holder through `notifyStaff`),
+  `temple-portal.request-decided` (plain-text bilingual e-mail to the requester; the Hindi is a first draft), `temple-portal.slot-cancel-refund`. Registered by `WorkersModule`.
+- **Admin endpoints.** `POST|GET /admin/temples/:templeId/portal-users`, `POST .../:userId/reset-password | disable | enable`, `PATCH .../:userId`
+  (issue / reset are throttled to 10 per hour), `GET /admin/temple-change-requests[?status&templeId]`, `GET .../:id`, `POST .../:id/approve | reject`.
+- **Tests.** Unit + e2e use in-memory repositories (`testing/`). `test/temple-portal-db.e2e-spec.ts` runs the real Drizzle repository and the migration against a disposable
+  Postgres: `TEST_DATABASE_URL=... npx vitest run --config vitest.config.e2e.ts test/temple-portal-db.e2e-spec.ts` (add `TEST_DATABASE_NO_POSTGIS=1` for PGlite).
+- **Not verified here:** real Firebase sign-in / credentials, real Razorpay transfers and refunds, browsers.
+
 ## Recorded library (Phase 8b, `src/modules/library`, `src/transcoder`, `infra/cf-worker`)
 
 Contract: `docs/PHASE8_CONTRACT.md` (decisions 6-11, 14-17). Migration `0017_library.sql` (NOT applied live; validated on PGlite, also re-creates the

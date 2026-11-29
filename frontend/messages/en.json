@@ -255,6 +255,72 @@
     "panditJobLive": {
       "title": "Live video puja",
       "description": "Join the live video puja."
+    },
+    "templePortal": {
+      "signIn": {
+        "title": "Temple portal login",
+        "description": "Sign in to the Tredeva Puja temple portal."
+      },
+      "dashboard": {
+        "title": "Temple dashboard",
+        "description": "Chadawa and temple puja numbers for your temple."
+      },
+      "chadawa": {
+        "title": "Chadawa received",
+        "description": "Offerings devotees sent to your temple."
+      },
+      "chadawaDetail": {
+        "title": "Offering details",
+        "description": "One chadawa offering received by your temple."
+      },
+      "bookings": {
+        "title": "Puja bookings",
+        "description": "Devotees’ bookings for pujas at your temple."
+      },
+      "slots": {
+        "title": "Slots",
+        "description": "Manage the slots of your temple pujas."
+      },
+      "roster": {
+        "title": "Devotees in a slot",
+        "description": "The confirmed devotees of one slot."
+      },
+      "offerings": {
+        "title": "Offerings",
+        "description": "Manage the chadawa offerings of your temple."
+      },
+      "pujas": {
+        "title": "Pujas",
+        "description": "Manage the pujas offered at your temple."
+      },
+      "requests": {
+        "title": "Requests",
+        "description": "Requests waiting for Tredeva Puja’s approval."
+      },
+      "requestDetail": {
+        "title": "Request",
+        "description": "One request to Tredeva Puja."
+      },
+      "settlements": {
+        "title": "Settlements",
+        "description": "What was paid, kept and transferred to your temple."
+      },
+      "account": {
+        "title": "Temple account",
+        "description": "Your temple portal account and password."
+      },
+      "changePassword": {
+        "title": "Change your password",
+        "description": "Choose your own password for the temple portal."
+      },
+      "adminRequests": {
+        "title": "Temple requests",
+        "description": "Change requests from temples, waiting for a decision."
+      },
+      "adminRequest": {
+        "title": "Temple request",
+        "description": "One change request from a temple."
+      }
     }
   },
   "common": {
@@ -307,7 +373,8 @@
       "fallbackName": "Your account",
       "admin": "Admin",
       "pandit": "Pandit portal",
-      "signOut": "Sign out"
+      "signOut": "Sign out",
+      "templePortal": "Temple portal"
     },
     "gate": {
       "loading": "Checking your sign-in…",
@@ -419,6 +486,13 @@
       "loading": "Loading the login page",
       "notPandit": "Want to become a pandit?",
       "apply": "Apply here",
+      "customer": "Booking a puja? Sign in"
+    },
+    "templeSignIn": {
+      "title": "Temple portal login",
+      "lead": "Temple portal login: use the email and password Tredeva Puja gave your temple.",
+      "loading": "Loading the login page",
+      "noAccount": "Temple accounts are issued by Tredeva Puja and cannot be created here.",
       "customer": "Booking a puja? Sign in"
     }
   },
@@ -1237,7 +1311,20 @@
     "SUBSCRIPTIONS_NOT_CONFIGURED": "Subscriptions are not available right now. Please try again later.",
     "LIVE_RECORDING_DISABLED": "Recording is not available right now.",
     "RECORDING_STORAGE_UNAVAILABLE": "The recording storage is not reachable right now. Please try again in a moment.",
-    "LIVE_SESSION_NOT_FOUND": "We could not find that live session."
+    "LIVE_SESSION_NOT_FOUND": "We could not find that live session.",
+    "TEMPLE_ACCESS_DENIED": "This account has no access to a temple.",
+    "TEMPLE_SUSPENDED": "This temple is suspended, so changes are paused. You can still read everything.",
+    "PORTAL_USER_EXISTS": "That temple login already exists.",
+    "PORTAL_USER_NOT_FOUND": "We couldn’t find that temple login.",
+    "TEMPLE_REQUEST_NOT_FOUND": "We couldn’t find that request.",
+    "TEMPLE_REQUEST_LIMIT": "Too many requests are waiting. Wait for a decision or withdraw one first.",
+    "TEMPLE_REQUEST_DUPLICATE": "A request for this is already waiting for approval.",
+    "TEMPLE_REQUEST_NOT_PENDING": "This request has already been decided or withdrawn.",
+    "TEMPLE_REQUEST_NOT_APPLICABLE": "This request can no longer be applied because things have changed. It stays waiting.",
+    "SLOT_NOT_EDITABLE": "This slot is over or cancelled and can’t be changed.",
+    "SLOT_OVERLAP": "This slot overlaps another open slot of the same puja.",
+    "EXPORT_TOO_LARGE": "That is too many rows to download. Choose a shorter period.",
+    "RANGE_TOO_LARGE": "Choose a period of at most 366 days."
   },
   "account": {
     "title": "Your account",
@@ -1873,7 +1960,8 @@
       "settlements": "Settlements",
       "library": "Recorded library",
       "subscriptions": "Subscriptions",
-      "liveSessions": "Live sessions"
+      "liveSessions": "Live sessions",
+      "templeRequests": "Temple requests"
     },
     "status": {
       "pending": "Application in progress",
@@ -5366,5 +5454,717 @@
     },
     "date": "Day",
     "dateHint": "The IST day of the booking."
+  },
+  "templePortal": {
+    "access": {
+      "loading": "Loading your temple",
+      "deniedBadge": "No access",
+      "deniedTitle": "This account has no temple access",
+      "deniedBody": "Your login is not linked to an active temple. It may have been disabled, or it was never set up. Please contact Tredeva Puja support.",
+      "signOut": "Sign out",
+      "home": "Go to the home page",
+      "errorTitle": "We couldn’t open the temple portal",
+      "retry": "Try again"
+    },
+    "role": {
+      "owner": "Owner",
+      "manager": "Manager",
+      "viewer": "Viewer"
+    },
+    "suspended": {
+      "title": "This temple is suspended",
+      "body": "You can still see your numbers, but changes and new requests are paused until Tredeva Puja reactivates the temple."
+    },
+    "nav": {
+      "label": "Temple portal sections",
+      "dashboard": "Dashboard",
+      "chadawa": "Chadawa",
+      "bookings": "Puja bookings",
+      "slots": "Slots",
+      "offerings": "Offerings",
+      "pujas": "Pujas",
+      "requests": "Requests",
+      "settlements": "Settlements",
+      "account": "Account"
+    },
+    "common": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load this.",
+      "needsApproval": "This change needs approval from Tredeva Puja. Nothing changes until an administrator approves your request.",
+      "pendingRequests": "Requests waiting for approval",
+      "pendingRequest": "Waiting: {kind}",
+      "downloading": "Downloading",
+      "loadMore": "Load more"
+    },
+    "writeNotice": {
+      "viewer": "You have view-only access. You can see every number, but only a manager or owner can make changes, file requests or download files.",
+      "suspended": "This temple is suspended, so changes are paused. You can still read everything."
+    },
+    "chadawaStatus": {
+      "paid": "Paid",
+      "refunded": "Refunded",
+      "failed": "Failed",
+      "created": "Not paid"
+    },
+    "transferStatus": {
+      "pending": "Transfer pending",
+      "processed": "Transferred",
+      "failed": "Transfer failed",
+      "reversed": "Transfer reversed"
+    },
+    "bookingStatus": {
+      "confirmed": "Confirmed",
+      "held": "On hold",
+      "cancelled": "Cancelled",
+      "refunded": "Refunded",
+      "expired": "Expired"
+    },
+    "slotStatus": {
+      "open": "Open",
+      "closed": "Closed",
+      "cancelled": "Cancelled",
+      "full": "Full"
+    },
+    "requestStatus": {
+      "pending": "Waiting for approval",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "requestKind": {
+      "offering_create": "New offering",
+      "offering_change_amount": "Change an offering amount",
+      "puja_create": "New puja",
+      "puja_change_price": "Change a puja price",
+      "slot_cancel": "Cancel a slot with bookings",
+      "profile_change": "Change the temple description"
+    },
+    "range": {
+      "presets": "Date range",
+      "preset": {
+        "today": "Today",
+        "last7": "Last 7 days",
+        "last30": "Last 30 days",
+        "last90": "Last 90 days",
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "thisFy": "This financial year"
+      },
+      "custom": "Custom range",
+      "summary": "{from} to {to} (India time)",
+      "from": "From",
+      "to": "To",
+      "apply": "Apply",
+      "problem": {
+        "invalid": "Enter both dates.",
+        "order": "The start date must not be after the end date.",
+        "tooLong": "Choose at most {max} days."
+      }
+    },
+    "chart": {
+      "viewSwitch": "Show as",
+      "chart": "Chart",
+      "table": "Table",
+      "seriesAria": "{series} over time. Use the left and right arrow keys to read each point, or switch to the table.",
+      "keyboardHint": "Use the arrow keys to read each point.",
+      "weekOf": "Week of {date}"
+    },
+    "stat": {
+      "new": "New",
+      "vsPrevious": "vs the previous period"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "lead": "How your temple is doing: chadawa received and temple puja bookings, for any period in India time.",
+      "compare": "Compare with the previous period of the same length",
+      "viewerNoExport": "Downloads (CSV and receipts) are available to managers and owners.",
+      "chadawaTitle": "Chadawa received",
+      "chadawaNote": "Only paid offerings count. The small convenience fee devotees pay is not part of these amounts.",
+      "chadawa": {
+        "receivedCount": "Offerings received",
+        "offeringPaise": "Offering amount",
+        "transferredPaise": "Transferred to the temple",
+        "pendingTransferPaise": "Transfer pending",
+        "pendingHint": "On its way to your account.",
+        "refundedPaise": "Refunded",
+        "refundedCount": "{count, plural, one {# refund} other {# refunds}}",
+        "avgOfferingPaise": "Average offering",
+        "uniqueDevotees": "Different devotees",
+        "failedTransferCount": "Failed transfers",
+        "reversedHint": "Reversed: {amount}"
+      },
+      "pujasTitle": "Temple puja bookings",
+      "pujas": {
+        "bookingsConfirmed": "Confirmed bookings",
+        "grossPaise": "Booking amount",
+        "commissionPaise": "Tredeva commission",
+        "commissionHint": "Your agreed commission term.",
+        "netPaise": "Net for the temple",
+        "seatsSold": "Seats booked",
+        "seatsOffered": "{count, plural, one {of # seat offered} other {of # seats offered}}",
+        "fillRate": "Seats filled",
+        "cancelledCount": "Cancelled bookings",
+        "refundedPaise": "Refunded"
+      },
+      "upcoming": "{slots, plural, one {# upcoming slot} other {# upcoming slots}} with {seats, plural, one {# seat booked} other {# seats booked}}.",
+      "series": {
+        "metric": "Show",
+        "bucket": "Group by",
+        "metrics": {
+          "chadawa_offering": "Chadawa amount",
+          "chadawa_count": "Chadawa offerings",
+          "puja_bookings": "Puja bookings",
+          "puja_gross": "Puja booking amount"
+        },
+        "buckets": {
+          "day": "Day",
+          "week": "Week",
+          "month": "Month"
+        },
+        "title": "{metric} over time",
+        "empty": "Nothing in this period.",
+        "summary": "Total {total}. Highest: {peak} ({when}).",
+        "weekOf": "Week of {date}",
+        "tableCaption": "{metric} for each period",
+        "colPeriod": "Period"
+      },
+      "offerings": {
+        "title": "Chadawa by offering",
+        "empty": "No offerings were received in this period.",
+        "summary": "Which offerings brought in the most.",
+        "detailCount": "{count, plural, one {# offering} other {# offerings}}",
+        "detailShare": "Share of the total: {share}",
+        "detailAvg": "Average: {amount}",
+        "tableCaption": "Chadawa received for each offering",
+        "colName": "Offering",
+        "colCount": "Received",
+        "colAmount": "Amount",
+        "colShare": "Share",
+        "colAvg": "Average",
+        "colState": "State",
+        "active": "Active",
+        "paused": "Paused"
+      },
+      "pujaStats": {
+        "title": "Bookings by puja",
+        "empty": "No bookings in this period.",
+        "summary": "Which pujas brought in the most.",
+        "detailBookings": "{count, plural, one {# booking} other {# bookings}}",
+        "detailSeats": "Seats: {sold} of {offered}",
+        "detailFill": "Filled: {fill}",
+        "tableCaption": "Bookings for each puja",
+        "colName": "Puja",
+        "colBookings": "Bookings",
+        "colGross": "Amount",
+        "colSeats": "Seats sold / offered",
+        "colFill": "Filled",
+        "colState": "State",
+        "active": "Active",
+        "paused": "Paused"
+      }
+    },
+    "chadawa": {
+      "title": "Chadawa received",
+      "lead": "Every offering devotees sent to your temple, with the devotee’s name and sankalp names and where the money is.",
+      "export": "Download CSV",
+      "receipt": "Download receipt",
+      "devotee": "Devotee",
+      "sankalp": "Sankalp names",
+      "when": "Date",
+      "refunded": "Refunded",
+      "filters": "Filter the offerings",
+      "status": "Payment",
+      "any": "Any",
+      "statusName": {
+        "paid": "Paid",
+        "refunded": "Refunded",
+        "failed": "Failed",
+        "created": "Not paid"
+      },
+      "transfer": "Transfer to the temple",
+      "transferName": {
+        "pending": "Pending",
+        "processed": "Transferred",
+        "failed": "Failed",
+        "reversed": "Reversed"
+      },
+      "offering": "Offering",
+      "search": "Search",
+      "searchHint": "Reference or devotee name",
+      "searchButton": "Search",
+      "empty": "No offerings match these filters.",
+      "detailTitle": "Offering details",
+      "back": "All offerings received",
+      "receiptNumber": "Receipt number: {number}",
+      "privacy": "To protect devotees, phone numbers, emails, addresses and payment details are never shown here."
+    },
+    "bookings": {
+      "title": "Puja bookings",
+      "lead": "Devotees’ bookings for pujas at your temple, with your commission and the net amount for the temple.",
+      "export": "Download CSV",
+      "filters": "Filter the bookings",
+      "status": "Status",
+      "any": "Any",
+      "statusName": {
+        "confirmed": "Confirmed",
+        "held": "On hold",
+        "cancelled": "Cancelled",
+        "refunded": "Refunded",
+        "expired": "Expired"
+      },
+      "puja": "Puja",
+      "search": "Search",
+      "searchHint": "Reference or devotee name",
+      "searchButton": "Search",
+      "empty": "No bookings match these filters.",
+      "mode": {
+        "live": "Live online",
+        "in_person": "In person",
+        "recording": "Recording"
+      },
+      "slot": "Slot",
+      "devotee": "Devotee",
+      "sankalp": "Sankalp names",
+      "price": "Booking amount",
+      "commission": "Commission",
+      "net": "Net for the temple"
+    },
+    "slots": {
+      "title": "Slots",
+      "lead": "The times your pujas run. Add new slots, close or reopen them, change seats and set the live stream or recording link.",
+      "add": "Add a slot",
+      "addTitle": "Add a slot",
+      "addPuja": "Puja",
+      "choosePuja": "Choose a puja",
+      "created": "The slot was added.",
+      "filters": "Filter the slots",
+      "from": "From",
+      "to": "To",
+      "rangeProblem": "The start date must not be after the end date.",
+      "puja": "Puja",
+      "any": "Any",
+      "status": "Status",
+      "statusName": {
+        "open": "Open",
+        "closed": "Closed",
+        "cancelled": "Cancelled"
+      },
+      "empty": "No slots in this period.",
+      "seats": "{booked} of {capacity} seats booked ({left} left)",
+      "hasStream": "Live stream link set",
+      "noStream": "No live stream link",
+      "hasRecording": "Recording link set",
+      "noRecording": "No recording link",
+      "roster": "Devotee list",
+      "close": "Close slot",
+      "closed": "The slot is closed. Existing bookings stay valid; no new bookings.",
+      "reopen": "Reopen slot",
+      "reopened": "The slot is open for bookings again.",
+      "changeCapacity": "Change seats",
+      "links": "Stream and recording links",
+      "requestCancel": "Ask to cancel",
+      "cancelExplain": "A slot that already has bookings can only be cancelled by Tredeva Puja, because every booking is refunded. Ask for it here, or just close the slot to stop new bookings.",
+      "cancelFiled": "Your cancellation request was sent. It is waiting for approval.",
+      "newCapacity": "Seats",
+      "capacityHint": "Not below the {booked} seats already booked.",
+      "saveCapacity": "Save seats",
+      "capacitySaved": "The seats were updated.",
+      "capacityProblem": {
+        "capacity": "Enter a whole number of seats, at least 1.",
+        "belowBooked": "There are already {booked} seats booked, so the seats can’t be lower than that.",
+        "tooMany": "The puja allows at most {max} seats."
+      },
+      "linksExplain": "Devotees with a confirmed booking see the link only around the puja time. Paste an unlisted YouTube or live-stream link; Tredeva Puja checks it before saving.",
+      "streamLink": "Live stream link",
+      "recordingLink": "Recording link",
+      "linkSetHint": "A link is set. Paste a new one to replace it, or remove it.",
+      "linkEmptyHint": "No link yet. Paste one (https).",
+      "linkInvalid": "Paste a full https link.",
+      "saveLink": "Save link",
+      "replaceLink": "Replace link",
+      "removeLink": "Remove link",
+      "linkSaved": "The link was updated."
+    },
+    "slotForm": {
+      "starts": "Starts",
+      "ends": "Ends",
+      "capacity": "Seats",
+      "istHint": "Times are India time (IST).",
+      "capacityHint": "Up to {max} seats for this puja.",
+      "problem": {
+        "times": "Choose a start and an end time in the future.",
+        "past": "The slot must start in the future.",
+        "order": "The end must be after the start.",
+        "capacity": "Enter a whole number of seats, at least 1.",
+        "tooMany": "This puja allows at most {max} seats.",
+        "tooLong": "A slot can last at most 24 hours."
+      },
+      "create": "Add slot",
+      "creating": "Adding…",
+      "cancel": "Cancel"
+    },
+    "roster": {
+      "title": "Devotees in this slot",
+      "lead": "Confirmed bookings only, with the names you need to perform the puja.",
+      "export": "Download CSV",
+      "back": "All slots",
+      "viewerNoExport": "Downloading the list is for managers and owners.",
+      "seats": "{booked} of {capacity} seats booked",
+      "empty": "No confirmed bookings in this slot yet.",
+      "tableCaption": "Confirmed devotees in this slot",
+      "colReference": "Reference",
+      "colName": "Devotee",
+      "colSankalp": "Sankalp names",
+      "colMode": "How they join",
+      "mode": {
+        "live": "Live online",
+        "in_person": "In person",
+        "recording": "Recording"
+      },
+      "privacy": "Phone numbers, emails and addresses are never shown to temples."
+    },
+    "offerings": {
+      "title": "Offerings",
+      "lead": "The chadawa devotees can send to your temple. You can pause or resume an offering and fix its text yourself. New offerings and amounts need approval.",
+      "requestNew": "Request a new offering",
+      "empty": "No offerings yet.",
+      "custom": "Any amount from {min} to {max}",
+      "active": "Active",
+      "pausedBadge": "Paused",
+      "paused": "The offering is paused. Devotees can no longer choose it.",
+      "resumed": "The offering is active again.",
+      "pause": "Pause",
+      "resume": "Resume",
+      "editText": "Edit text",
+      "requestAmount": "Ask to change the amount",
+      "pauseExplain": "Pausing only stops new offerings. Payments already made are not affected.",
+      "textSaved": "The text was saved.",
+      "requestFiled": "Your request was sent. It is waiting for approval.",
+      "editExplain": "You can change the name and description in English and Hindi. The amount can only be changed by request.",
+      "name": "Name (English)",
+      "nameHi": "Name (Hindi)",
+      "description": "Description (English)",
+      "descriptionHi": "Description (Hindi)",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "problem": {
+        "name": "Enter a name of 2 to 120 characters.",
+        "long": "That text is too long.",
+        "nothing": "You haven’t changed anything."
+      }
+    },
+    "pujas": {
+      "title": "Pujas",
+      "lead": "The pujas devotees can book at your temple. You can pause or resume a puja and add slots yourself. New pujas and price changes need approval.",
+      "requestNew": "Request a new puja",
+      "empty": "No pujas yet.",
+      "active": "Active",
+      "pausedBadge": "Paused",
+      "paused": "The puja is paused. No new bookings; existing ones are not touched.",
+      "resumed": "The puja is active again.",
+      "capacity": "{count, plural, one {# seat per slot} other {# seats per slot}}",
+      "mode": {
+        "live": "Live online",
+        "in_person": "In person",
+        "recording": "Recording"
+      },
+      "upcoming": "{count, plural, one {# upcoming slot} other {# upcoming slots}}",
+      "viewSlots": "See slots",
+      "pause": "Pause",
+      "resume": "Resume",
+      "addSlot": "Add a slot",
+      "requestPrice": "Ask to change the price",
+      "pauseExplain": "Pausing only stops new bookings. Bookings already made stay valid.",
+      "slotCreated": "The slot was added.",
+      "requestFiled": "Your request was sent. It is waiting for approval."
+    },
+    "requests": {
+      "title": "Requests",
+      "lead": "Changes that touch money or what devotees see need approval from Tredeva Puja. Track your requests here, and withdraw one while it is waiting.",
+      "newProfile": "Ask to change the description",
+      "limits": "You can have up to {max} requests waiting at a time, and one per item.",
+      "pendingCount": "{count, plural, one {# is waiting.} other {# are waiting.}}",
+      "statusFilter": "Status",
+      "allStatuses": "All",
+      "status": {
+        "pending": "Waiting for approval",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn"
+      },
+      "empty": "No requests yet.",
+      "withdraw": "Withdraw request",
+      "withdrawing": "Withdrawing",
+      "withdrawn": "The request was withdrawn.",
+      "filed": "Your request was sent. It is waiting for approval.",
+      "detailTitle": "Request",
+      "back": "All requests",
+      "filedOn": "Sent on",
+      "asked": "What you asked for",
+      "reason": "Your reason",
+      "pendingExplain": "Nothing has changed yet. Tredeva Puja will approve or reject this and you will get an email.",
+      "decidedOn": "Decided on",
+      "viewerNote": "Requests are for managers and owners. Ask a manager or an owner of your temple if you want to see or file one."
+    },
+    "requestForm": {
+      "close": "Close",
+      "forTarget": "For: {target}",
+      "lead": {
+        "offering_create": "Describe the offering you want devotees to be able to send.",
+        "offering_change_amount": "Say what the new amount should be.",
+        "puja_create": "Describe the puja you want to offer at your temple.",
+        "puja_change_price": "Say what the new price should be.",
+        "slot_cancel": "Ask Tredeva Puja to cancel a slot that already has bookings.",
+        "profile_change": "Say how the temple description should read."
+      },
+      "name": "Name (English)",
+      "nameHi": "Name (Hindi)",
+      "description": "Description (English)",
+      "descriptionHi": "Description (Hindi)",
+      "price": "Price (₹)",
+      "priceHint": "In rupees, for example 1500 or 251.50.",
+      "capacity": "Seats per slot",
+      "capacityHint": "How many devotees one slot can take.",
+      "modes": "How devotees can take part",
+      "mode": {
+        "live": "Live online",
+        "in_person": "In person",
+        "recording": "Recording"
+      },
+      "newPrice": "New price (₹)",
+      "slotCancelWarning": "If approved, the slot is cancelled and every confirmed booking in it is refunded to the devotee. This cannot be undone.",
+      "profileHint": "Fill in one or both languages.",
+      "reason": "Why do you want this?",
+      "reasonHint": "A few words for the reviewer, up to {max} characters.",
+      "problem": {
+        "name": "Enter a name of 2 to 120 characters.",
+        "slug": "Please include a name in English letters too.",
+        "amount": "Enter an amount in rupees, for example 501.",
+        "range": "Enter a smallest and a largest amount, the smallest not above the largest.",
+        "puja": "Choose a puja.",
+        "price": "Enter a price in rupees, for example 1500.",
+        "capacity": "Enter a whole number of seats, at least 1.",
+        "modes": "Choose at least one way to take part.",
+        "empty": "Write the new description in at least one language.",
+        "long": "That text is too long.",
+        "reasonShort": "Please give a reason of at least 3 characters.",
+        "reasonLong": "That reason is too long."
+      },
+      "sending": "Sending…",
+      "submit": "Send request",
+      "cancel": "Cancel",
+      "amountKind": "Type of amount",
+      "amountMode": {
+        "fixed": "One fixed amount",
+        "custom": "Devotee chooses between a smallest and a largest amount"
+      },
+      "amount": "Amount (₹)",
+      "min": "Smallest amount (₹)",
+      "max": "Largest amount (₹)",
+      "pujaType": "Puja",
+      "pujaTypeHint": "Choose from the Tredeva Puja catalogue.",
+      "loadingPujas": "Loading pujas…",
+      "choosePuja": "Choose a puja"
+    },
+    "payload": {
+      "none": "No details.",
+      "customAmount": "Devotee chooses (see the smallest and largest)",
+      "name": "Name",
+      "nameHi": "Name (Hindi)",
+      "slug": "Web address name",
+      "pujaTypeId": "Puja (catalogue id)",
+      "amountPaise": "Amount",
+      "minPaise": "Smallest amount",
+      "maxPaise": "Largest amount",
+      "pricePaise": "Price",
+      "capacity": "Seats per slot",
+      "viewingModes": "How devotees take part",
+      "description": "Description",
+      "descriptionHi": "Description (Hindi)"
+    },
+    "settlements": {
+      "title": "Settlements",
+      "lead": "What devotees paid, what Tredeva Puja kept and what reached your temple, for any period of up to 92 days.",
+      "export": "Download CSV",
+      "commissionNote": "Tredeva Puja’s commission on temple puja bookings is {percent}%. Chadawa offerings go to the temple in full.",
+      "gross": "Amount paid",
+      "commission": "Commission",
+      "commissionHint": "On puja bookings only.",
+      "net": "Net for the temple",
+      "processed": "Transferred",
+      "processedHint": "Already in your account.",
+      "pending": "Pending",
+      "pendingHint": "On its way to your account.",
+      "failed": "Failed",
+      "failedHint": "Tredeva Puja is looking into these.",
+      "empty": "Nothing to settle in this period.",
+      "tableCaption": "Settlement lines",
+      "colReference": "Reference",
+      "colKind": "Type",
+      "colDate": "Date",
+      "colTransfer": "Transfer",
+      "kind": {
+        "chadawa": "Chadawa",
+        "temple_puja": "Puja booking"
+      }
+    },
+    "password": {
+      "title": "Change your password",
+      "lead": "Choose a new password for your account.",
+      "forcedLead": "You signed in with a temporary password. Choose your own password to continue.",
+      "current": "Current password",
+      "currentHint": "The temporary password you were given.",
+      "new": "New password",
+      "newHint": "At least 10 characters, with letters and numbers.",
+      "confirm": "Confirm new password",
+      "submit": "Change password",
+      "saving": "Saving…",
+      "updatedFinishing": "Your password was changed. We are finishing setting up your account.",
+      "retryFinish": "Finish setup",
+      "changed": "Your password was changed.",
+      "errors": {
+        "required": "This field is required.",
+        "short": "Use at least 10 characters.",
+        "long": "That password is too long.",
+        "weak": "Use both letters and numbers.",
+        "same": "Choose a password different from the temporary one.",
+        "mismatch": "The passwords don’t match."
+      }
+    },
+    "account": {
+      "title": "Account",
+      "lead": "Who is signed in, for which temple, and what you can do.",
+      "name": "Name",
+      "role": "Your role",
+      "temple": "Temple",
+      "templeStatus": "Temple status",
+      "commission": "Commission on puja bookings",
+      "payouts": "Payout account",
+      "roleName": {
+        "owner": "Owner",
+        "manager": "Manager",
+        "viewer": "Viewer"
+      },
+      "roleExplain": {
+        "owner": "As an owner you can see everything, make changes, file requests and download files.",
+        "manager": "As a manager you can see everything, make changes, file requests and download files.",
+        "viewer": "As a viewer you can see everything but cannot change anything or download files."
+      },
+      "templeStatusName": {
+        "draft": "Being set up",
+        "onboarding": "Being set up",
+        "active": "Active",
+        "suspended": "Suspended"
+      },
+      "linkedName": {
+        "not_started": "Not set up yet",
+        "created": "Created",
+        "needs_clarification": "More information needed",
+        "under_review": "Under review",
+        "activated": "Active",
+        "rejected": "Rejected",
+        "suspended": "Suspended"
+      },
+      "suspendedNote": "The temple is suspended, so changes are paused.",
+      "signOut": "Sign out",
+      "passwordTitle": "Password"
+    }
+  },
+  "adminTemplePortal": {
+    "access": {
+      "title": "Portal access",
+      "lead": "The logins this temple uses for the temple portal. Credentials are shown once, when you issue them or reset a password. Nobody can sign themselves up.",
+      "issue": "Issue credentials",
+      "empty": "No one at this temple has a login yet."
+    },
+    "credentials": {
+      "close": "Close",
+      "issueTitle": "Issue portal credentials",
+      "issueBody": "Create a login for {temple}. A temporary password is made for you and shown once.",
+      "issueDoneTitle": "Credentials are ready",
+      "resetDoneTitle": "New temporary password",
+      "resetTitle": "Reset the password",
+      "resetBody": "Make a new temporary password for {name}. The old password stops working and they must choose a new one when they sign in.",
+      "resetConfirm": "Reset password",
+      "working": "Working…",
+      "cancel": "Cancel",
+      "doneBody": "Give these to the temple in person or by phone. They are not sent by email and cannot be shown again.",
+      "saved": "I have saved these",
+      "loginEmail": "Login email",
+      "loginEmailHint": "The email the temple will sign in with.",
+      "displayName": "Person’s name",
+      "role": "Role",
+      "roleName": {
+        "owner": "Owner",
+        "manager": "Manager",
+        "viewer": "Viewer"
+      },
+      "roleHint": {
+        "owner": "Sees everything, makes changes, files requests, downloads files.",
+        "manager": "Sees everything, makes changes, files requests, downloads files.",
+        "viewer": "Can only look. No changes, no requests, no downloads."
+      },
+      "generate": "Generate a temporary password for me (recommended)",
+      "password": "Temporary password",
+      "passwordHint": "{min} to {max} characters.",
+      "onceWarning": "The password is shown only once, on the next screen. It is never stored or emailed. Copy it before you close.",
+      "creating": "Creating…",
+      "issue": "Issue credentials",
+      "errors": {
+        "email": "Enter a valid email address.",
+        "name": "Enter the person’s name.",
+        "password": "Use {min} to {max} characters."
+      }
+    },
+    "users": {
+      "roleName": {
+        "owner": "Owner",
+        "manager": "Manager",
+        "viewer": "Viewer"
+      },
+      "statusActive": "Active",
+      "statusDisabled": "Disabled",
+      "mustChange": "Has not set own password yet",
+      "lastSeen": "Last seen {when}",
+      "neverSeen": "Has not signed in yet",
+      "disabled": "The login is disabled.",
+      "enabled": "The login is enabled.",
+      "roleSaved": "The role was changed.",
+      "changeRole": "Role",
+      "saveRole": "Save role",
+      "reset": "Reset password",
+      "disable": "Disable login",
+      "enable": "Enable login"
+    },
+    "requests": {
+      "fromTemple": "From {temple}",
+      "title": "Temple requests",
+      "lead": "Changes temples asked for that touch money or what devotees see. Approving applies the change at once, after checking it still fits.",
+      "statusFilter": "Status",
+      "allStatuses": "All",
+      "status": {
+        "pending": "Waiting for approval",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn"
+      },
+      "templeFilter": "Temple",
+      "allTemples": "All temples",
+      "empty": "No requests match.",
+      "decide": "Your decision",
+      "decideExplain": "Approving changes the live catalogue (a slot cancellation refunds every booking in it). If the change no longer fits, the approval fails and the request stays waiting.",
+      "note": "Note to the temple",
+      "noteHint": "Optional when approving, required when rejecting.",
+      "noteRequired": "Write a note to reject: the temple will read it.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "working": "Working…",
+      "back": "All temple requests",
+      "detailTitle": "Temple request",
+      "approved": "The request was approved and applied.",
+      "rejected": "The request was rejected."
+    }
   }
 }

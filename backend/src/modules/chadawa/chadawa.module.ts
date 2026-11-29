@@ -60,6 +60,7 @@ import { ChadawaService } from './chadawa.service.js';
     AdminAuditInterceptor,
   ],
   // The worker module registers ChadawaHandlers (src/workers/workers.module.ts).
-  exports: [ChadawaDataModule, ChadawaHandlers],
+  // `ChadawaOfferingsAdminService` is reused by the temple portal to apply an approved offering request.
+  exports: [ChadawaDataModule, ChadawaHandlers, ChadawaOfferingsAdminService],
 })
 export class ChadawaModule {}

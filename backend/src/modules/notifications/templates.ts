@@ -70,6 +70,15 @@ export interface TempleBookingConfirmedData {
   viewingMode: 'live' | 'in_person' | 'recording';
 }
 
+export interface TempleRequestFiledData {
+  requestId: string;
+  templeNameEn: string;
+  templeNameHi: string;
+  /** What the temple asks for, e.g. "offering amount change" / "चढ़ावे की राशि में बदलाव". */
+  kindEn: string;
+  kindHi: string;
+}
+
 /** IST wall clock, e.g. "3 Dec, 10:00 am". */
 export function formatWhen(iso: string, locale: Locale): string {
   const d = new Date(iso);
@@ -224,6 +233,20 @@ export const TEMPLATES = {
             body: `${d.reference}: ${d.pujaNameEn} at ${d.templeNameEn}, ${when}. You will ${en}.`,
           };
     },
+  }),
+  // ---- temple portal: for the admins (`temples.manage`); never contains the temple's reason text
+  temple_request_filed: def<TempleRequestFiledData>({
+    priority: 'normal',
+    render: (d, l) =>
+      l === 'hi'
+        ? {
+            title: 'मंदिर का नया अनुरोध',
+            body: `${d.templeNameHi}: ${d.kindHi}। एडमिन में अनुरोध देखें।`,
+          }
+        : {
+            title: 'New temple request',
+            body: `${d.templeNameEn}: ${d.kindEn}. Review it in the admin requests inbox.`,
+          },
   }),
   trust_flag_high: def<TrustFlagHighData>({
     priority: 'normal',

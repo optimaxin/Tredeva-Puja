@@ -45,6 +45,13 @@ import { TemplesPublicService } from './temples-public.service.js';
     TemplesEventHandler,
     AdminAuditInterceptor,
   ],
-  exports: [TemplesDataModule, SplitPaymentService, ROUTE_PROVIDER, TempleLinkedAccountService],
+  // `TemplesAdminService` is reused by the temple portal to apply an approved profile change.
+  exports: [
+    TemplesDataModule,
+    SplitPaymentService,
+    ROUTE_PROVIDER,
+    TempleLinkedAccountService,
+    TemplesAdminService,
+  ],
 })
 export class TemplesModule {}

@@ -28,6 +28,7 @@ import { PanditsModule } from './modules/pandits/pandits.module.js';
 import { RealtimeModule } from './modules/realtime/realtime.module.js';
 import { SettlementsModule } from './modules/settlements/settlements.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
+import { TemplePortalModule } from './modules/temple-portal/temple-portal.module.js';
 import { TemplePujasModule } from './modules/temple-pujas/temple-pujas.module.js';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
 import { TemplesModule } from './modules/temples/temples.module.js';
@@ -86,6 +87,8 @@ import { WorkersModule } from './workers/workers.module.js';
     SubscriptionsModule,
     // Slice 8b: recorded library (public list, playback authorisation, admin upload + transcode queue).
     LibraryModule,
+    // Temple portal: admin-issued temple logins, stats, lists, direct decisions and change requests.
+    TemplePortalModule,
     WorkersModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],

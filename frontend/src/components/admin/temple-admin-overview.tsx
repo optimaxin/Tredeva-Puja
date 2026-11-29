@@ -11,14 +11,19 @@ import {
 import { TempleAdminFrame } from "./temple-admin-frame";
 import { TempleForm } from "./temple-form";
 import { TempleOnboarding } from "./temple-onboarding";
+import { TemplePortalAccess } from "./temple-portal-access";
+import type { AdminTemplePortalApi } from "@/lib/api/admin-temple-portal";
 
-/** /admin/temples/<id>: the profile form and the onboarding wizard. */
+/** /admin/temples/<id>: the profile form, the onboarding wizard and the portal access (logins issued to the temple). */
 export function TempleAdminOverview({
   id,
   api = defaultApi,
+  portalApi,
 }: {
   id: string;
   api?: Pick<AdminTemplesApi, "temples">;
+  /** The temple portal credentials API (injectable for tests). */
+  portalApi?: Pick<AdminTemplePortalApi, "users">;
 }) {
   const t = useTranslations("adminTemples.overview");
   const [notice, setNotice] = useState<string | null>(null);
@@ -42,6 +47,11 @@ export function TempleAdminOverview({
             />
           </Card>
           <TempleOnboarding temple={temple} onUpdate={setTemple} api={api} />
+          <TemplePortalAccess
+            templeId={temple.id}
+            templeName={temple.name}
+            api={portalApi}
+          />
         </div>
       )}
     </TempleAdminFrame>

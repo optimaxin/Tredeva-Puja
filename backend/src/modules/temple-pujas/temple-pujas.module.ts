@@ -62,6 +62,12 @@ import { ShortPublicCacheInterceptor } from './short-public-cache.interceptor.js
     AdminAuditInterceptor,
   ],
   // The worker module registers TemplePujaHandlers (src/workers/workers.module.ts).
-  exports: [TemplePujasDataModule, TemplePujaHandlers],
+  // The admin service and the refund service are reused by the temple portal (approved puja requests, slot cancel refunds).
+  exports: [
+    TemplePujasDataModule,
+    TemplePujaHandlers,
+    TemplePujasAdminService,
+    TempleBookingRefundService,
+  ],
 })
 export class TemplePujasModule {}
