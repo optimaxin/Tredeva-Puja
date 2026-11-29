@@ -57,6 +57,19 @@ export interface TrustFlagHighData extends BookingRefData {
   flagId: string | null;
 }
 
+export interface TempleBookingConfirmedData {
+  bookingId: string;
+  /** TB-XXXXXX */
+  reference: string;
+  templeNameEn: string;
+  templeNameHi: string;
+  pujaNameEn: string;
+  pujaNameHi: string;
+  /** ISO instant the slot starts. */
+  startsAt: string;
+  viewingMode: 'live' | 'in_person' | 'recording';
+}
+
 /** IST wall clock, e.g. "3 Dec, 10:00 am". */
 export function formatWhen(iso: string, locale: Locale): string {
   const d = new Date(iso);
@@ -189,6 +202,28 @@ export const TEMPLATES = {
           ? `${d.code}: ${d.fromRole === 'pandit' ? 'पंडित जी' : 'यजमान'} आपको कॉल कर रहे हैं।`
           : `${d.code}: the ${d.fromRole} is calling you in the app.`,
     }),
+  }),
+  // ---- slice 7b: never contains the stream link (it is shown only inside the booking page, inside the window)
+  temple_booking_confirmed: def<TempleBookingConfirmedData>({
+    priority: 'normal',
+    render: (d, l) => {
+      const when = formatWhen(d.startsAt, l);
+      const mode: Record<TempleBookingConfirmedData['viewingMode'], [string, string]> = {
+        live: ['watch live', 'लाइव देखें'],
+        in_person: ['attend in person', 'मंदिर में उपस्थित रहें'],
+        recording: ['watch the recording', 'रिकॉर्डिंग देखें'],
+      };
+      const [en, hi] = mode[d.viewingMode];
+      return l === 'hi'
+        ? {
+            title: 'मंदिर पूजा की बुकिंग पक्की',
+            body: `${d.reference}: ${d.pujaNameHi}, ${d.templeNameHi}, ${when}। ${hi}।`,
+          }
+        : {
+            title: 'Temple puja booking confirmed',
+            body: `${d.reference}: ${d.pujaNameEn} at ${d.templeNameEn}, ${when}. You will ${en}.`,
+          };
+    },
   }),
   trust_flag_high: def<TrustFlagHighData>({
     priority: 'normal',

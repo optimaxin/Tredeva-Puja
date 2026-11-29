@@ -28,6 +28,10 @@ export const PERMISSIONS = [
   "pricing.manage",
   "dispatch.manage",
   "trust.review",
+  // Phase 7: temples (docs/PHASE7_CONTRACT.md decision 14)
+  "temples.manage",
+  "temples.settlement",
+  "chadawa.manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -54,6 +58,10 @@ export const PERMISSION_GROUPS = [
   { key: "pricing", permissions: ["pricing.manage"] },
   { key: "dispatch", permissions: ["dispatch.manage"] },
   { key: "trust", permissions: ["trust.review"] },
+  {
+    key: "temples",
+    permissions: ["temples.manage", "temples.settlement", "chadawa.manage"],
+  },
   { key: "content", permissions: ["training.manage", "policies.manage"] },
   { key: "people", permissions: ["users.view"] },
 ] as const satisfies readonly { key: string; permissions: readonly Permission[] }[];

@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { HttpException } from '@nestjs/common';
 import { paymentNotFound, paymentProviderError, paymentProviderUnavailable } from '../errors.js';
 import type {
+  OrderTransferInput,
   PaymentProvider,
   ProviderOrder,
   ProviderPayment,
@@ -36,6 +37,7 @@ interface RzpOrder {
   currency: string;
   receipt?: string | null;
   status?: string;
+  transfers?: { id?: string | null; recipient?: string; amount?: number }[];
 }
 interface RzpPayment {
   id: string;
@@ -145,19 +147,57 @@ export class RazorpayProvider implements PaymentProvider {
     amountPaise: number;
     currency: 'INR';
     notes?: Record<string, string>;
+    transfers?: OrderTransferInput[];
   }): Promise<ProviderOrder> {
     const body = {
       amount: input.amountPaise,
       currency: input.currency,
       receipt: input.receipt,
       notes: input.notes ?? {},
+      // Razorpay Route: `transfers[]` on the order. Only sent when asked for, so the Phase 5 body is unchanged.
+      ...(input.transfers && input.transfers.length > 0
+        ? {
+            transfers: input.transfers.map((t) => ({
+              account: t.account,
+              amount: t.amountPaise,
+              currency: 'INR',
+              notes: t.notes ?? {},
+              ...(t.onHold !== undefined ? { on_hold: t.onHold } : {}),
+            })),
+          }
+        : {}),
     };
     try {
       const o = await this.call<RzpOrder>('POST', '/orders', { body, retry: false });
-      return { orderId: o.id, amountPaise: o.amount, currency: 'INR' };
+      if (input.transfers && o.transfers && o.transfers.length !== input.transfers.length) {
+        throw paymentProviderError(
+          'ORDER_SPLIT_MISMATCH',
+          'the gateway created a different number of transfers',
+        );
+      }
+      return {
+        orderId: o.id,
+        amountPaise: o.amount,
+        currency: 'INR',
+        ...(input.transfers && input.transfers.length > 0
+          ? {
+              // What the gateway reports back (falling back to what we asked for when it omits a field), so a gateway that
+              // created another split is visible to the caller.
+              transfers: input.transfers.map((t, i) => ({
+                transferId: o.transfers?.[i]?.id ?? null,
+                account: o.transfers?.[i]?.recipient ?? t.account,
+                amountPaise: o.transfers?.[i]?.amount ?? t.amountPaise,
+              })),
+            }
+          : {}),
+      };
     } catch (err) {
       if (!isAmbiguous(err)) throw err;
-      const found = await this.findOrderByReceipt(input.receipt, input.amountPaise);
+      const found = await this.findOrderByReceipt(
+        input.receipt,
+        input.amountPaise,
+        input.transfers,
+      );
       if (found) return found;
       throw err;
     }
@@ -167,13 +207,38 @@ export class RazorpayProvider implements PaymentProvider {
   private async findOrderByReceipt(
     receipt: string,
     amountPaise: number,
+    transfers?: OrderTransferInput[],
   ): Promise<ProviderOrder | null> {
     const q = new URLSearchParams({ receipt, count: '10' });
     const res = await this.call<RzpCollection<RzpOrder>>('GET', `/orders?${q.toString()}`);
+    // A recovered order must carry exactly the split we asked for: never reuse one that would send money elsewhere.
+    const sameSplit = (o: RzpOrder): boolean =>
+      !transfers ||
+      transfers.length === 0 ||
+      (o.transfers?.length === transfers.length &&
+        transfers.every(
+          (t, i) =>
+            o.transfers?.[i]?.recipient === t.account && o.transfers[i]?.amount === t.amountPaise,
+        ));
     const match = (res.items ?? []).find(
-      (o) => o.receipt === receipt && o.amount === amountPaise && o.status === 'created',
+      (o) =>
+        o.receipt === receipt && o.amount === amountPaise && o.status === 'created' && sameSplit(o),
     );
-    return match ? { orderId: match.id, amountPaise: match.amount, currency: 'INR' } : null;
+    if (!match) return null;
+    return {
+      orderId: match.id,
+      amountPaise: match.amount,
+      currency: 'INR',
+      ...(transfers && transfers.length > 0
+        ? {
+            transfers: transfers.map((t, i) => ({
+              transferId: match.transfers?.[i]?.id ?? null,
+              account: t.account,
+              amountPaise: t.amountPaise,
+            })),
+          }
+        : {}),
+    };
   }
 
   /** Not on the PaymentProvider interface: used by the reconciliation job to read an order's state. */

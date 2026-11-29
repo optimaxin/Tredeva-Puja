@@ -163,6 +163,62 @@
     "adminTrust": {
       "title": "Trust flags",
       "description": "Review chats where contact details were shared."
+    },
+    "chadavaOffer": {
+      "title": "Make an offering",
+      "description": "Send an offering to a verified temple."
+    },
+    "offerings": {
+      "title": "My offerings",
+      "description": "Offerings you have sent to temples, with receipts."
+    },
+    "offeringDetail": {
+      "title": "Offering details",
+      "description": "Details and receipt of one offering."
+    },
+    "templeBook": {
+      "title": "Book a temple puja",
+      "description": "Choose a date and how you take part."
+    },
+    "templeBookings": {
+      "title": "Temple puja bookings",
+      "description": "Pujas you booked at temples."
+    },
+    "templeBooking": {
+      "title": "Temple puja booking",
+      "description": "Details, live stream and recording of a temple puja."
+    },
+    "adminTemples": {
+      "title": "Temples",
+      "description": "Onboard and manage temples."
+    },
+    "adminTemple": {
+      "title": "Temple",
+      "description": "Profile and onboarding of a temple."
+    },
+    "adminTempleOfferings": {
+      "title": "Temple offerings",
+      "description": "Offering types of a temple."
+    },
+    "adminTemplePujas": {
+      "title": "Temple pujas and slots",
+      "description": "Pujas, slots and stream links of a temple."
+    },
+    "adminTempleBookings": {
+      "title": "Temple puja bookings",
+      "description": "Refund confirmed temple puja bookings or cancel unpaid holds."
+    },
+    "adminChadawa": {
+      "title": "Chadawa transactions",
+      "description": "Refund offerings and resend receipts."
+    },
+    "adminChadawaConfig": {
+      "title": "Chadawa fee and limits",
+      "description": "Edit the convenience fee and offering limits."
+    },
+    "adminSettlements": {
+      "title": "Settlement report",
+      "description": "Per-temple totals and CSV export."
     }
   },
   "common": {
@@ -197,7 +253,9 @@
       "signIn": "Sign in"
     },
     "myAddresses": "My addresses",
-    "myFamily": "My family"
+    "myFamily": "My family",
+    "myOfferings": "My offerings",
+    "myTempleBookings": "My temple pujas"
   },
   "auth": {
     "signIn": "Sign in",
@@ -737,7 +795,9 @@
     "temples": {
       "meta": {
         "title": "Temple Pujas: a puja at a temple, in your name",
-        "description": "Temple Pujas is planned as a way to book a puja that a temple’s priests perform on your behalf, watched live or received as a recording. Coming later."
+        "description": "Temple Pujas is planned as a way to book a puja that a temple’s priests perform on your behalf, watched live or received as a recording. Coming later.",
+        "titleLive": "Temples: offerings and pujas at the temple",
+        "descriptionLive": "Verified temples on Tredeva Puja. Send an offering that reaches the temple in full, or book a puja the temple’s priests perform in your name."
       },
       "hero": {
         "badge": "Temple Pujas open later",
@@ -747,7 +807,10 @@
         "cta": "How it will work",
         "sceneLive": "Live",
         "sceneName": "In your name",
-        "sceneCaption": "An illustration of the idea, not a listing."
+        "sceneCaption": "An illustration of the idea, not a listing.",
+        "badgeLive": "Verified temples",
+        "leadLive": "Choose a temple. Send an offering, or book a puja that the temple’s own priests perform on your behalf, watched live, in person or as a recording.",
+        "ctaLive": "See the temples"
       },
       "compare": {
         "eyebrow": "Two different things",
@@ -772,7 +835,8 @@
         "s3Title": "The temple’s priests perform it",
         "s3Body": "The puja is held at the temple, and its own priests speak your name and sankalp.",
         "s4Title": "Watch, or receive the recording",
-        "s4Body": "Join the live stream from your booking page, or find the recording there afterwards. Some temples may also send prasad."
+        "s4Body": "Join the live stream from your booking page, or find the recording there afterwards. Some temples may also send prasad.",
+        "leadLive": "This is how it works, from choosing a temple to the receipt or the stream."
       },
       "modes": {
         "title": "Three ways to take part",
@@ -795,7 +859,11 @@
         "recorded": "Recording",
         "soonTitle": "No temples are listed yet.",
         "soonBody": "Temple Pujas open after our first launch. A temple will appear here only once it has been verified, and we will not show a name before then.",
-        "closing": "While you wait"
+        "closing": "While you wait",
+        "liveTitle": "Choose a temple",
+        "liveLead": "Only temples we have verified are listed: their trust documents, their bank account and the temple itself on video.",
+        "emptyTitle": "No temples are listed yet.",
+        "emptyBody": "A temple appears here only after it has been verified and switched on. We will not show a name before then."
       },
       "cross": {
         "title": "Sending an offering instead?",
@@ -820,7 +888,10 @@
         "f3": "A receipt in the temple’s name",
         "sceneYou": "Your offering",
         "sceneTemple": "The temple",
-        "sceneCaption": "An illustration of the idea, not a listing."
+        "sceneCaption": "An illustration of the idea, not a listing.",
+        "badgeLive": "Chadava is open",
+        "leadLive": "Chadava is what a devotee leaves at a temple. Send one from wherever you are: the full offering goes to the temple, our fee is a separate line, and the receipt is in the temple’s name.",
+        "ctaLive": "Make an offering"
       },
       "what": {
         "eyebrow": "What is chadava",
@@ -845,7 +916,8 @@
         "s3Body": "You pay by UPI or card. At the payment gateway the payment is split: the full offering is designed to go to the temple, the fee to us.",
         "s4Title": "Receive the receipt",
         "s4Body": "The temple’s receipt, carrying our reference, is emailed to you. WhatsApp delivery is planned for later.",
-        "status": "Not live yet. No payments are taken today."
+        "status": "Not live yet. No payments are taken today.",
+        "leadLive": "This is the journey of an offering. It is written down so you can hold us to it."
       },
       "types": {
         "eyebrow": "What can be offered",
@@ -873,7 +945,9 @@
         "offeringsFrom": "Offerings from",
         "offerings": "Offerings",
         "soonTitle": "No temples are listed yet. Chadava opens soon.",
-        "soonBody": "A temple will appear here only after it has been verified: its documents, its bank account and the temple itself on video. We will not show a name before then."
+        "soonBody": "A temple will appear here only after it has been verified: its documents, its bank account and the temple itself on video. We will not show a name before then.",
+        "liveTitle": "Choose a temple",
+        "liveLead": "Open a temple to see what it accepts and make an offering."
       },
       "trust": {
         "eyebrow": "Why you can trust it",
@@ -921,7 +995,10 @@
         "body": "We are verifying temples first, so there is nothing to offer here yet.",
         "button": "Chadava opens soon",
         "pujas": "Explore pujas at home",
-        "temples": "See Temple Pujas"
+        "temples": "See Temple Pujas",
+        "titleLive": "Make an offering",
+        "bodyLive": "Choose a temple and an offering. You see the total before you pay.",
+        "buttonLive": "Make an offering"
       }
     },
     "about": {
@@ -1066,7 +1143,44 @@
     "CALL_NOT_ALLOWED": "Calls aren’t available for this booking right now. They open 30 minutes before the puja.",
     "CALLS_NOT_CONFIGURED": "Calls aren’t available yet. Please use the chat.",
     "FLAG_NOT_FOUND": "That flag no longer exists.",
-    "DISPATCH_NOT_AVAILABLE": "Dispatch can’t run for this booking right now (it may already have a pandit or be too early)."
+    "DISPATCH_NOT_AVAILABLE": "Dispatch can’t run for this booking right now (it may already have a pandit or be too early).",
+    "TEMPLE_NOT_BOOKABLE": "This temple can’t take bookings or offerings right now. Please choose another temple.",
+    "TEMPLE_NOT_READY": "The temple is not ready to go live yet. Some steps are still open.",
+    "OFFERING_AMOUNT_INVALID": "That amount is not allowed for this offering. Please check the limits.",
+    "TRANSFER_REVERSAL_FAILED": "The transfer to the temple could not be reversed, so no refund was issued. Nothing has changed.",
+    "SLOT_FULL": "That time just filled up. Please pick another.",
+    "SLOT_CLOSED": "That time is no longer open for booking.",
+    "STREAM_URL_REJECTED": "That stream link is not allowed. Use an unlisted YouTube Live or the configured LiveKit address.",
+    "LINKED_ACCOUNT_ERROR": "The payment provider could not complete the payout account step. Please try again in a moment.",
+    "TEMPLE_NOT_FOUND": "We couldn’t find this temple.",
+    "TEMPLE_SLUG_TAKEN": "Another temple already uses this web address name.",
+    "OFFERING_NOT_FOUND": "We couldn’t find this offering.",
+    "OFFERING_SLUG_TAKEN": "This temple already has an offering with that name in the address.",
+    "CHADAWA_QUOTE_NOT_FOUND": "We couldn’t find this price. Please start again.",
+    "CHADAWA_NOT_FOUND": "We couldn’t find this offering.",
+    "RECEIPT_NOT_AVAILABLE": "The receipt is not ready yet. Please try again in a minute.",
+    "CHADAWA_NOT_REFUNDABLE": "This offering can’t be refunded in its current state.",
+    "LINKED_ACCOUNT_EXISTS": "This temple already has a payout account.",
+    "LINKED_ACCOUNT_MISSING": "This temple has no payout account yet.",
+    "ROUTE_NOT_CONFIGURED": "Payout accounts are not set up on this server yet.",
+    "ROUTE_UNAVAILABLE": "The payment gateway is not reachable right now. Please try again shortly.",
+    "TEMPLE_DOCUMENT_NOT_FOUND": "This temple has no trust document yet.",
+    "BANK_NOT_ON_FILE": "Save the bank details first.",
+    "BANK_HOLDER_MISMATCH": "The bank account holder name must match the temple’s legal name before it can be verified.",
+    "OFFERING_IN_USE": "This offering has been quoted or paid, so it can’t be deleted. Switch it off instead.",
+    "TEMPLE_PUJA_NOT_FOUND": "We couldn’t find this puja at the temple.",
+    "TEMPLE_SLOT_NOT_FOUND": "We couldn’t find this time slot.",
+    "TEMPLE_BOOKING_NOT_FOUND": "We couldn’t find this booking.",
+    "HOLD_EXPIRED": "The seat hold expired and the seat was released. Please book again.",
+    "TOO_MANY_HOLDS": "You already have several unpaid bookings (at most 5). Pay for them, or wait for them to expire.",
+    "VIEWING_MODE_NOT_OFFERED": "This puja is not offered in that way. Please choose another.",
+    "TEMPLE_PUJA_EXISTS": "This temple already offers that puja. Edit the existing one instead.",
+    "TEMPLE_PUJA_IN_USE": "This puja has slots, so it can’t be deleted. Switch it off instead.",
+    "SLOT_HAS_BOOKINGS": "This slot has held or confirmed bookings. Refund or cancel them first.",
+    "SLOT_CAPACITY_BELOW_BOOKED": "The capacity can’t be lower than the seats already taken.",
+    "BOOKING_NOT_REFUNDABLE": "This booking can’t be refunded in its current state.",
+    "BOOKING_NOT_CANCELLABLE": "This booking can’t be cancelled this way. Refund a confirmed booking instead.",
+    "SETTLEMENT_TOO_LARGE": "There are too many transactions in this range. Choose a shorter period."
   },
   "account": {
     "title": "Your account",
@@ -1076,7 +1190,9 @@
       "addresses": "Addresses",
       "family": "Family",
       "bookings": "Bookings",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "offerings": "Offerings",
+      "templeBookings": "Temple pujas"
     },
     "common": {
       "required": "Required fields are marked with an asterisk.",
@@ -1692,7 +1808,11 @@
       "refunds": "Refund approvals",
       "pricing": "Pricing",
       "dispatch": "Dispatch",
-      "trust": "Trust flags"
+      "trust": "Trust flags",
+      "temples": "Temples",
+      "templeBookings": "Temple bookings",
+      "chadawa": "Chadawa",
+      "settlements": "Settlements"
     },
     "status": {
       "pending": "Application in progress",
@@ -2960,7 +3080,8 @@
       "bookings": "Bookings and refunds",
       "pricing": "Pricing",
       "dispatch": "Dispatch",
-      "trust": "Trust and safety"
+      "trust": "Trust and safety",
+      "temples": "Temples and chadawa"
     },
     "lockedHint": "Needed by the other pandit features you chose.",
     "items": {
@@ -3035,6 +3156,18 @@
       "trust_review": {
         "label": "Review trust flags",
         "description": "Read chats flagged for contact sharing, including the original message, and mark each flag reviewed or dismissed. Every read is recorded."
+      },
+      "temples_manage": {
+        "label": "Manage temples",
+        "description": "Add temples, upload their trust documents, enter and verify bank details, record the video verification, create the payout account, switch temples on or off, and manage their offerings, pujas, slots and stream links. Every change is recorded."
+      },
+      "temples_settlement": {
+        "label": "See settlement reports",
+        "description": "Open the per-temple settlement report and export it as CSV. Every export is recorded."
+      },
+      "chadawa_manage": {
+        "label": "Manage chadawa",
+        "description": "See chadawa transactions, refund an offering (the transfer to the temple is reversed first) and send a receipt again. Every action is recorded."
       }
     }
   },
@@ -3735,6 +3868,795 @@
       "retry": "Try again",
       "awake": "Your screen will stay on while you travel.",
       "keepOpen": "Keep this page open while you travel so the customer can follow you."
+    }
+  },
+  "temples": {
+    "card": {
+      "deities": "Deities"
+    },
+    "directory": {
+      "searchLabel": "Find a temple",
+      "search": "Search",
+      "searchPlaceholder": "Temple or place",
+      "city": "City",
+      "anyCity": "All cities",
+      "deity": "Deity",
+      "anyDeity": "All deities",
+      "count": "{count, plural, one {# temple} other {# temples}}",
+      "noMatchTitle": "No temple matches.",
+      "noMatchBody": "Try a different city or deity, or clear the search."
+    },
+    "detail": {
+      "verified": "Verified temple",
+      "customRange": "Your amount, {min} to {max}",
+      "offer": "Make this offering",
+      "offeringsTitle": "Offerings you can send",
+      "offeringsNote": "You pay the offering and, as a separate line, our convenience fee. The full offering goes to the temple.",
+      "noOfferings": "This temple has no offerings listed right now.",
+      "metaTitle": "{name}, {city}: offerings and pujas",
+      "metaDescription": "{name} in {place}: send an offering or book a puja at the temple through Tredeva Puja.",
+      "runBy": "Run by {legalName}"
+    },
+    "pujas": {
+      "title": "Pujas at this temple",
+      "lead": "The temple’s priests perform these on your behalf. Pick a date and how you take part.",
+      "modes": "Ways to take part",
+      "choose": "Choose a date"
+    },
+    "modes": {
+      "live": "Watch live",
+      "liveHint": "A live stream appears on your booking page 30 minutes before the puja.",
+      "in_person": "In person",
+      "in_personHint": "Be at the temple at the booked time.",
+      "recording": "Recording",
+      "recordingHint": "The recording is kept on your booking page after the puja."
+    },
+    "sankalp": {
+      "title": "Sankalp names (optional)",
+      "hint": "Whose name should it be made in? Add yourself or family members. Leave blank to skip.",
+      "nameN": "Name {n}",
+      "removeN": "Remove name {n}",
+      "add": "Add another name"
+    },
+    "book": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load this puja.",
+      "pujaNotFound": "This puja is not available at this temple any more.",
+      "backToTemple": "Back to the temple",
+      "title": "Book {puja}",
+      "subtitle": "At {temple}, {price}",
+      "slot": {
+        "title": "Choose a time",
+        "loadError": "We couldn’t load the dates.",
+        "none": "No dates are open for booking right now. Please check again later.",
+        "day": "Date",
+        "seatsLeft": "{count, plural, one {# seat left} other {# seats left}}",
+        "closed": "Closed",
+        "full": "Full"
+      },
+      "mode": {
+        "title": "How will you take part?"
+      },
+      "review": {
+        "title": "Review and pay",
+        "total": "Total",
+        "holdNote": "When you press Pay, your seat is held for 15 minutes. If you do not finish, it is released.",
+        "secure": "Payment is handled securely by Razorpay.",
+        "holdLeft": "Seat held for {time}",
+        "holdExpired": "The hold has run out. Press Pay to book again.",
+        "namesLocked": "Sankalp names (saved with the hold)",
+        "noNames": "No names added"
+      },
+      "slotFull": "That time just filled up. Please pick another.",
+      "slotClosed": "That time is no longer open. Please pick another.",
+      "pay": {
+        "button": "Pay {total}",
+        "working": "Please wait…",
+        "failed": "The payment did not go through ({reason}). You can try again.",
+        "closed": "The payment window was closed. Your seat is still held for a short while.",
+        "confirmingTitle": "We are confirming your payment",
+        "confirmingBody": "If money was taken, your booking will be confirmed in a minute or two. You can check it on your booking page.",
+        "viewBooking": "Open my booking",
+        "refunded": "The booking could not be confirmed, so your payment is being refunded.",
+        "scriptFailed": "The payment window could not be loaded. Check your connection and try again."
+      },
+      "holdExpiredBookAgain": "Your seat hold ran out while you were paying, and the seat was released. Please choose a time and book again."
+    },
+    "stream": {
+      "title": "Live stream",
+      "frameTitle": "Live stream of your puja",
+      "privacy": "This link is only for you. Please do not share it.",
+      "waitingTitle": "The stream link appears 30 minutes before",
+      "waitingBody": "Your puja starts on {when}. Come back to this page 30 minutes before and the live stream will be here.",
+      "openNoLink": "The temple has not shared the stream link yet. It will appear here as soon as they do.",
+      "endedTitle": "The stream has ended",
+      "endedBody": "The live stream for this puja is over.",
+      "recordingTitle": "Recording",
+      "watchRecording": "Watch the recording",
+      "recordingPending": "The recording will appear here after the puja."
+    },
+    "bookingStatus": {
+      "held": "Awaiting payment",
+      "confirmed": "Confirmed",
+      "cancelled": "Cancelled",
+      "refunded": "Refunded",
+      "expired": "Expired"
+    },
+    "myBooking": {
+      "pageTitle": "Temple puja booking",
+      "back": "All temple pujas",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load this booking.",
+      "reference": "Reference {reference}",
+      "temple": "Temple",
+      "when": "When",
+      "mode": "How you take part",
+      "names": "Sankalp names",
+      "price": "Paid",
+      "inPersonNote": "Please be at the temple at the booked time.",
+      "heldNote": "Your seat is held while the payment is pending.",
+      "closedNote": "This booking is closed. Any refund goes back to the original payment method."
+    },
+    "myBookings": {
+      "title": "Temple puja bookings",
+      "lead": "Pujas booked at a temple, with the live stream or recording for each.",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load your bookings.",
+      "emptyTitle": "No temple puja bookings yet.",
+      "emptyBody": "When you book a puja at a temple, it will appear here.",
+      "browse": "Browse temples",
+      "listLabel": "Your temple puja bookings",
+      "reference": "Reference {reference}",
+      "loadMore": "Load more"
+    }
+  },
+  "chadawa": {
+    "flow": {
+      "progressLabel": "Offering steps",
+      "stepLabel": "Step {current} of {total}",
+      "steps": {
+        "temple": "Temple",
+        "offering": "Offering",
+        "sankalp": "Names",
+        "quote": "Pay"
+      },
+      "loading": "Loading…",
+      "retry": "Try again",
+      "backToTemple": "Back to the temple",
+      "backToChadava": "Back to Chadava",
+      "title": "Make an offering",
+      "temple": {
+        "title": "Choose a temple",
+        "loadError": "We couldn’t load the temples.",
+        "none": "No temples are open for offerings yet. A temple appears here only after it has been verified.",
+        "search": "Search temples"
+      },
+      "offering": {
+        "title": "Choose an offering",
+        "lead": "What would you like to send to {temple}?",
+        "none": "This temple has no offerings listed right now.",
+        "customTag": "Your amount",
+        "amountLabel": "Amount in rupees",
+        "amountHint": "Between {min} and {max}.",
+        "problem": {
+          "empty": "Enter an amount.",
+          "format": "Enter a valid amount in rupees, with at most two decimals.",
+          "below": "The smallest amount is {min}.",
+          "above": "The largest amount is {max}."
+        }
+      },
+      "quote": {
+        "title": "Your total",
+        "lead": "Your offering and our convenience fee are shown as separate lines.",
+        "loading": "Getting your price…",
+        "chooseAnother": "Choose another temple",
+        "changeAmount": "Change the amount",
+        "forTemple": "Temple:",
+        "forOffering": "Offering:",
+        "forNames": "In the name of:",
+        "secure": "Payment is handled securely by Razorpay."
+      },
+      "quoteExpiredRefreshed": "The price expired, so we got a new one. Please check it and pay again.",
+      "pay": {
+        "button": "Pay {total}",
+        "working": "Please wait…",
+        "failed": "The payment did not go through ({reason}). You can try again.",
+        "closed": "The payment window was closed and the payment did not complete. If money was debited, please contact us.",
+        "confirmingTitle": "We are confirming your payment",
+        "confirmingBody": "If money was taken, your offering {reference} will show in My offerings in a minute or two.",
+        "viewOfferings": "Open My offerings",
+        "refundedTitle": "The offering could not be completed",
+        "refundedBody": "Your payment is being refunded to the original payment method.",
+        "scriptFailed": "The payment window could not be loaded. Check your connection and try again."
+      },
+      "back": "Back",
+      "continue": "Continue",
+      "toQuote": "See the total"
+    },
+    "quote": {
+      "offeringLine": "Offering to {temple}",
+      "feeLine": "Convenience fee",
+      "total": "Total to pay",
+      "principle": "The full offering goes to the temple. The convenience fee is ours and is shown separately.",
+      "inconsistent": "This price does not add up, so we have not offered it for payment. Please get a new price.",
+      "expired": "This price has expired.",
+      "refresh": "Get a new price",
+      "expiresIn": "Price valid for {time}",
+      "feeGst": "The fee includes GST of {gst}."
+    },
+    "receipt": {
+      "title": "Receipt",
+      "number": "Receipt number {number}",
+      "ready": "Your receipt is ready, and we email it to you. If the email has not arrived, download it here.",
+      "preparing": "Your receipt is being prepared. This usually takes a minute. Check back shortly.",
+      "downloading": "Downloading…",
+      "download": "Download receipt (PDF)"
+    },
+    "view": {
+      "temple": "Temple",
+      "offering": "Offering",
+      "names": "In the name of",
+      "offeringAmount": "Offering",
+      "fee": "Convenience fee",
+      "total": "Total paid"
+    },
+    "success": {
+      "title": "Thank you. Your offering is on its way.",
+      "lead": "Your payment is confirmed. The temple’s receipt will be emailed to you.",
+      "reference": "Reference {reference}",
+      "viewOffering": "View this offering",
+      "again": "Make another offering"
+    },
+    "status": {
+      "created": "Awaiting payment",
+      "paid": "Paid",
+      "failed": "Failed",
+      "refunded": "Refunded"
+    },
+    "list": {
+      "title": "My offerings",
+      "lead": "Offerings you have sent to temples, with their receipts.",
+      "reference": "Reference {reference}",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load your offerings.",
+      "emptyTitle": "No offerings yet.",
+      "emptyBody": "When you send an offering to a temple, it will appear here with its receipt.",
+      "browse": "Make an offering",
+      "listLabel": "Your offerings",
+      "loadMore": "Load more"
+    },
+    "detail": {
+      "pageTitle": "Offering",
+      "back": "All offerings",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load this offering.",
+      "title": "Offering {reference}",
+      "refundedNote": "This offering was refunded. The refund goes back to the original payment method."
+    }
+  },
+  "adminTemples": {
+    "status": {
+      "draft": "Draft",
+      "onboarding": "Onboarding",
+      "active": "Active",
+      "suspended": "Suspended"
+    },
+    "linked": {
+      "not_started": "Not started",
+      "created": "Created",
+      "needs_clarification": "Needs clarification",
+      "under_review": "Under review",
+      "activated": "Activated",
+      "rejected": "Rejected",
+      "suspended": "Suspended"
+    },
+    "list": {
+      "title": "Temples",
+      "lead": "Onboard temples, check their documents and bank details, and switch them on once everything is verified.",
+      "new": "New temple",
+      "newTitle": "Add a temple",
+      "create": "Create temple",
+      "search": "Search",
+      "statusFilter": "Status",
+      "allStatuses": "All statuses",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load temples.",
+      "empty": "No temples yet. Add the first one.",
+      "loadMore": "Load more"
+    },
+    "form": {
+      "name": "Name",
+      "nameHi": "Name in Hindi",
+      "slug": "Web address name (slug)",
+      "slugLocked": "The slug cannot be changed after it is created.",
+      "slugHint": "Lowercase letters, digits and dashes. It appears in the page address.",
+      "legalName": "Trust’s legal name",
+      "legalNameHint": "Exactly as on the registration. The bank account holder must match it.",
+      "city": "City",
+      "state": "State",
+      "deities": "Deities (slugs)",
+      "deitiesHint": "Comma separated, for example: shiva, hanuman.",
+      "description": "Description",
+      "descriptionHi": "Description in Hindi",
+      "commission": "Commission on temple pujas (%)",
+      "commissionHint": "Taken from temple puja bookings only; chadawa is never reduced.",
+      "commissionInvalid": "Enter a percentage from 0 to 100.",
+      "saving": "Saving…",
+      "chooseState": "Choose a state",
+      "registrationNo": "Registration number",
+      "registrationNoHint": "Needed before the temple can be switched on. You can also enter it with the trust document."
+    },
+    "frame": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load this temple.",
+      "back": "All temples",
+      "tabs": "Temple sections",
+      "tab": {
+        "overview": "Profile and onboarding",
+        "offerings": "Offerings",
+        "pujas": "Pujas and slots"
+      }
+    },
+    "overview": {
+      "profile": "Profile",
+      "save": "Save changes",
+      "saved": "Temple saved."
+    },
+    "onboarding": {
+      "done": "Done",
+      "todo": "To do",
+      "title": "Onboarding",
+      "lead": "All four steps must be done before a temple can be switched on. Every action is recorded.",
+      "steps": {
+        "trust_document": "Trust document",
+        "bank_verified": "Bank account verified",
+        "video_verified": "Video verification",
+        "linked_account": "Payout account",
+        "registration_no": "Registration number",
+        "legal_name_min_4_characters": "Legal name of at least 4 characters"
+      },
+      "document": {
+        "title": "Trust document",
+        "hint": "Upload the trust deed or registration certificate. It is stored privately and only admins can open it.",
+        "saved": "{kind}, registration {reg}, uploaded {when}.",
+        "open": "Open document (link valid for 5 minutes)",
+        "kind": "Document type",
+        "kinds": {
+          "trust_deed": "Trust deed",
+          "registration_certificate": "Registration certificate",
+          "other": "Other",
+          "society_certificate": "Society certificate"
+        },
+        "registrationNo": "Registration number",
+        "replace": "Replace the file",
+        "file": "File",
+        "fileHint": "PDF, JPG, PNG or WebP, up to 5 MB.",
+        "badType": "Use a PDF, JPG, PNG or WebP file.",
+        "tooBig": "The file is larger than 5 MB.",
+        "uploading": "Uploading…",
+        "upload": "Upload document",
+        "view": "View document",
+        "opening": "Opening…"
+      },
+      "bank": {
+        "title": "Bank details",
+        "hint": "The account must be in the trust’s name. The account number is saved encrypted and is never shown again, only the last four digits.",
+        "saved": "Saved: {holder}, IFSC {ifsc}, account ending {last4}.",
+        "holder": "Account holder name",
+        "ifsc": "IFSC",
+        "account": "Account number",
+        "accountHint": "5 to 20 digits. Not shown after saving.",
+        "confirm": "Confirm account number",
+        "problem": {
+          "holder": "Enter the account holder’s name.",
+          "ifsc": "Enter a valid IFSC, like SBIN0001234.",
+          "account": "Enter 5 to 20 digits.",
+          "confirm": "The two account numbers do not match."
+        },
+        "saving": "Saving…",
+        "replace": "Replace bank details",
+        "save": "Save bank details",
+        "attestTitle": "Verify the account holder",
+        "verified": "Verified {when} by {by}.",
+        "attest": "I confirm that the account holder name matches the trust’s legal name: {legalName}.",
+        "verifying": "Verifying…",
+        "verify": "Mark bank verified",
+        "needBank": "Save the bank details first."
+      },
+      "video": {
+        "title": "Video verification",
+        "hint": "Record what you saw on the video call with the temple: who you spoke to and what you confirmed.",
+        "saved": "Verified {when} by {by}.",
+        "notes": "Notes",
+        "notesHint": "At least {min} characters.",
+        "saving": "Saving…",
+        "update": "Update verification",
+        "save": "Save verification"
+      },
+      "linked": {
+        "title": "Payout account (Razorpay)",
+        "hint": "Creates the temple’s linked account, which receives the full offering of each chadawa. Refresh to pull its latest status.",
+        "synced": "Last checked {when}.",
+        "refreshing": "Refreshing…",
+        "refresh": "Refresh status",
+        "needPrior": "Upload the trust document and verify the bank account first.",
+        "incomplete": "The creation was only partly done. Fill in the form again to finish it; no second account is created.",
+        "form": {
+          "hint": "Razorpay needs these details about the trust to open its payout account. Only the trust’s own details, please.",
+          "resumeHint": "Enter the same details again to resume. It finishes the steps that are missing and never creates a second account.",
+          "email": "Contact email",
+          "phone": "Contact phone",
+          "phoneHint": "Digits only, 8 to 15.",
+          "contactName": "Contact person",
+          "businessType": "Business type",
+          "businessTypes": {
+            "trust": "Trust",
+            "society": "Society",
+            "ngo": "NGO",
+            "educational_institutes": "Educational institute",
+            "not_yet_registered": "Not yet registered",
+            "public_limited": "Public limited",
+            "private_limited": "Private limited",
+            "partnership": "Partnership",
+            "llp": "LLP",
+            "proprietorship": "Proprietorship",
+            "individual": "Individual"
+          },
+          "category": "Category",
+          "categoryHint": "As Razorpay lists it for your kind of organisation.",
+          "subcategory": "Subcategory",
+          "street1": "Registered address, line 1",
+          "street2": "Registered address, line 2",
+          "city": "City",
+          "state": "State",
+          "chooseState": "Choose a state",
+          "postalCode": "PIN code",
+          "pan": "PAN",
+          "gst": "GSTIN",
+          "optional": "Optional",
+          "stakeholder": "Authorised person (optional)",
+          "stakeholderHint": "A trustee or officer. Added only when the account is first created.",
+          "stakeholderName": "Name",
+          "stakeholderEmail": "Email",
+          "stakeholderOwnership": "Ownership (%)",
+          "sending": "Sending…",
+          "create": "Create linked account",
+          "resume": "Resume linked account",
+          "problem": {
+            "email": "Enter a valid email.",
+            "phone": "Enter 8 to 15 digits.",
+            "contactName": "Enter the contact person’s full name (at least 4 characters).",
+            "category": "Enter a category.",
+            "subcategory": "Enter a subcategory.",
+            "street1": "Enter the address.",
+            "city": "Enter the city.",
+            "state": "Choose a state.",
+            "postalCode": "Enter a 6 digit PIN code.",
+            "pan": "Not a valid PAN, like ABCDE1234F.",
+            "gst": "Not a valid GSTIN.",
+            "stakeholder": "Give both a name and an email, or leave both empty.",
+            "ownership": "Enter a number from 0 to 100."
+          }
+        }
+      },
+      "activation": {
+        "title": "Switch the temple on",
+        "hint": "An active temple with an activated payout account can take offerings and bookings.",
+        "activated": "The temple is now active.",
+        "suspended": "The temple is suspended.",
+        "notReady": "The temple is not ready. Still open:",
+        "stillOpen": "Steps still open: {steps}.",
+        "confirm": "I have checked every step and want this temple to go live.",
+        "activating": "Activating…",
+        "reactivate": "Reactivate temple",
+        "activate": "Activate temple",
+        "isActive": "This temple is active.",
+        "reason": "Reason for suspending",
+        "suspending": "Suspending…",
+        "confirmSuspend": "Suspend temple",
+        "cancel": "Cancel",
+        "suspend": "Suspend temple"
+      }
+    },
+    "offerings": {
+      "deleted": "{name} deleted.",
+      "title": "Offerings",
+      "new": "New offering",
+      "lead": "What devotees can send to this temple. A fixed offering has one amount; a custom one lets the devotee choose within a range.",
+      "created": "Offering created.",
+      "create": "Create offering",
+      "saved": "Offering saved.",
+      "save": "Save offering",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load the offerings.",
+      "empty": "No offerings yet.",
+      "on": "On",
+      "off": "Off",
+      "range": "Custom, {min} to {max}",
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Yes, delete",
+      "keep": "Keep it",
+      "form": {
+        "name": "Name",
+        "nameHi": "Name in Hindi",
+        "slug": "Slug",
+        "sort": "Order",
+        "kind": "Amount type",
+        "kindFixed": "Fixed amount",
+        "kindCustom": "Custom amount",
+        "amount": "Amount (₹)",
+        "min": "Smallest amount (₹)",
+        "max": "Largest amount (₹)",
+        "description": "Description",
+        "descriptionHi": "Description in Hindi",
+        "active": "Offer this to devotees",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "problem": {
+          "name": "Enter a name.",
+          "slug": "Use lowercase letters, digits and dashes.",
+          "amount": "Enter an amount in rupees.",
+          "range": "Enter a smallest and a largest amount, smallest first.",
+          "sort": "Use a whole number."
+        }
+      }
+    },
+    "pujas": {
+      "deleted": "{name} deleted.",
+      "title": "Pujas and slots",
+      "new": "New puja",
+      "lead": "The pujas this temple performs, each with dated slots. Paste an unlisted YouTube Live or LiveKit link on a slot; devotees see it only from 30 minutes before.",
+      "created": "Puja created.",
+      "create": "Create puja",
+      "saved": "Puja saved.",
+      "save": "Save puja",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load the pujas.",
+      "empty": "No pujas yet.",
+      "on": "On",
+      "off": "Off",
+      "capacity": "{count, plural, one {# seat} other {# seats}} per slot",
+      "edit": "Edit",
+      "delete": "Delete",
+      "showSlots": "Show slots",
+      "hideSlots": "Hide slots",
+      "form": {
+        "puja": "Puja",
+        "typesError": "The puja list could not be loaded (it needs catalog access).",
+        "problem": {
+          "puja": "Choose a puja.",
+          "price": "Enter a price in rupees.",
+          "capacity": "Enter a whole number, at least 1.",
+          "modes": "Choose at least one way to take part."
+        },
+        "choose": "Choose…",
+        "price": "Price (₹)",
+        "capacity": "Seats per slot",
+        "modes": "Ways to take part",
+        "description": "Description",
+        "active": "Offer this puja to devotees",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "descriptionHi": "Description in Hindi"
+      },
+      "slotForm": {
+        "starts": "Starts (IST)",
+        "ends": "Ends (IST)",
+        "capacity": "Seats",
+        "status": "Status",
+        "statusOpen": "Open for booking",
+        "statusClosed": "Closed",
+        "streamUrl": "Live stream link",
+        "streamHint": "An unlisted YouTube Live (youtube.com/embed, youtube.com/live or youtu.be) or the LiveKit host. Leave blank until the temple sends it.",
+        "streamRejected": "This link is not allowed. Use an unlisted YouTube link (youtube.com/embed/…, youtube.com/live/… or youtu.be/…) or the configured LiveKit address. The same rule applies to the recording link.",
+        "recordingUrl": "Recording link",
+        "recordingHint": "Added after the puja. Same allowed links as the stream (YouTube or the LiveKit address). Only the people who booked can see it, after the slot has ended.",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "problem": {
+          "times": "Enter both a start and an end time.",
+          "order": "The end must be after the start.",
+          "capacity": "Enter a whole number, at least 1."
+        }
+      },
+      "slots": {
+        "title": "Slots",
+        "new": "New slot",
+        "deleted": "Slot deleted.",
+        "create": "Create slot",
+        "created": "Slot created.",
+        "loading": "Loading…",
+        "retry": "Try again",
+        "loadError": "We couldn’t load the slots.",
+        "empty": "No slots yet.",
+        "save": "Save slot",
+        "saved": "Slot saved.",
+        "seats": "{booked} of {capacity} seats booked",
+        "status": {
+          "open": "Open",
+          "closed": "Closed",
+          "cancelled": "Cancelled"
+        },
+        "hasStream": "stream link set",
+        "noStream": "no stream link",
+        "edit": "Edit",
+        "delete": "Delete"
+      }
+    },
+    "config": {
+      "title": "Chadawa fee and limits",
+      "lead": "The convenience fee on offerings and the smallest and largest offering. The fee is shown to devotees as a separate line and is never taken from the offering.",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load the settings.",
+      "placeholderTitle": "These numbers are placeholders",
+      "placeholderBody": "The fee has not been confirmed by the business yet. Real payments are refused in production until it is.",
+      "tax": {
+        "title": "GST & tax",
+        "lead": "Where you record the tax decision once your CA confirms it. It is kept apart from the fee numbers above.",
+        "placeholder": "Tax treatment not confirmed by your CA yet: receipts use the default wording.",
+        "versioning": "Saving creates a new version. It applies only to receipts issued afterwards, never to receipts already issued, and every change is recorded in the audit trail.",
+        "gstLabel": "GST on the convenience fee (%)",
+        "gstHint": "For example 18. Enter 0 if no GST is charged on the fee. The receipt mentions GST only when it was charged.",
+        "gstInvalid": "Enter a percentage from 0 to 50, with at most two decimals.",
+        "noteLabel": "Wording printed at the bottom of every receipt",
+        "noteHint": "Leave it empty to use the default: “{default}”",
+        "defaultNote": "This receipt acknowledges the offering and is NOT a GST tax invoice for the offering. It is a computer generated document.",
+        "counter": "{count} of {max} characters",
+        "previewTitle": "How it prints (preview)",
+        "previewDefault": "Default wording",
+        "previewCustom": "Your wording",
+        "internalLabel": "Internal notes (never printed or sent to devotees)",
+        "internalHint": "Record who confirmed the decision, when, and a reference, for example the CA’s email date.",
+        "confirmHint": "Tick “Confirmed by business” below when you save a confirmed decision. That clears the warning above."
+      }
+    },
+    "bookings": {
+      "title": "Temple puja bookings",
+      "lead": "Every temple puja booking with its slot, payment, transfer and refund trail. Cancel an unpaid hold or refund a confirmed booking.",
+      "templeFilter": "Temple",
+      "allTemples": "All temples",
+      "statusFilter": "Status",
+      "allStatuses": "All statuses",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load the bookings.",
+      "empty": "No bookings match.",
+      "loadMore": "Load more",
+      "slot": "Slot",
+      "slotTime": "{when} IST",
+      "mode": "Viewing",
+      "price": "Price",
+      "heldUntil": "Seat held until {when} IST.",
+      "problem": "Needs attention",
+      "showDetails": "Show details",
+      "hideDetails": "Hide details",
+      "names": "Sankalp names",
+      "commission": "Commission ({percent}%)",
+      "toTemple": "Transferred to the temple",
+      "reversed": "Transfer reversed",
+      "refundedAmount": "Refunded",
+      "paidAt": "Paid (IST)",
+      "method": "Payment method",
+      "orderId": "Order",
+      "paymentId": "Payment",
+      "transferId": "Transfer",
+      "failureCode": "Failure code",
+      "cancelReason": "Cancel reason",
+      "refundReason": "Refund reason",
+      "refundedAt": "Refunded (IST)",
+      "transferError": "Transfer problem: {why}",
+      "refundError": "Refund not issued: {why}",
+      "noErrors": "No transfer or refund problems recorded.",
+      "cancel": "Cancel booking",
+      "refund": "Refund",
+      "back": "Back",
+      "working": "Please wait…",
+      "cancelConfirm": "This frees the seat. No payment was taken, so nothing is refunded.",
+      "refundConfirm": "The transfer to the temple is reversed first, then the whole payment of {amount} is refunded. If the reversal fails, nothing is refunded and the booking stays confirmed.",
+      "cancelReasonLabel": "Reason for cancelling",
+      "refundReasonLabel": "Reason for the refund",
+      "reasonHint": "Required. Saved in the audit trail.",
+      "confirmCancel": "Cancel this booking",
+      "confirmRefund": "Reverse and refund",
+      "cancelled": "{reference} cancelled.",
+      "refunded": "{reference} refunded."
+    },
+    "chadawa": {
+      "refunded": "{reference} refunded.",
+      "resent": "Receipt for {reference} queued to be sent again.",
+      "offering": "Offering",
+      "fee": "Convenience fee",
+      "total": "Total",
+      "names": "Sankalp names: {names}",
+      "receiptEmailed": "Receipt emailed {when}.",
+      "receiptNotEmailed": "Receipt made, email not sent yet.",
+      "receiptNone": "No receipt yet.",
+      "refundError": "Refund not issued: {why}",
+      "refundReason": "Refund reason: {reason}",
+      "reasonLabel": "Reason for the refund",
+      "reasonHint": "The transfer to the temple is reversed first, then the payment is refunded. If the reversal fails, nothing is refunded.",
+      "working": "Please wait…",
+      "confirmRefund": "Refund and reverse",
+      "back": "Back",
+      "refund": "Refund",
+      "resend": "Resend receipt",
+      "title": "Chadawa transactions",
+      "lead": "Every offering, with its fee, transfer status and receipt. Refund an offering or send its receipt again.",
+      "configLink": "Fee and limits",
+      "templeFilter": "Temple",
+      "allTemples": "All temples",
+      "statusFilter": "Status",
+      "allStatuses": "All statuses",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load the transactions.",
+      "empty": "No offerings match.",
+      "loadMore": "Load more",
+      "transfer": {
+        "pending": "Transfer pending",
+        "processed": "Transferred",
+        "failed": "Transfer failed",
+        "reversed": "Transfer reversed"
+      }
+    },
+    "settlements": {
+      "title": "Settlement report",
+      "lead": "Per temple, for a date range of up to {days} days (India time). Numbers come from our own records, not from the payment provider.",
+      "formLabel": "Settlement report filters",
+      "temple": "Temple",
+      "templeId": "Temple ID",
+      "templeIdHint": "The temple list needs more access, so paste the temple’s ID.",
+      "chooseTemple": "Choose a temple",
+      "loading": "Loading…",
+      "from": "From",
+      "to": "To",
+      "problem": {
+        "invalid": "Enter a valid range, from before to.",
+        "tooLong": "The range can be at most {days} days."
+      },
+      "run": "Show report",
+      "loadError": "We couldn’t load the report.",
+      "exporting": "Preparing…",
+      "export": "Export CSV",
+      "totals": {
+        "chadawaCount": "Offerings",
+        "offeringsCaptured": "Offerings collected",
+        "transferred": "Transferred to the temple",
+        "refunded": "Refunded or reversed",
+        "feesKept": "Fees kept by us",
+        "pujaGross": "Temple puja bookings",
+        "commission": "Commission",
+        "netTransferred": "Net transferred",
+        "feeGst": "GST included in fees",
+        "feeGstNote": "The GST figure covers chadawa fees only. Temple puja bookings carry no GST figure here."
+      },
+      "driftTitle": "Transfers not completed after 48 hours",
+      "driftLead": "These payments were collected but the transfer to the temple is not marked done. Check them with the payment provider.",
+      "kind": {
+        "chadawa": "Chadawa",
+        "temple_puja": "Temple puja"
+      },
+      "linesTitle": "Lines",
+      "noLines": "No transactions in this range.",
+      "line": {
+        "gross": "Paid",
+        "fee": "Fee kept",
+        "commission": "Commission",
+        "transferred": "Transferred",
+        "refunded": "Refunded",
+        "feeGst": "GST in the fee"
+      }
     }
   }
 }

@@ -38,6 +38,11 @@ export const PERMISSION_DESCRIPTIONS: Readonly<Record<Permission, string>> = {
   'dispatch.manage':
     'See the dispatch queue and candidates, force-start or restart dispatch, reset door OTPs',
   'trust.review': 'Review trust flags raised by the chat contact-sharing detector',
+  'temples.manage':
+    'Create and onboard temples (documents, bank, linked account), activate or suspend them and manage their offerings and the chadawa fee',
+  'temples.settlement': 'See per-temple settlement reports and export them',
+  'chadawa.manage':
+    'See chadawa offerings made, refund them (transfer reversed first) and resend receipts',
 };
 
 /** Sorted in catalogue order, de-duplicated. */

@@ -24,6 +24,41 @@ const PAYMENT_KEYS = [
 ] as const;
 const REFUND_KEYS = ['id', 'payment_id', 'amount', 'currency', 'status', 'created_at'] as const;
 const ORDER_KEYS = ['id', 'amount', 'amount_paid', 'currency', 'status', 'receipt'] as const;
+// Phase 7 (Route): transfers and linked-account events. No notes, no contact details: only ids, amounts and states.
+const TRANSFER_KEYS = [
+  'id',
+  'source',
+  'recipient',
+  'amount',
+  'currency',
+  'amount_reversed',
+  'status',
+  'settlement_status',
+] as const;
+const MERCHANT_PRODUCT_KEYS = ['id', 'merchant_id', 'activation_status'] as const;
+const ACCOUNT_KEYS = ['id', 'status'] as const;
+
+/** Transfer entity: scalar keys, `error` flattened, and our own `notes.reference` (a short TC-/TB- code) kept for matching. */
+const transferWrap = z
+  .object({ entity: z.record(z.string(), z.unknown()).optional() })
+  .transform((w) => {
+    const base = pick(w.entity, TRANSFER_KEYS);
+    if (!base || !w.entity) return base;
+    const err = w.entity['error'];
+    if (typeof err === 'object' && err !== null) {
+      const e = err as Record<string, unknown>;
+      if (typeof e['code'] === 'string') base['error_code'] = e['code'].slice(0, 80);
+      if (typeof e['description'] === 'string')
+        base['error_description'] = e['description'].slice(0, 200);
+    }
+    const notes = w.entity['notes'];
+    if (typeof notes === 'object' && notes !== null) {
+      const ref = (notes as Record<string, unknown>)['reference'];
+      if (typeof ref === 'string' && /^[A-Z]{2}-[A-Z0-9]{6}$/.test(ref))
+        base['note_reference'] = ref;
+    }
+    return base;
+  });
 
 function pick(
   entity: Record<string, unknown> | undefined,
@@ -48,6 +83,9 @@ export const webhookEnvelopeSchema = z.object({
       payment: entityWrap(PAYMENT_KEYS).optional(),
       refund: entityWrap(REFUND_KEYS).optional(),
       order: entityWrap(ORDER_KEYS).optional(),
+      transfer: transferWrap.optional(),
+      merchant_product: entityWrap(MERCHANT_PRODUCT_KEYS).optional(),
+      account: entityWrap(ACCOUNT_KEYS).optional(),
     })
     .optional(),
 });
@@ -59,6 +97,9 @@ export interface StoredWebhook {
   payment?: Record<string, string | number | boolean | null>;
   refund?: Record<string, string | number | boolean | null>;
   order?: Record<string, string | number | boolean | null>;
+  transfer?: Record<string, string | number | boolean | null>;
+  merchantProduct?: Record<string, string | number | boolean | null>;
+  account?: Record<string, string | number | boolean | null>;
 }
 
 /** Parses the raw (already signature-verified) body. Null when it is not a Razorpay event envelope. */
@@ -78,5 +119,8 @@ export function parseWebhookBody(raw: Buffer): StoredWebhook | null {
     ...(payload?.payment ? { payment: payload.payment } : {}),
     ...(payload?.refund ? { refund: payload.refund } : {}),
     ...(payload?.order ? { order: payload.order } : {}),
+    ...(payload?.transfer ? { transfer: payload.transfer } : {}),
+    ...(payload?.merchant_product ? { merchantProduct: payload.merchant_product } : {}),
+    ...(payload?.account ? { account: payload.account } : {}),
   };
 }

@@ -25,6 +25,14 @@ describe("nav links", () => {
     expect(accountLinks.map((l) => l.href)).toContain("/account/bookings");
   });
 
+  it("puts My offerings and temple puja bookings in the account menu", () => {
+    const hrefs = accountLinks.map((l) => l.href);
+    expect(hrefs).toContain("/account/offerings");
+    expect(hrefs).toContain("/account/temple-bookings");
+    // The main header bar is untouched (a past bug was overflow at <= 390px).
+    expect(navLinks).toHaveLength(5);
+  });
+
   it("shows the bottom bar on /chadava like /pujas and /temples", () => {
     for (const p of ["/pujas", "/chadava", "/temples", "/account", "/account/bookings"])
       expect(shouldShowBottomNav(p)).toBe(true);

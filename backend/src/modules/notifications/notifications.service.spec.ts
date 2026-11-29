@@ -243,6 +243,7 @@ describe('templates', () => {
     chat_message: { ...REF, fromRole: 'pandit' },
     call_incoming: { ...REF, fromRole: 'customer' },
     trust_flag_high: { ...REF, flagId: null },
+    temple_booking_confirmed: { bookingId: 'b1', reference: 'TB-ABC123', templeNameEn: 'Kashi Vishwanath', templeNameHi: 'काशी विश्वनाथ', pujaNameEn: 'Rudrabhishek', pujaNameHi: 'रुद्राभिषेक', startsAt: '2026-12-03T04:30:00.000Z', viewingMode: 'live' },
   };
 
   it('every registered template renders in English and Hindi, with no holes, and the 6b templates exist', () => {

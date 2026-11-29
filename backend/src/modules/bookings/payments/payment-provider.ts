@@ -3,10 +3,28 @@ import { paymentsNotConfigured } from '../errors.js';
 
 export const PAYMENT_PROVIDER = Symbol('PAYMENT_PROVIDER');
 
+/** One Route transfer attached to an order (Razorpay `transfers[]`, Phase 7). `account` is the linked account id `acc_...`. */
+export interface OrderTransferInput {
+  account: string;
+  amountPaise: number;
+  notes?: Record<string, string>;
+  onHold?: boolean;
+}
+
+/** A transfer as the order response reports it (the id may only be known after capture: see RouteProvider.fetchTransfers). */
+export interface ProviderOrderTransfer {
+  /** Absent until the gateway creates the transfer. */
+  transferId: string | null;
+  account: string;
+  amountPaise: number;
+}
+
 export interface ProviderOrder {
   orderId: string;
   amountPaise: number;
   currency: 'INR';
+  /** Present only when the order was created with `transfers`. */
+  transfers?: ProviderOrderTransfer[];
 }
 
 export interface ProviderPayment {
@@ -43,6 +61,8 @@ export interface PaymentProvider {
     amountPaise: number;
     currency: 'INR';
     notes?: Record<string, string>;
+    /** Route split (Phase 7): money moved to linked accounts when the payment is captured. Existing callers omit it. */
+    transfers?: OrderTransferInput[];
   }): Promise<ProviderOrder>;
   fetchPayment(paymentId: string): Promise<ProviderPayment>;
   /** Checkout callback signature over `orderId|paymentId`, compared in constant time. */

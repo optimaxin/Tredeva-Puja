@@ -1,4 +1,4 @@
-import { HttpException, Inject, Injectable, Logger } from '@nestjs/common';
+import { HttpException, Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import * as Sentry from '@sentry/node';
 import { MetricsService } from '../../../metrics/metrics.service.js';
 import type { JobContext } from '../../../queue/job-queue.js';
@@ -10,6 +10,7 @@ import type { PaymentRecord, WebhookEventRecord } from '../repositories/records.
 import { PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.js';
 import { PaymentsService } from './payments.service.js';
 import { RefundEventRegistry } from './refund-event-handler.js';
+import { TempleOrderEventRegistry, type TempleOrderEvent } from './temple-order-events.js';
 import type { StoredWebhook } from './webhook-payload.js';
 
 type Entity = Record<string, string | number | boolean | null> | undefined;
@@ -31,6 +32,10 @@ const num = (e: Entity, k: string): number | null => (typeof e?.[k] === 'number'
  * | order.paid          | same as captured, from the payment inside the event                                         |
  * | refund.processed    | refunds row -> processed, then RefundEventRegistry (5c)                                     |
  * | refund.failed       | refunds row -> failed (not if already processed), then RefundEventRegistry (5c)             |
+ * | payment.* (no row)  | an order that is not a booking: TempleOrderEventRegistry (chadawa / temple puja, Phase 7)  |
+ * | transfer.*          | Route transfer state: TempleOrderEventRegistry                                              |
+ * | product.route.*,    | linked account state may have changed: TempleOrderEventRegistry re-reads it from the       |
+ * | account.*           | provider                                                                                    |
  * | anything else       | acknowledged, stored, marked processed with a note                                          |
  */
 @Injectable()
@@ -43,6 +48,8 @@ export class PaymentWebhookProcessor {
     private readonly payments: PaymentsService,
     private readonly refunds: RefundEventRegistry,
     private readonly metrics: MetricsService,
+    /** Phase 7: orders and Route events that are not Phase 5 bookings (chadawa, temple puja). */
+    @Optional() private readonly templeOrders?: TempleOrderEventRegistry,
   ) {}
 
   /** Queue entry point: marks the event processed, or counts the failure and, on the last try, dead-letters it. */
@@ -76,9 +83,9 @@ export class PaymentWebhookProcessor {
     try {
       switch (event.eventType) {
         case 'payment.authorized':
-          return await this.authorized(hook.payment);
+          return await this.authorized(hook.payment, event.eventId);
         case 'payment.failed':
-          return await this.failed(hook.payment);
+          return await this.failed(hook.payment, event.eventId);
         case 'payment.captured':
         case 'order.paid':
           return await this.captured(hook.payment, event.eventId);
@@ -86,6 +93,18 @@ export class PaymentWebhookProcessor {
           return await this.refund(hook.refund, 'processed', event.eventId);
         case 'refund.failed':
           return await this.refund(hook.refund, 'failed', event.eventId);
+        case 'transfer.processed':
+        case 'transfer.failed':
+        case 'transfer.reversed':
+          return await this.transfer(hook.transfer, event);
+        case 'product.route.activated':
+        case 'product.route.under_review':
+        case 'product.route.needs_clarification':
+        case 'account.activated':
+        case 'account.under_review':
+        case 'account.needs_clarification':
+        case 'account.updated':
+          return await this.linkedAccount(hook, event);
         default:
           return 'unhandled_event_type';
       }
@@ -101,9 +120,69 @@ export class PaymentWebhookProcessor {
     return orderId ? this.repo.findPaymentByOrderId(orderId) : null;
   }
 
-  private async authorized(p: Entity): Promise<string | null> {
+  /** An order that is not a booking payment: Phase 7 owners (chadawa, temple puja) get it, else it is `unknown_order`. */
+  private async templeOrder(
+    p: Entity,
+    event: 'authorized' | 'failed' | 'captured',
+    eventId: string,
+  ): Promise<string | null> {
+    const orderId = str(p, 'order_id');
+    if (!this.templeOrders || !orderId) return 'unknown_order';
+    const created = num(p, 'created_at');
+    return this.templeOrders.dispatch({
+      kind: 'payment',
+      event,
+      eventId,
+      orderId,
+      paymentId: str(p, 'id'),
+      status: str(p, 'status'),
+      amountPaise: num(p, 'amount'),
+      method: str(p, 'method'),
+      capturedAt: created ? new Date(created * 1000) : null,
+      errorCode: str(p, 'error_code'),
+      errorDescription: str(p, 'error_description'),
+    });
+  }
+
+  private async transfer(t: Entity, event: WebhookEventRecord): Promise<string | null> {
+    const transferId = str(t, 'id');
+    if (!transferId) return 'no_transfer_in_event';
+    if (!this.templeOrders) return 'unknown_transfer';
+    const e: TempleOrderEvent = {
+      kind: 'transfer',
+      event: event.eventType.slice('transfer.'.length) as 'processed' | 'failed' | 'reversed',
+      eventId: event.eventId,
+      transferId,
+      source: str(t, 'source'),
+      recipient: str(t, 'recipient'),
+      amountPaise: num(t, 'amount'),
+      amountReversedPaise: num(t, 'amount_reversed'),
+      status: str(t, 'status'),
+      errorCode: str(t, 'error_code'),
+      errorDescription: str(t, 'error_description'),
+      reference: str(t, 'note_reference'),
+    };
+    return this.templeOrders.dispatch(e);
+  }
+
+  private async linkedAccount(
+    hook: StoredWebhook,
+    event: WebhookEventRecord,
+  ): Promise<string | null> {
+    if (!this.templeOrders) return 'unknown_linked_account';
+    return this.templeOrders.dispatch({
+      kind: 'linked_account',
+      event: event.eventType,
+      eventId: event.eventId,
+      productId: str(hook.merchantProduct, 'id'),
+      accountId: str(hook.merchantProduct, 'merchant_id') ?? str(hook.account, 'id'),
+    });
+  }
+
+  private async authorized(p: Entity, eventId: string): Promise<string | null> {
     const row = await this.paymentFor(p);
     const id = str(p, 'id');
+    if (!row && id) return this.templeOrder(p, 'authorized', eventId);
     if (!row || !id) return 'unknown_order';
     await this.repo.markPaymentAuthorized(row.id, {
       providerPaymentId: id,
@@ -112,9 +191,9 @@ export class PaymentWebhookProcessor {
     return null;
   }
 
-  private async failed(p: Entity): Promise<string | null> {
+  private async failed(p: Entity, eventId: string): Promise<string | null> {
     const row = await this.paymentFor(p);
-    if (!row) return 'unknown_order';
+    if (!row) return p ? this.templeOrder(p, 'failed', eventId) : 'unknown_order';
     const done = await this.repo.markPaymentFailed(row.id, {
       providerPaymentId: str(p, 'id'),
       method: str(p, 'method'),
@@ -128,7 +207,9 @@ export class PaymentWebhookProcessor {
   private async captured(p: Entity, eventId: string): Promise<string | null> {
     const row = await this.paymentFor(p);
     const id = str(p, 'id');
-    if (!row || !id) return p ? 'unknown_order' : 'no_payment_in_event';
+    if (!p) return 'no_payment_in_event';
+    if (!row && id) return this.templeOrder(p, 'captured', eventId);
+    if (!row || !id) return 'unknown_order';
     // The event is signed by Razorpay, so its payment entity is trusted. If it does not say `captured`, ask the API.
     const status = str(p, 'status');
     const observed =

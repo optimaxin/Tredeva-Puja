@@ -21,6 +21,8 @@ export type NavLabelKey = (typeof navLinks)[number]["labelKey"];
 /** Account links shown under the main links in the mobile menu when signed in (the bottom bar has one slot). */
 export const accountLinks = [
   { href: "/account/bookings", labelKey: "myBookings" },
+  { href: "/account/offerings", labelKey: "myOfferings" },
+  { href: "/account/temple-bookings", labelKey: "myTempleBookings" },
   { href: "/account/addresses", labelKey: "myAddresses" },
   { href: "/account/family", labelKey: "myFamily" },
   { href: "/account", labelKey: "myAccount" },

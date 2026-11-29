@@ -22,5 +22,8 @@ export const PERMISSIONS = [
   'settings.manage',
   'dispatch.manage',
   'trust.review',
+  'temples.manage',
+  'temples.settlement',
+  'chadawa.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];

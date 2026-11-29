@@ -15,6 +15,10 @@ import { CLAIMS_WRITER, TOKEN_VERIFIER } from '../src/modules/auth/token-verifie
 import { BOOKING_CLOCK } from '../src/modules/bookings/clock.js';
 import { PAYMENT_PROVIDER } from '../src/modules/bookings/payments/payment-provider.js';
 import { BOOKINGS_REPOSITORY } from '../src/modules/bookings/repositories/bookings.repository.js';
+import { CHADAWA_REPOSITORY } from '../src/modules/chadawa/repositories/chadawa.repository.js';
+import { InMemoryChadawaRepository } from '../src/modules/chadawa/testing/in-memory.js';
+import { TEMPLE_PUJAS_REPOSITORY } from '../src/modules/temple-pujas/repositories/temple-pujas.repository.js';
+import { InMemoryTemplePujasRepository } from '../src/modules/temple-pujas/testing/in-memory.js';
 import {
   RazorpayStub,
   STUB_KEY_ID,
@@ -107,6 +111,11 @@ async function boot(extraEnv: Record<string, string> = {}) {
     .useValue(new InMemoryImageStorage())
     .overrideProvider(BOOKINGS_REPOSITORY)
     .useValue(repo)
+    // An order that is not a booking is offered to the temple owners (Phase 7): they need a repository to say "not mine".
+    .overrideProvider(CHADAWA_REPOSITORY)
+    .useValue(new InMemoryChadawaRepository(repo))
+    .overrideProvider(TEMPLE_PUJAS_REPOSITORY)
+    .useValue(new InMemoryTemplePujasRepository(repo))
     .overrideProvider(BOOKING_CLOCK)
     .useValue(() => new Date(START))
     .overrideProvider(PAYMENT_PROVIDER)

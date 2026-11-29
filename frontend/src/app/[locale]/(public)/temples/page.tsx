@@ -9,9 +9,14 @@ import {
   TemplesList,
 } from "@/components/pages/temples-sections";
 import { routing } from "@/i18n/routing";
+import { getDeities } from "@/lib/catalog/api";
 import { SHOW_SAMPLE_CONTENT } from "@/lib/sample-content";
-import { noIndex } from "@/lib/seo";
+import { localeAlternates, noIndex } from "@/lib/seo";
 import { getAppUrl } from "@/lib/site";
+import { getAllTemples } from "@/lib/temples/api";
+
+// ISR: the temple list comes from the API (decision 13) and refreshes every 5 minutes.
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,
@@ -19,7 +24,16 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: "pages.temples.meta" });
-  // Temple Pujas open after the first launch, so this page stays out of search results.
+  // Indexable only when real temples exist and this is not a sample build; until then it is a
+  // "coming soon" page and stays out of search results.
+  const temples = await getAllTemples();
+  if (!SHOW_SAMPLE_CONTENT && temples.status === "ok" && temples.data.length > 0) {
+    return {
+      title: t("titleLive"),
+      description: t("descriptionLive"),
+      alternates: localeAlternates(locale, "/temples"),
+    };
+  }
   return { title: t("title"), description: t("description"), robots: noIndex };
 }
 
@@ -30,7 +44,14 @@ export default async function Page({ params }: PageProps<"/[locale]/temples">) {
 
   const tb = await getTranslations({ locale, namespace: "pages.breadcrumb" });
   const base = getAppUrl().origin;
-  // Structure only: a breadcrumb. No Event or Offer markup, as nothing is bookable yet.
+  const fetched = await getAllTemples();
+  // The API answered: show what it sent (or an honest empty state), never sample fixtures.
+  const live =
+    fetched.status === "ok"
+      ? { temples: fetched.data, deities: (await getDeities()).items }
+      : undefined;
+  const hasTemples = (live?.temples.length ?? 0) > 0;
+  // Structure only: a breadcrumb. No Event or Offer markup.
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -53,10 +74,10 @@ export default async function Page({ params }: PageProps<"/[locale]/temples">) {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <TemplesHero />
+      <TemplesHero live={hasTemples} />
       <TemplesCompare />
-      <TemplesHow />
-      <TemplesList sample={SHOW_SAMPLE_CONTENT} locale={locale} />
+      <TemplesHow live={hasTemples} />
+      <TemplesList sample={SHOW_SAMPLE_CONTENT && !live} locale={locale} live={live} />
     </>
   );
 }

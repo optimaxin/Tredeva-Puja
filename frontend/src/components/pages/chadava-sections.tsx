@@ -18,7 +18,10 @@ import { Reveal, RevealStagger } from "@/components/ui/reveal";
 import { Section } from "@/components/ui/section";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { sampleTemples, type SampleTemple } from "@/content/sample/pages";
+import { TempleDirectory } from "@/components/temples/temple-directory";
+import type { DeityLabel } from "@/components/temples/temple-card";
 import { Link } from "@/i18n/navigation";
+import type { TempleSummary } from "@/lib/temples/types";
 import { cn } from "@/lib/utils";
 import { OfferingJourney } from "./chadava-scene";
 import { Faq, type FaqItem } from "./faq";
@@ -103,7 +106,25 @@ function OpensSoonButton({ label, className }: { label: string; className?: stri
   );
 }
 
-export function ChadavaHero() {
+/** The primary call to action: the real checkout once temples are live, otherwise the inactive "opens soon" button. */
+function OfferButton({
+  live,
+  label,
+  className,
+}: {
+  live: boolean;
+  label: string;
+  className?: string;
+}) {
+  if (!live) return <OpensSoonButton label={label} className={className} />;
+  return (
+    <Button asChild size="lg" fullWidthMobile className={className}>
+      <Link href="/chadava/offer">{label}</Link>
+    </Button>
+  );
+}
+
+export function ChadavaHero({ live = false }: { live?: boolean }) {
   const t = useTranslations("pages.chadava.hero");
   const facts = ["f1", "f2", "f3"] as const;
   return (
@@ -121,16 +142,16 @@ export function ChadavaHero() {
     >
       <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-8">
         <div className="enter flex flex-col items-start gap-6 lg:col-span-7">
-          <Badge variant="gold">{t("badge")}</Badge>
+          <Badge variant="gold">{live ? t("badgeLive") : t("badge")}</Badge>
           <SectionHeading
             as="h1"
             size="display"
             eyebrow={t("eyebrow")}
             title={t("title")}
-            lead={t("lead")}
+            lead={live ? t("leadLive") : t("lead")}
           />
           <div className="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <OpensSoonButton label={t("cta")} />
+            <OfferButton live={live} label={live ? t("ctaLive") : t("cta")} />
             <Button asChild size="lg" variant="ghost" fullWidthMobile>
               <a href="#how">{t("how")}</a>
             </Button>
@@ -196,7 +217,7 @@ const flowSteps = ["s1", "s2", "s3", "s4"] as const;
 /** Staggered tops on desktop so the four steps do not sit on one line. */
 const stepOffset = ["lg:mt-10", "lg:mt-3", "", "lg:mt-16"] as const;
 
-export function ChadavaHow() {
+export function ChadavaHow({ live = false }: { live?: boolean }) {
   const t = useTranslations("pages.chadava.how");
   return (
     <Section
@@ -214,7 +235,11 @@ export function ChadavaHow() {
     >
       <Reveal className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <SectionHeading eyebrow={t("eyebrow")} title={t("title")} lead={t("lead")} />
+          <SectionHeading
+            eyebrow={t("eyebrow")}
+            title={t("title")}
+            lead={live ? t("leadLive") : t("lead")}
+          />
         </div>
       </Reveal>
       <RevealStagger
@@ -254,10 +279,12 @@ export function ChadavaHow() {
           );
         })}
       </RevealStagger>
-      <p className="flex items-center gap-3 type-label text-ctx-muted">
-        <Lotus aria-hidden="true" className="h-auto w-8 shrink-0 text-gold" />
-        {t("status")}
-      </p>
+      {live ? null : (
+        <p className="flex items-center gap-3 type-label text-ctx-muted">
+          <Lotus aria-hidden="true" className="h-auto w-8 shrink-0 text-gold" />
+          {t("status")}
+        </p>
+      )}
     </Section>
   );
 }
@@ -350,7 +377,17 @@ function TempleCardSmall({ temple, locale }: { temple: SampleTemple; locale: str
  * What can be offered (kinds of offering, no prices) and, below it, the temples: sample
  * cards in sample mode, an honest "none listed yet, chadava opens soon" otherwise.
  */
-export function ChadavaTypes({ sample, locale }: { sample: boolean; locale: string }) {
+export function ChadavaTypes({
+  sample,
+  locale,
+  live,
+}: {
+  /** Invented sample temples (dev only; never once the API answered, decision 13). */
+  sample: boolean;
+  locale: string;
+  /** Set when the API answered: the real directory, or the honest "none yet" state. */
+  live?: { temples: TempleSummary[]; deities: DeityLabel[] };
+}) {
   const t = useTranslations("pages.chadava.types");
   const tl = useTranslations("pages.chadava.list");
   const [big, ...small] = sampleTemples;
@@ -411,9 +448,22 @@ export function ChadavaTypes({ sample, locale }: { sample: boolean; locale: stri
           </Card>
         ))}
       </RevealStagger>
-      <p className="type-label text-ctx-muted">{t("note")}</p>
+      {live && live.temples.length > 0 ? null : (
+        <p className="type-label text-ctx-muted">{t("note")}</p>
+      )}
 
-      {sample ? (
+      {live && live.temples.length > 0 ? (
+        <div className="flex flex-col gap-10" id="temples">
+          <Reveal>
+            <SectionHeading
+              eyebrow={tl("eyebrow")}
+              title={tl("liveTitle")}
+              lead={tl("liveLead")}
+            />
+          </Reveal>
+          <TempleDirectory temples={live.temples} deities={live.deities} />
+        </div>
+      ) : sample && !live ? (
         <div className="flex flex-col gap-10">
           <Reveal className="flex flex-col items-start gap-4">
             <SampleTag />
@@ -525,7 +575,13 @@ export function ChadavaTrust() {
   );
 }
 
-export function ChadavaFaq({ items }: { items: FaqItem[] }) {
+export function ChadavaFaq({
+  items,
+  live = false,
+}: {
+  items: FaqItem[];
+  live?: boolean;
+}) {
   const t = useTranslations("pages.chadava");
   return (
     <Section
@@ -545,9 +601,17 @@ export function ChadavaFaq({ items }: { items: FaqItem[] }) {
       <Reveal delay={160} className="lg:col-span-4 lg:col-start-9 lg:mt-24">
         <aside className="surface-dark sticky top-28 flex flex-col items-start gap-5 rounded-lg bg-indigo p-7 text-on-dark md:p-9">
           <Lotus aria-hidden="true" className="h-auto w-14 text-gold" />
-          <h2 className="type-h3 text-ctx-heading">{t("cta.title")}</h2>
-          <p className="type-body-sm text-ctx-body">{t("cta.body")}</p>
-          <OpensSoonButton label={t("cta.button")} className="w-full" />
+          <h2 className="type-h3 text-ctx-heading">
+            {live ? t("cta.titleLive") : t("cta.title")}
+          </h2>
+          <p className="type-body-sm text-ctx-body">
+            {live ? t("cta.bodyLive") : t("cta.body")}
+          </p>
+          <OfferButton
+            live={live}
+            label={live ? t("cta.buttonLive") : t("cta.button")}
+            className="w-full"
+          />
           <div className="flex flex-col items-start gap-1 border-t border-dark-border pt-4">
             <Button asChild variant="link" size="sm" arrow>
               <Link href="/pujas">{t("cta.pujas")}</Link>

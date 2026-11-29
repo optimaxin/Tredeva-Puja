@@ -1,4 +1,12 @@
-import { Body, Controller, HttpCode, Post, UseInterceptors } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpException,
+  Optional,
+  Post,
+  UseInterceptors,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { NoStoreInterceptor } from '../../../common/http/no-store.interceptor.js';
 import { ZodBody, ZodOk } from '../../../common/validation/zod-openapi.js';
@@ -11,6 +19,7 @@ import {
   type FakeCaptureBody,
 } from '../dto/schemas.js';
 import { PaymentsService } from './payments.service.js';
+import { TempleOrderEventRegistry } from './temple-order-events.js';
 
 /**
  * DEV ONLY. Plays "the customer paid" against the fake provider so payment_pending -> confirmed can be driven locally
@@ -21,17 +30,36 @@ import { PaymentsService } from './payments.service.js';
 @UseInterceptors(NoStoreInterceptor)
 @Controller('payments/fake')
 export class FakePaymentsController {
-  constructor(private readonly payments: PaymentsService) {}
+  constructor(
+    private readonly payments: PaymentsService,
+    /** Phase 7: chadawa / temple-puja orders are not booking payments; their owners capture them. */
+    @Optional() private readonly templeOrders?: TempleOrderEventRegistry,
+  ) {}
 
   @Post('capture')
   @HttpCode(200)
   @ApiOperation({ summary: 'DEV ONLY: capture the open fake order of one of my bookings' })
   @ZodBody(fakeCaptureSchema)
   @ZodOk(fakeCaptureResultSchema)
-  capture(
+  async capture(
     @CurrentUser() user: AuthUser,
     @Body(new ZodValidationPipe(fakeCaptureSchema)) body: FakeCaptureBody,
   ) {
-    return this.payments.fakeCapture(user, body);
+    try {
+      return await this.payments.fakeCapture(user, body);
+    } catch (err) {
+      // Not a booking payment: a chadawa or temple-puja order of this user (fake provider only, like the route itself).
+      if (
+        body.orderId &&
+        this.templeOrders &&
+        this.payments.fakeProvider &&
+        err instanceof HttpException &&
+        (err.getResponse() as { code?: string }).code === 'BOOKING_NOT_FOUND'
+      ) {
+        const done = await this.templeOrders.fakeCapture(user.id, body.orderId);
+        if (done) return done;
+      }
+      throw err;
+    }
   }
 }

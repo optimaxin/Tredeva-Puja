@@ -27,7 +27,7 @@ export function ChoiceCard({
   return (
     <label
       className={cn(
-        "flex min-h-14 cursor-pointer items-start gap-4 rounded-lg border-[1.5px] bg-warm-white p-4 transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-gold/40",
+        "flex min-h-14 cursor-pointer flex-wrap items-start gap-x-4 gap-y-1 rounded-lg border-[1.5px] bg-warm-white p-4 transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-gold/40 min-[421px]:flex-nowrap",
         checked ? "border-gold bg-gold/10" : "border-ink/15 hover:border-gold/60",
         disabled && "cursor-not-allowed opacity-60",
       )}
@@ -50,12 +50,14 @@ export function ChoiceCard({
       >
         {checked ? <span className="size-2.5 rounded-full bg-gold-ink" /> : null}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
+      <span className="flex min-w-0 flex-1 flex-col gap-1 max-[420px]:basis-[calc(100%-2.3rem)]">
         <span className="type-label text-ctx-heading">{title}</span>
         {children ? <span className="type-body-sm text-ctx-body">{children}</span> : null}
       </span>
       {aside ? (
-        <span className="shrink-0 font-ui font-semibold text-ctx-heading">{aside}</span>
+        <span className="shrink-0 font-ui font-semibold text-ctx-heading max-[420px]:basis-full max-[420px]:pl-9">
+          {aside}
+        </span>
       ) : null}
     </label>
   );

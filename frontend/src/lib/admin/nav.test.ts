@@ -18,6 +18,10 @@ describe("visibleNavItems", () => {
       "pricing",
       "dispatch",
       "trust",
+      "temples",
+      "templeBookings",
+      "chadawa",
+      "settlements",
       "training",
       "policies",
       "users",
@@ -52,6 +56,23 @@ describe("visibleNavItems", () => {
     expect(keys(["staff"], ["bookings.refund"])).toEqual(["dashboard", "refunds"]);
     expect(keys(["staff"], ["pricing.manage"])).toEqual(["dashboard", "pricing"]);
     expect(keys(["staff"], ["catalog.manage"])).toEqual(["dashboard", "catalog"]);
+  });
+
+  it("temples, chadawa and settlements each need their own permission", () => {
+    expect(keys(["staff"], ["temples.manage"])).toEqual([
+      "dashboard",
+      "temples",
+      "templeBookings",
+    ]);
+    expect(keys(["staff"], ["chadawa.manage"])).toEqual(["dashboard", "chadawa"]);
+    expect(keys(["staff"], ["temples.settlement"])).toEqual(["dashboard", "settlements"]);
+    expect(keys(["staff"], ["temples.manage"])).not.toContain("chadawa");
+    expect(navItemForPath("/admin/temples/abc/offerings")?.key).toBe("temples");
+    expect(navItemForPath("/admin/temple-bookings")?.key).toBe("templeBookings");
+    expect(navItemForPath("/admin/temple-bookings/b1")?.key).toBe("templeBookings");
+    expect(keys(["staff"], ["chadawa.manage"])).not.toContain("templeBookings");
+    expect(navItemForPath("/admin/chadawa/config")?.key).toBe("chadawa");
+    expect(navItemForPath("/admin/settlements")?.key).toBe("settlements");
   });
 
   it("hiring and pandit accounts are separate sections", () => {

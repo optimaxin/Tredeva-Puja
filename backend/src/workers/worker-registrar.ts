@@ -15,4 +15,6 @@ export interface WorkerRegistrationContext {
 
 export interface WorkerRegistrar {
   register(ctx: WorkerRegistrationContext): void;
+  /** Optional: repeatable jobs of this registrar, called with the Phase 5 reconciliation switch (slice 7a). */
+  schedule?(queue: JobQueue): Promise<void>;
 }

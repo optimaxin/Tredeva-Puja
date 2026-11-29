@@ -23,6 +23,15 @@ export const OUTBOX_TOPIC = {
   bookingPanditAssigned: 'booking.pandit_assigned',
   bookingPanditUnassigned: 'booking.pandit_unassigned',
   bookingStatusChanged: 'booking.status-changed',
+  // Slice 7a (chadawa): receipt PDF + e-mail after a capture, and the follow-up look at the Route transfer
+  chadawaReceipt: 'chadawa.receipt',
+  chadawaReceiptEmail: 'chadawa.receipt.email',
+  chadawaTransferSync: 'chadawa.transfer-sync',
+  // Slice 7b (temple puja bookings): seat-hold expiry, confirmation message, Route transfer follow-up, late-capture refund
+  templeBookingExpireHold: 'temple-booking.expire-hold',
+  templeBookingConfirmed: 'temple-booking.confirmed',
+  templeBookingTransferSync: 'temple-booking.transfer-sync',
+  templeBookingLateRefund: 'temple-booking.late-refund',
 } as const;
 
 export const HANDLED_OUTBOX_TOPICS: readonly string[] = Object.values(OUTBOX_TOPIC);
@@ -31,6 +40,10 @@ export const HANDLED_OUTBOX_TOPICS: readonly string[] = Object.values(OUTBOX_TOP
 export const SCHEDULED_JOB = {
   reconcileHourly: 'reconcile.hourly',
   refundPollStuck: 'refund.poll-stuck',
+  /** Slice 7a: chadawa captures missed by the webhook, transfers not settled after 48 h, receipts that were never issued. */
+  templesReconcile: 'temples.reconcile',
+  /** Slice 7b: temple-puja captures missed by the webhook, lost hold-expiry jobs, transfers not settled after 48 h. */
+  templePujasReconcile: 'temple-pujas.reconcile',
 } as const;
 export const RECONCILE_EVERY_MS = 3_600_000;
 export const REFUND_POLL_EVERY_MS = 300_000;
@@ -78,6 +91,16 @@ export const QUEUED_TOPIC_OPTIONS: Readonly<
     attempts: 5,
     backoff: { type: 'exponential', delayMs: 10_000 },
   },
+  [OUTBOX_TOPIC.chadawaReceipt]: RETRY_30S,
+  [OUTBOX_TOPIC.chadawaReceiptEmail]: RETRY_30S,
+  [OUTBOX_TOPIC.chadawaTransferSync]: RETRY_30S,
+  [OUTBOX_TOPIC.templeBookingExpireHold]: {
+    attempts: 5,
+    backoff: { type: 'exponential', delayMs: 10_000 },
+  },
+  [OUTBOX_TOPIC.templeBookingConfirmed]: RETRY_30S,
+  [OUTBOX_TOPIC.templeBookingTransferSync]: RETRY_30S,
+  [OUTBOX_TOPIC.templeBookingLateRefund]: RETRY_30S,
 };
 
 /**

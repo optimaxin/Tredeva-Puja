@@ -27,7 +27,10 @@ export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
                   {c.label}
                 </span>
               ) : (
-                <Link href={c.href} className="hover:text-gold">
+                <Link
+                  href={c.href}
+                  className="-my-2.5 inline-block py-2.5 hover:text-gold"
+                >
                   {c.label}
                 </Link>
               )}

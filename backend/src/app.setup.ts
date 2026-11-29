@@ -20,6 +20,7 @@ import {
   createWebhookParser,
   RAZORPAY_WEBHOOK_PATH,
 } from './modules/bookings/payments/webhook.middleware.js';
+import { createTempleDocumentParser } from './modules/temples/document-upload.middleware.js';
 import {
   createDocumentUploadParser,
   DOCUMENT_UPLOAD_PATH,
@@ -84,6 +85,8 @@ export async function configureApp(app: INestApplication, env: Env): Promise<voi
   express.use(DOCUMENT_UPLOAD_PATH, createDocumentUploadParser());
   express.use(HIRING_UPLOAD_PATH, createDocumentUploadParser(['authorization', 'x-hiring-token']));
   express.use(CATALOG_ADMIN_PATH, createImageUploadParser());
+  // Trust-document uploads of temple onboarding (7a): the file is the raw body of POST /admin/temples/:id/documents.
+  express.use('/api/v1/admin/temples', createTempleDocumentParser());
   // The Razorpay webhook HMAC is over the exact bytes: raw Buffer for this one path.
   express.use(RAZORPAY_WEBHOOK_PATH, createWebhookParser());
 

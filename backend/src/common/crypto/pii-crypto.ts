@@ -20,6 +20,8 @@ export const PII_FIELDS = {
   chatMessageBody: 'chat_messages.body',
   panditPan: 'pandit_profiles.pan',
   panditBankAccount: 'pandit_bank_accounts.account_number',
+  /** A temple's settlement bank account number (Phase 7a). Sent only to the payment provider, never returned. */
+  templeBankAccount: 'temple_onboarding.bank_account_number',
 } as const;
 
 export type PiiField = (typeof PII_FIELDS)[keyof typeof PII_FIELDS];

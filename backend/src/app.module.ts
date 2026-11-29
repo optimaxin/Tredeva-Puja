@@ -18,12 +18,16 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { BookingsModule } from './modules/bookings/bookings.module.js';
 import { CallsModule } from './modules/calls/calls.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { ChadawaModule } from './modules/chadawa/chadawa.module.js';
 import { ChatModule } from './modules/chat/chat.module.js';
 import { DispatchModule } from './modules/dispatch/dispatch.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { PanditsModule } from './modules/pandits/pandits.module.js';
 import { RealtimeModule } from './modules/realtime/realtime.module.js';
+import { SettlementsModule } from './modules/settlements/settlements.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
+import { TemplePujasModule } from './modules/temple-pujas/temple-pujas.module.js';
+import { TemplesModule } from './modules/temples/temples.module.js';
 import { TrackingModule } from './modules/tracking/tracking.module.js';
 import { TrustModule } from './modules/trust/trust.module.js';
 import { UsersModule } from './modules/users/users.module.js';
@@ -67,6 +71,12 @@ import { WorkersModule } from './workers/workers.module.js';
     TrustModule,
     ChatModule,
     CallsModule,
+    // Slice 7a: temples (directory, onboarding, Razorpay Route) and chadawa (offerings, split payments, receipts).
+    TemplesModule,
+    ChadawaModule,
+    // Slice 7b: temple puja calendar, booking, stream links, and per-temple settlement reports.
+    TemplePujasModule,
+    SettlementsModule,
     WorkersModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],

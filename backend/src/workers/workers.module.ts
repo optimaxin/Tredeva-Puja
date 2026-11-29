@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
 import { BookingsModule } from '../modules/bookings/bookings.module.js';
+import { ChadawaHandlers } from '../modules/chadawa/chadawa.handlers.js';
+import { ChadawaModule } from '../modules/chadawa/chadawa.module.js';
+import { TemplePujaHandlers } from '../modules/temple-pujas/temple-pujas.handlers.js';
+import { TemplePujasModule } from '../modules/temple-pujas/temple-pujas.module.js';
 import { DispatchHandlers } from '../modules/dispatch/dispatch.handlers.js';
 import { DispatchModule } from '../modules/dispatch/dispatch.module.js';
 import { NotificationsHandlers } from '../modules/notifications/notifications.handlers.js';
@@ -12,7 +16,7 @@ import { WorkerRunner } from './worker-runner.js';
 
 /** Background work (queue consumer, outbox drainer). Imported by AppModule; gated by WORKERS_ENABLED at runtime. */
 @Module({
-  imports: [BookingsModule, DispatchModule, NotificationsModule],
+  imports: [BookingsModule, DispatchModule, NotificationsModule, ChadawaModule, TemplePujasModule],
   providers: [
     BookingExpiryHandlers,
     OpsHandlers,
@@ -20,7 +24,7 @@ import { WorkerRunner } from './worker-runner.js';
     // Extra job handlers by slice: add yours to this list (slice 6b: chat purge, ...).
     {
       provide: WORKER_REGISTRARS,
-      inject: [DispatchHandlers, NotificationsHandlers],
+      inject: [DispatchHandlers, NotificationsHandlers, ChadawaHandlers, TemplePujaHandlers],
       useFactory: (...registrars: unknown[]) => registrars,
     },
     WorkerRunner,

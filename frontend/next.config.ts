@@ -33,6 +33,12 @@ function livekitOrigin(): string | undefined {
   }
 }
 
+/** Host allowed to embed a LiveKit stream on a temple puja booking (optional, NEXT_PUBLIC_LIVEKIT_EMBED_HOST). */
+function liveKitEmbedOrigin(): string | undefined {
+  const host = process.env.NEXT_PUBLIC_LIVEKIT_EMBED_HOST?.trim();
+  return host && /^[a-zA-Z0-9.-]+$/.test(host) ? `https://${host}` : undefined;
+}
+
 /** Origin that serves catalog images (Cloudflare R2 public bucket / custom domain), when configured. */
 function mediaUrl(): URL | undefined {
   try {
@@ -110,6 +116,10 @@ function contentSecurityPolicy(): string {
       "https://*.firebaseapp.com",
       "https://accounts.google.com",
       "https://www.google.com", // reCAPTCHA frame
+      // Phase 7: the unlisted live stream embedded on a temple puja booking (YouTube; LiveKit if configured).
+      "https://www.youtube.com",
+      "https://www.youtube-nocookie.com",
+      liveKitEmbedOrigin(),
       turnstileOrigin(),
     ].filter((v): v is string => Boolean(v)),
     "object-src": ["'none'"],

@@ -11,6 +11,8 @@ const TABS = [
   { href: "/account/addresses", key: "addresses", exact: false },
   { href: "/account/family", key: "family", exact: false },
   { href: "/account/bookings", key: "bookings", exact: false },
+  { href: "/account/offerings", key: "offerings", exact: false },
+  { href: "/account/temple-bookings", key: "templeBookings", exact: false },
   { href: "/account/notifications", key: "notifications", exact: false },
 ] as const;
 

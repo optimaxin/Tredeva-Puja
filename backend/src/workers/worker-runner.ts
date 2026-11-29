@@ -134,7 +134,10 @@ export class WorkerRunner implements OnApplicationBootstrap, OnApplicationShutdo
   private async schedule(): Promise<void> {
     await this.queue.repeat(SCHEDULED_JOB.refundPollStuck, REFUND_POLL_EVERY_MS);
     const reconcile = this.env.RECONCILIATION_ENABLED ?? this.env.APP_ENV !== 'dev';
-    if (reconcile) await this.queue.repeat(SCHEDULED_JOB.reconcileHourly, RECONCILE_EVERY_MS);
+    if (reconcile) {
+      await this.queue.repeat(SCHEDULED_JOB.reconcileHourly, RECONCILE_EVERY_MS);
+      for (const registrar of this.registrars) await registrar.schedule?.(this.queue);
+    }
   }
 
   async onApplicationBootstrap(): Promise<void> {

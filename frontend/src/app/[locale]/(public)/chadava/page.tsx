@@ -13,10 +13,15 @@ import {
 } from "@/components/pages/chadava-sections";
 import { caveat } from "@/components/home/caveat";
 import { routing } from "@/i18n/routing";
+import { getDeities } from "@/lib/catalog/api";
 import { isIndexable } from "@/lib/indexable";
 import { SHOW_SAMPLE_CONTENT } from "@/lib/sample-content";
 import { localeAlternates, noIndex } from "@/lib/seo";
 import { getAppUrl } from "@/lib/site";
+import { getAllTemples } from "@/lib/temples/api";
+
+// ISR: the temple list comes from the API (decision 13) and refreshes every 5 minutes.
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,
@@ -48,6 +53,13 @@ export default async function Page({ params }: PageProps<"/[locale]/chadava">) {
     a: t(`a${k}` as "a1"),
   }));
   const base = getAppUrl().origin;
+  const fetched = await getAllTemples();
+  // The API answered: show what it sent (or an honest empty state), never sample fixtures.
+  const live =
+    fetched.status === "ok"
+      ? { temples: fetched.data, deities: (await getDeities()).items }
+      : undefined;
+  const hasTemples = (live?.temples.length ?? 0) > 0;
 
   // Real facts only: the breadcrumb, and the FAQ text that is on the page itself.
   const jsonLd = [
@@ -84,12 +96,12 @@ export default async function Page({ params }: PageProps<"/[locale]/chadava">) {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <ChadavaHero />
+      <ChadavaHero live={hasTemples} />
       <ChadavaWhat />
-      <ChadavaHow />
-      <ChadavaTypes sample={SHOW_SAMPLE_CONTENT} locale={locale} />
+      <ChadavaHow live={hasTemples} />
+      <ChadavaTypes sample={SHOW_SAMPLE_CONTENT && !live} locale={locale} live={live} />
       <ChadavaTrust />
-      <ChadavaFaq items={faq} />
+      <ChadavaFaq items={faq} live={hasTemples} />
     </div>
   );
 }

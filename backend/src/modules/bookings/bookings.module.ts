@@ -43,6 +43,7 @@ import { PaymentWebhookProcessor } from './payments/payment-webhook.processor.js
 import { PaymentWebhookService } from './payments/payment-webhook.service.js';
 import { PaymentsService } from './payments/payments.service.js';
 import { REFUND_EVENT_HANDLERS, RefundEventRegistry } from './payments/refund-event-handler.js';
+import { TempleOrderEventRegistry } from './payments/temple-order-events.js';
 import { WebhooksController } from './payments/webhooks.controller.js';
 import { PricingAdminController } from './pricing-admin.controller.js';
 import { PricingAdminService } from './pricing-admin.service.js';
@@ -51,7 +52,13 @@ import { SellerProfileService } from './seller/seller-profile.service.js';
 import { SlotAvailabilityService } from './slots/slot-availability.service.js';
 
 @Module({
-  imports: [BookingsDataModule, CatalogDataModule, IdentityDataModule, AuthModule, DispatchDataModule],
+  imports: [
+    BookingsDataModule,
+    CatalogDataModule,
+    IdentityDataModule,
+    AuthModule,
+    DispatchDataModule,
+  ],
   controllers: [
     // Before BookingsController: `/bookings/refund-policy` must not be captured by `/bookings/:id`.
     RefundPolicyController,
@@ -95,6 +102,8 @@ import { SlotAvailabilityService } from './slots/slot-availability.service.js';
       useFactory: (completion: RefundCompletion) => [completion],
     },
     RefundEventRegistry,
+    // Phase 7: temple chadawa / temple puja orders and Route events; their modules register a handler at start-up.
+    TempleOrderEventRegistry,
     RefundProcessor,
     AdminRefundsService,
     InvoiceService,
@@ -114,6 +123,7 @@ import { SlotAvailabilityService } from './slots/slot-availability.service.js';
     BookingTransitions,
     PaymentsService,
     PaymentWebhookProcessor,
+    TempleOrderEventRegistry,
     RefundProcessor,
     InvoiceService,
     CreditNoteService,

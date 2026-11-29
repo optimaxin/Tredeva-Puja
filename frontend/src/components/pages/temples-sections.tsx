@@ -11,7 +11,10 @@ import {
   type SampleTemple,
   type TemplePujaMode,
 } from "@/content/sample/pages";
+import { TempleDirectory } from "@/components/temples/temple-directory";
+import type { DeityLabel } from "@/components/temples/temple-card";
 import { Link } from "@/i18n/navigation";
+import type { TempleSummary } from "@/lib/temples/types";
 import { cn } from "@/lib/utils";
 import { formatRupees, pick } from "./format";
 import { IllusRecorded, IllusVideo, TempleSilhouette, WobblyLine } from "./illustrations";
@@ -24,7 +27,7 @@ import { TemplePujaScene } from "./temple-puja-scene";
  * Everything here is "coming later" and says so; nothing is invented in production.
  */
 
-export function TemplesHero() {
+export function TemplesHero({ live = false }: { live?: boolean }) {
   const t = useTranslations("pages.temples.hero");
   return (
     <Section
@@ -40,16 +43,16 @@ export function TemplesHero() {
       innerClassName="grid items-center gap-12 lg:grid-cols-12 lg:gap-8"
     >
       <div className="enter flex flex-col items-start gap-6 lg:col-span-7">
-        <Badge variant="gold">{t("badge")}</Badge>
+        <Badge variant="gold">{live ? t("badgeLive") : t("badge")}</Badge>
         <SectionHeading
           as="h1"
           size="display"
           eyebrow={t("eyebrow")}
           title={t("title")}
-          lead={t("lead")}
+          lead={live ? t("leadLive") : t("lead")}
         />
         <Button asChild size="lg" variant="secondary" fullWidthMobile className="mt-2">
-          <a href="#how">{t("cta")}</a>
+          <a href={live ? "#temples" : "#how"}>{live ? t("ctaLive") : t("cta")}</a>
         </Button>
       </div>
       <div className="enter lg:col-span-5 lg:translate-y-4 lg:-rotate-1">
@@ -113,7 +116,7 @@ export function TemplesCompare() {
 
 const flowSteps = ["s1", "s2", "s3", "s4"] as const;
 
-export function TemplesHow() {
+export function TemplesHow({ live = false }: { live?: boolean }) {
   const t = useTranslations("pages.temples.how");
   const tm = useTranslations("pages.temples.modes");
   return (
@@ -132,11 +135,17 @@ export function TemplesHow() {
       <div className="grid gap-12 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-32">
-            <SectionHeading eyebrow={t("eyebrow")} title={t("title")} lead={t("lead")} />
-            <p className="mt-6 flex items-center gap-3 type-label text-ctx-muted">
-              <Lotus aria-hidden="true" className="h-auto w-8 shrink-0 text-gold" />
-              {t("status")}
-            </p>
+            <SectionHeading
+              eyebrow={t("eyebrow")}
+              title={t("title")}
+              lead={live ? t("leadLive") : t("lead")}
+            />
+            {live ? null : (
+              <p className="mt-6 flex items-center gap-3 type-label text-ctx-muted">
+                <Lotus aria-hidden="true" className="h-auto w-8 shrink-0 text-gold" />
+                {t("status")}
+              </p>
+            )}
           </div>
         </div>
         <RevealStagger
@@ -290,20 +299,56 @@ function TempleCardSmall({ temple, locale }: { temple: SampleTemple; locale: str
  * Temples and their pujas: sample cards in sample mode, an honest "none listed yet"
  * otherwise. Ends with the cross-link strip to Chadava.
  */
-export function TemplesList({ sample, locale }: { sample: boolean; locale: string }) {
+export function TemplesList({
+  sample,
+  locale,
+  live,
+}: {
+  /** Invented sample temples (dev only; never once the API answered, decision 13). */
+  sample: boolean;
+  locale: string;
+  /** Set when the API answered: the real directory, or an honest empty state. */
+  live?: { temples: TempleSummary[]; deities: DeityLabel[] };
+}) {
   const t = useTranslations("pages.temples.list");
   const tx = useTranslations("pages.temples.cross");
   const [big, ...small] = sampleTemples;
 
   return (
     <Section
+      id="temples"
       variant="cream"
-      size={sample ? "default" : "compact"}
-      pattern={sample ? false : "lotus"}
+      size={sample || live ? "default" : "compact"}
+      pattern={sample || (live && live.temples.length > 0) ? false : "lotus"}
       patternPosition="bottom-right"
       innerClassName="flex flex-col gap-10"
     >
-      {sample ? (
+      {live && live.temples.length > 0 ? (
+        <>
+          <Reveal className="flex flex-col items-start gap-4">
+            <SectionHeading
+              eyebrow={t("eyebrow")}
+              title={t("liveTitle")}
+              lead={t("liveLead")}
+            />
+          </Reveal>
+          <TempleDirectory temples={live.temples} deities={live.deities} />
+        </>
+      ) : live ? (
+        <Reveal
+          className="grid items-center gap-8 md:grid-cols-12"
+          data-testid="temples-empty"
+        >
+          <TempleSilhouette
+            aria-hidden="true"
+            className="h-32 w-auto text-gold-ink md:col-span-3"
+          />
+          <div className="flex flex-col items-start gap-4 md:col-span-9">
+            <h2 className="type-h2 text-ctx-heading">{t("emptyTitle")}</h2>
+            <p className="type-body text-ctx-body measure">{t("emptyBody")}</p>
+          </div>
+        </Reveal>
+      ) : sample ? (
         <>
           <Reveal className="flex flex-col items-start gap-4">
             <SampleTag />

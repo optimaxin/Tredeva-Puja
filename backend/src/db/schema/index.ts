@@ -15,5 +15,7 @@ export * from './hiring.js';
 export * from './catalog.js';
 export * from './bookings.js';
 export * from './seller.js';
+export * from './temples.js';
+export * from './temple-pujas.js';
 export * from './dispatch.js';
 export * from './realtime.js';

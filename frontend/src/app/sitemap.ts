@@ -4,6 +4,7 @@ import { getCategories, getDeities, getFestivals, getPujaSlugs } from "@/lib/cat
 import { indexablePaths } from "@/lib/indexable";
 import { SHOW_SAMPLE_CONTENT } from "@/lib/sample-content";
 import { getAppUrl } from "@/lib/site";
+import { getAllTemples } from "@/lib/temples/api";
 
 // Rebuilt at most every 5 minutes, like the catalog pages themselves.
 export const revalidate = 300;
@@ -55,6 +56,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const d of deities.items.filter((d) => d.pujaCount > 0)) {
         entries.push({ path: `/deity/${d.slug}`, priority: 0.6 });
       }
+    }
+    // Real temples only (never fixtures): the list page once at least one is bookable, then each detail page.
+    const temples = await getAllTemples();
+    if (temples.status === "ok" && temples.data.length > 0) {
+      entries.push({ path: "/temples", priority: 0.8 });
+      for (const t of temples.data)
+        entries.push({ path: `/temples/${t.slug}`, priority: 0.7 });
     }
     if (festivals.items.length > 0) {
       entries.push({ path: "/festivals", priority: 0.6 });

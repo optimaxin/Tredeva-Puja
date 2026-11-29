@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useId, useState, type KeyboardEvent } from "react";
+import { useCallback, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   ErrorNotice,
   ListSkeleton,
@@ -54,14 +54,26 @@ export function PlaceholderBanner({ which }: { which: ("config" | "refundPolicy"
  * One versioned config (pricing or refund policy): the generic editor, a note, and the
  * "confirmed by business" tick that is the only way to clear the placeholder flag.
  */
-function ConfigPanel({
+export function ConfigPanel({
   response,
   save,
   onSaved,
+  hiddenKeys,
+  renderExtra,
+  saveBlocked = false,
 }: {
   response: ConfigResponse;
   save: (input: SaveConfigInput) => Promise<ConfigResponse>;
   onSaved: (next: ConfigResponse) => void;
+  /** Top-level keys the generic editor leaves out (a screen edits them itself in `renderExtra`). */
+  hiddenKeys?: readonly string[];
+  /** Extra editors for the hidden keys, shown between the generic editor and the note. */
+  renderExtra?: (
+    data: Record<string, unknown>,
+    setData: (next: Record<string, unknown>) => void,
+  ) => ReactNode;
+  /** An extra editor holds an invalid entry: Save stays off until it is fixed. */
+  saveBlocked?: boolean;
 }) {
   const current = response.active;
   const t = useTranslations("admin.pricing");
@@ -110,7 +122,28 @@ function ConfigPanel({
           <Badge variant="success">{t("confirmed")}</Badge>
         )}
       </div>
-      <ConfigEditor value={data} onChange={setData} />
+      <ConfigEditor
+        value={
+          hiddenKeys
+            ? Object.fromEntries(
+                Object.entries(data).filter(([k]) => !hiddenKeys.includes(k)),
+              )
+            : data
+        }
+        onChange={(next) =>
+          setData(
+            hiddenKeys
+              ? {
+                  ...Object.fromEntries(
+                    Object.entries(data).filter(([k]) => hiddenKeys.includes(k)),
+                  ),
+                  ...next,
+                }
+              : next,
+          )
+        }
+      />
+      {renderExtra?.(data, setData)}
       <Field label={t("note")} hint={t("noteHint")}>
         {(p) => (
           <Input
@@ -160,7 +193,7 @@ function ConfigPanel({
         onClick={submit}
         loading={busy}
         loadingLabel={t("saving")}
-        disabled={!dirty}
+        disabled={!dirty || saveBlocked}
       >
         {t("save")}
       </Button>
