@@ -219,6 +219,42 @@
     "adminSettlements": {
       "title": "Settlement report",
       "description": "Per-temple totals and CSV export."
+    },
+    "adminLibrary": {
+      "title": "Recorded library",
+      "description": "Upload, annotate and publish puja videos."
+    },
+    "adminLibraryVideo": {
+      "title": "Edit video",
+      "description": "Details, upload, poster, markers and publishing for one video."
+    },
+    "adminSubscriptions": {
+      "title": "Subscriptions",
+      "description": "Premium subscriptions, plan sync and complimentary grants."
+    },
+    "adminSubscription": {
+      "title": "Subscription",
+      "description": "One subscription and its charges."
+    },
+    "adminLiveSessions": {
+      "title": "Live sessions",
+      "description": "Live video sessions of online bookings."
+    },
+    "adminLiveSession": {
+      "title": "Live session",
+      "description": "Events, network checks and recording of one session."
+    },
+    "accountSubscription": {
+      "title": "Subscription",
+      "description": "Your premium membership and payments."
+    },
+    "bookingLive": {
+      "title": "Live video puja",
+      "description": "Join your live video puja."
+    },
+    "panditJobLive": {
+      "title": "Live video puja",
+      "description": "Join the live video puja."
     }
   },
   "common": {
@@ -255,7 +291,8 @@
     "myAddresses": "My addresses",
     "myFamily": "My family",
     "myOfferings": "My offerings",
-    "myTempleBookings": "My temple pujas"
+    "myTempleBookings": "My temple pujas",
+    "library": "Library"
   },
   "auth": {
     "signIn": "Sign in",
@@ -1180,7 +1217,27 @@
     "SLOT_CAPACITY_BELOW_BOOKED": "The capacity can’t be lower than the seats already taken.",
     "BOOKING_NOT_REFUNDABLE": "This booking can’t be refunded in its current state.",
     "BOOKING_NOT_CANCELLABLE": "This booking can’t be cancelled this way. Refund a confirmed booking instead.",
-    "SETTLEMENT_TOO_LARGE": "There are too many transactions in this range. Choose a shorter period."
+    "SETTLEMENT_TOO_LARGE": "There are too many transactions in this range. Choose a shorter period.",
+    "LIVE_NOT_OPEN": "The room is not open yet. It opens 15 minutes before the puja.",
+    "LIVE_NOT_ONLINE_BOOKING": "Live video is only for online bookings.",
+    "LIVE_ALREADY_STARTED": "The session has already started, so this can no longer be changed.",
+    "LIVE_NOT_CONFIGURED": "Live video is not available right now. Please try again later.",
+    "RECORDING_NOT_AVAILABLE": "There is no recording available for this session.",
+    "VIDEO_NOT_FOUND": "We could not find that video.",
+    "VIDEO_NOT_READY": "This video is still being prepared.",
+    "PREMIUM_REQUIRED": "This video is for premium members.",
+    "UPLOAD_TOO_LARGE": "That file is larger than the upload limit.",
+    "UPLOAD_TYPE_UNSUPPORTED": "That file type is not supported. Use MP4, MOV or WebM.",
+    "MARKERS_INVALID": "The markers are not valid. Check for overlaps and times past the end of the video.",
+    "BOOKMARK_LIMIT": "You have reached the limit of 100 bookmarks. Delete one to add another.",
+    "LIBRARY_NOT_CONFIGURED": "The video library is not available right now. Please try again later.",
+    "PLAN_NOT_AVAILABLE": "That plan is not available right now.",
+    "SUBSCRIPTION_EXISTS": "You already have a subscription.",
+    "SUBSCRIPTION_NOT_FOUND": "We could not find that subscription.",
+    "SUBSCRIPTIONS_NOT_CONFIGURED": "Subscriptions are not available right now. Please try again later.",
+    "LIVE_RECORDING_DISABLED": "Recording is not available right now.",
+    "RECORDING_STORAGE_UNAVAILABLE": "The recording storage is not reachable right now. Please try again in a moment.",
+    "LIVE_SESSION_NOT_FOUND": "We could not find that live session."
   },
   "account": {
     "title": "Your account",
@@ -1192,7 +1249,8 @@
       "bookings": "Bookings",
       "notifications": "Notifications",
       "offerings": "Offerings",
-      "templeBookings": "Temple pujas"
+      "templeBookings": "Temple pujas",
+      "subscription": "Subscription"
     },
     "common": {
       "required": "Required fields are marked with an asterisk.",
@@ -1812,7 +1870,10 @@
       "temples": "Temples",
       "templeBookings": "Temple bookings",
       "chadawa": "Chadawa",
-      "settlements": "Settlements"
+      "settlements": "Settlements",
+      "library": "Recorded library",
+      "subscriptions": "Subscriptions",
+      "liveSessions": "Live sessions"
     },
     "status": {
       "pending": "Application in progress",
@@ -3081,7 +3142,8 @@
       "pricing": "Pricing",
       "dispatch": "Dispatch",
       "trust": "Trust and safety",
-      "temples": "Temples and chadawa"
+      "temples": "Temples and chadawa",
+      "library": "Library and subscriptions"
     },
     "lockedHint": "Needed by the other pandit features you chose.",
     "items": {
@@ -3168,6 +3230,14 @@
       "chadawa_manage": {
         "label": "Manage chadawa",
         "description": "See chadawa transactions, refund an offering (the transfer to the temple is reversed first) and send a receipt again. Every action is recorded."
+      },
+      "library_manage": {
+        "label": "Manage the recorded library",
+        "description": "Upload videos, edit their details and markers, and publish or unpublish them."
+      },
+      "subscriptions_manage": {
+        "label": "Manage subscriptions",
+        "description": "See and cancel premium subscriptions, sync plans with Razorpay and give complimentary premium access."
       }
     }
   },
@@ -4658,5 +4728,643 @@
         "feeGst": "GST in the fee"
       }
     }
+  },
+  "library": {
+    "meta": {
+      "title": "Puja video library: learn rituals step by step",
+      "description": "Watch recorded pujas with mantras in Devanagari, transliteration and meaning, step markers and your own bookmarks.",
+      "videoTitle": "{title}: puja video",
+      "videoDescription": "Watch {title} with mantras and step-by-step guidance."
+    },
+    "hero": {
+      "crumb": "Library",
+      "eyebrow": "Recorded pujas",
+      "title": "Learn the ritual, one step at a time",
+      "lead": "Mantras on screen in Devanagari with transliteration and meaning, steps you can jump to, and your place saved."
+    },
+    "filters": {
+      "label": "Find a video",
+      "search": "Search videos",
+      "searchPlaceholder": "Search by name, for example Ganesh",
+      "deity": "Deity",
+      "puja": "Puja",
+      "festival": "Festival",
+      "difficulty": "Difficulty",
+      "access": "Access",
+      "all": "All",
+      "accessAll": "All videos",
+      "free": "Free",
+      "premium": "Premium",
+      "clear": "Clear filters"
+    },
+    "difficulty": {
+      "beginner": "Beginner",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced"
+    },
+    "card": {
+      "free": "Free",
+      "premium": "Premium",
+      "minutes": "{minutes} min",
+      "watched": "Watched"
+    },
+    "list": {
+      "label": "Videos",
+      "loading": "Loading videos…",
+      "error": "We could not load the videos.",
+      "retry": "Try again",
+      "empty": "No videos are published yet. Please check back soon.",
+      "emptyFiltered": "No videos match these filters. Try removing one.",
+      "loadMore": "Show more"
+    },
+    "continue": {
+      "title": "Continue watching"
+    },
+    "detail": {
+      "crumb": "Library",
+      "about": "About this video",
+      "more": "More videos"
+    },
+    "player": {
+      "region": "Video player",
+      "play": "Play",
+      "pause": "Pause",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "seek": "Seek",
+      "quality": "Quality",
+      "auto": "Auto",
+      "autoWith": "Auto ({height}p)",
+      "language": "Mantra language: {language}. Press to switch.",
+      "languageHi": "Hindi",
+      "languageEn": "English",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen",
+      "loading": "Loading…",
+      "reconnecting": "Renewing the connection…",
+      "error": "The video could not be played.",
+      "retry": "Try again",
+      "shortcuts": "Keys: Space play or pause, arrows seek 5 seconds, Shift plus arrows jump a step, M mute, L language, F full screen."
+    },
+    "steps": {
+      "title": "Steps",
+      "previous": "Previous step",
+      "next": "Next step",
+      "hint": "Tap a step to jump to it."
+    },
+    "bookmarks": {
+      "title": "Bookmarks",
+      "signInBody": "Sign in to save bookmarks and jump back to them later.",
+      "signIn": "Sign in",
+      "labelField": "Bookmark note",
+      "labelPlaceholder": "Note (optional)",
+      "addAt": "Bookmark at {time}",
+      "limit": "You have reached the limit of 100 bookmarks. Delete one to add another.",
+      "empty": "No bookmarks yet.",
+      "noLabel": "Bookmark",
+      "delete": "Delete bookmark at {time}"
+    },
+    "paywall": {
+      "title": "This video is for premium members",
+      "body": "Join premium to watch every video in the library, with your progress saved.",
+      "from": "From {price} {period}",
+      "perMonth": "per month",
+      "perYear": "per year",
+      "cta": "See premium plans"
+    },
+    "signin": {
+      "title": "Sign in to watch",
+      "body": "This is a premium video. Sign in so we can check your membership.",
+      "cta": "Sign in"
+    },
+    "unavailable": {
+      "title": "This video is not available right now",
+      "body": "It may still be processing. Please try again in a little while."
+    },
+    "end": {
+      "title": "What next?",
+      "watchAgain": "Watch again",
+      "bookLive": {
+        "title": "Have it performed for you",
+        "body": "Book a live session with a verified pandit for this puja.",
+        "cta": "Book a live session"
+      },
+      "samagri": {
+        "title": "Get the samagri",
+        "body": "Order the items this puja needs.",
+        "cta": "Order samagri"
+      },
+      "next": "Up next"
+    }
+  },
+  "premium": {
+    "meta": {
+      "title": "Premium membership",
+      "description": "Watch every video in the puja library. Monthly or yearly, cancel any time."
+    },
+    "hero": {
+      "crumb": "Premium",
+      "eyebrow": "Premium",
+      "title": "Every video in the library",
+      "lead": "One membership for the whole recorded puja library. Cancel any time and keep access until the period you paid for ends."
+    },
+    "perksLabel": "What premium includes",
+    "perks": {
+      "library": "Every premium video in the library",
+      "mantras": "Mantras on screen with transliteration and meaning",
+      "resume": "Pick up exactly where you stopped",
+      "bookmarks": "Bookmarks for the moments you want to return to",
+      "cancel": "Cancel at the end of any billing period"
+    },
+    "checkoutDescription": "Premium membership",
+    "noPlans": "Plans are not available right now. Please check back soon.",
+    "fineprint": "Payments are processed by Razorpay and renew automatically until you cancel. Your receipt is a payment receipt, not a tax invoice.",
+    "plan": {
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "perMonth": "per month",
+      "perYear": "per year",
+      "perMonthEquivalent": "About {price} a month",
+      "cancelAnytime": "Cancel at the end of any month",
+      "save": "Save {percent}%",
+      "choose": "Choose this plan",
+      "signIn": "Sign in to subscribe",
+      "starting": "Opening checkout…"
+    },
+    "flow": {
+      "confirming": "Thank you. We are confirming your payment with the bank. This usually takes a few seconds. Please keep this page open.",
+      "done": "You are a premium member. Welcome!",
+      "alreadyPremium": "You already have premium access.",
+      "watch": "Open the library",
+      "manage": "Manage subscription",
+      "late": "Your payment is taking longer to confirm than usual. You will get access as soon as it is confirmed; there is no need to pay again.",
+      "closed": "Checkout was closed before payment. You can choose a plan again whenever you like.",
+      "failed": "The payment did not go through: {reason}"
+    },
+    "phone": {
+      "title": "Verify your phone number to subscribe",
+      "description": "We need a verified number on your account before a subscription can start. You only do this once."
+    }
+  },
+  "subscription": {
+    "pageTitle": "Subscription",
+    "lead": "Your premium membership and payments.",
+    "loading": "Loading your subscription…",
+    "retry": "Try again",
+    "loadError": "We could not load your subscription.",
+    "title": "Premium membership",
+    "plan": "Plan",
+    "renewsOn": "Renews on",
+    "endsOn": "Access until",
+    "haltedNote": "The last payment failed, so renewal is paused. Your access continues until the end of the period you paid for.",
+    "none": {
+      "title": "You are not a premium member yet",
+      "body": "Premium unlocks every video in the library.",
+      "cta": "See premium plans"
+    },
+    "status": {
+      "created": "Not started",
+      "authenticated": "Starting",
+      "active": "Active",
+      "pending": "Payment pending",
+      "halted": "Payment failed",
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "paused": "Paused"
+    },
+    "plans": {
+      "premium_monthly": "Premium monthly",
+      "premium_yearly": "Premium yearly"
+    },
+    "grant": {
+      "badge": "Complimentary",
+      "until": "You have complimentary premium access until {date}.",
+      "body": "You have complimentary premium access."
+    },
+    "cancel": {
+      "cta": "Cancel subscription",
+      "confirmTitle": "Confirm cancellation",
+      "confirmBody": "Your premium access stays active until {date}. It will not renew after that.",
+      "confirm": "Yes, cancel at the end of the period",
+      "keep": "Keep my subscription",
+      "working": "Cancelling…",
+      "done": "Your subscription will end at the close of the period you paid for.",
+      "scheduled": "Cancelled. Your access continues until {date}."
+    },
+    "charges": {
+      "title": "Payments",
+      "empty": "No payments yet.",
+      "pending": "Pending",
+      "note": "These are payment receipts, not tax invoices.",
+      "status": {
+        "captured": "Paid",
+        "failed": "Failed",
+        "refunded": "Refunded",
+        "pending": "Pending"
+      }
+    }
+  },
+  "liveVideo": {
+    "title": "Live video puja",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "loadError": "We could not load this session.",
+    "back": "Back",
+    "backToBooking": "Back to booking",
+    "joinError": "We could not join the room.",
+    "connecting": "Connecting…",
+    "notOnline": {
+      "title": "This is not an online booking",
+      "body": "Live video is only available for online pujas."
+    },
+    "notOpen": {
+      "title": "The room is not open yet",
+      "body": "The room opens at {time}, 15 minutes before the puja.",
+      "bodyNoTime": "The room opens 15 minutes before the puja.",
+      "timer": "Time until the room opens",
+      "hint": "Keep this page open. It updates by itself when the room opens."
+    },
+    "blocked": {
+      "title": "Not ready to join yet",
+      "body": "The booking is not in a state that allows joining. This usually means the pandit has not been assigned yet."
+    },
+    "closed": {
+      "title": "This session has ended",
+      "body": "The room is closed. If a recording was made and both of you agreed to it, it appears on the booking page."
+    },
+    "ended": {
+      "title": "You left the room",
+      "body": "You can rejoin while the room is still open.",
+      "rejoin": "Rejoin"
+    },
+    "ready": {
+      "title": "Get ready to join",
+      "body": "Check your connection, choose whether the session may be recorded, then join.",
+      "joinVideo": "Join with video",
+      "joinVideoAnyway": "Join with video anyway",
+      "joinAudio": "Join audio only",
+      "permissions": "Your browser will ask for permission to use the camera and microphone. You can switch to audio only at any time."
+    },
+    "check": {
+      "title": "Connection test",
+      "start": "Test my connection",
+      "again": "Test again",
+      "running": "Testing your connection. This takes a few seconds…",
+      "metric": {
+        "down": "Download",
+        "up": "Upload",
+        "rtt": "Delay"
+      },
+      "verdict": {
+        "good": "Your connection is good for video.",
+        "audio_only": "Your connection is fair. Audio only will be more reliable.",
+        "poor": "Your connection is weak. Try audio only, or move closer to your router."
+      },
+      "offline": "We could not send the result to the server, so this verdict is from your device only."
+    },
+    "consent": {
+      "title": "Recording",
+      "labelCustomer": "I agree that this session may be recorded and kept for 90 days. I can download the recording from my booking.",
+      "labelPandit": "I agree that this session may be recorded and kept for 90 days.",
+      "both": "Both of you agreed. The session will be recorded.",
+      "waitingOther": "Recording starts only if the other person agrees too.",
+      "off": "The session will not be recorded. You can change this until the session starts.",
+      "locked": "The session has started, so this can no longer be changed."
+    },
+    "room": {
+      "connecting": "Connecting to the room…",
+      "reconnecting": "Your connection dropped. Reconnecting…",
+      "waiting": "Waiting for {name} to join…",
+      "pandit": "the pandit",
+      "customer": "the customer",
+      "you": "Your camera",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "audioOnly": "Audio only",
+      "videoOn": "Turn video on",
+      "leave": "Leave",
+      "keepInMind": "Back to booking details",
+      "audioOnlyThem": "{name} joined with audio only.",
+      "noVideoThem": "{name}’s camera is off.",
+      "fallback": {
+        "poor-network": "Your connection got weak, so we switched to audio only to keep the session going. You can turn video back on when it improves.",
+        "camera-denied": "The camera could not be used, so you are in audio only.",
+        "manual": "You are in audio only."
+      },
+      "failure": {
+        "mic-denied": "The microphone is blocked, so they cannot hear you. Allow the microphone in your browser’s site settings, then press Unmute.",
+        "camera-denied": "The camera is blocked. Allow the camera in your browser’s site settings to use video.",
+        "devices-denied": "The camera and microphone are blocked. Allow them in your browser’s site settings to be seen and heard.",
+        "no-device": "No camera or microphone was found on this device.",
+        "other": "We could not start your camera or microphone."
+      }
+    },
+    "card": {
+      "title": "Live video puja",
+      "open": "The room is open. You can join now.",
+      "opensAt": "The room opens at {time}, 15 minutes before your puja.",
+      "later": "The room opens 15 minutes before your puja.",
+      "join": "Join live video",
+      "details": "Session details",
+      "recordingReady": "The recording of your session is ready. The link works for 15 minutes each time.",
+      "download": "Download recording",
+      "preparing": "Preparing…"
+    }
+  },
+  "adminLibrary": {
+    "title": "Recorded library",
+    "lead": "Upload a source video, add steps and mantras, preview it, then publish.",
+    "new": "New video",
+    "newTitle": "New video",
+    "create": "Create draft",
+    "filterStatus": "Status",
+    "all": "All",
+    "search": "Search by title",
+    "loading": "Loading videos…",
+    "loadError": "We could not load the videos.",
+    "retry": "Try again",
+    "empty": "No videos yet. Create the first draft.",
+    "untitled": "Untitled",
+    "premium": "Premium",
+    "free": "Free",
+    "minutes": "{minutes} min",
+    "loadMore": "Show more",
+    "status": {
+      "draft": "Draft",
+      "uploading": "Uploading",
+      "processing": "Processing",
+      "ready": "Ready to publish",
+      "published": "Published",
+      "failed": "Failed",
+      "archived": "Archived"
+    },
+    "transcode": {
+      "queued": "Queued",
+      "running": "Encoding",
+      "succeeded": "Encoded",
+      "failed": "Encoding failed"
+    },
+    "form": {
+      "titleEn": "Title (English)",
+      "titleHi": "Title (Hindi)",
+      "descriptionEn": "Description (English)",
+      "descriptionHi": "Description (Hindi)",
+      "deity": "Deity",
+      "puja": "Puja",
+      "festival": "Festival",
+      "difficulty": "Difficulty",
+      "access": "Access",
+      "free": "Free",
+      "premium": "Premium",
+      "none": "None",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "titleRequired": "Enter a title in at least one language."
+    },
+    "editor": {
+      "loading": "Loading the video…",
+      "retry": "Try again",
+      "loadError": "We could not load this video.",
+      "back": "All videos",
+      "untitled": "Untitled",
+      "metadata": "Details",
+      "save": "Save details",
+      "saved": "Details saved."
+    },
+    "upload": {
+      "title": "Source video",
+      "lead": "The file goes straight from your browser to storage. It is then encoded into 480p, 720p and 1080p (never above the source height).",
+      "choose": "Choose video file",
+      "replace": "Replace video file",
+      "types": "MP4, MOV or WebM.",
+      "presigning": "Preparing the upload…",
+      "uploading": "Uploading {name}: {percent}%",
+      "progress": "Upload progress",
+      "cancel": "Cancel upload",
+      "confirming": "Checking the upload and starting the encode…",
+      "problem": {
+        "type": "This file type is not supported. Use MP4, MOV or WebM.",
+        "empty": "This file is empty.",
+        "too-large": "This file is too large. The limit is {max}."
+      },
+      "failedNetwork": "The upload was interrupted. Check your connection and try again.",
+      "failedStatus": "The storage service refused the upload (status {status}). The link may have expired or the bucket may not allow this site; try again.",
+      "transcode": {
+        "title": "Encoding",
+        "queued": "Queued",
+        "running": "In progress",
+        "succeeded": "Done",
+        "failed": "Failed",
+        "attempts": "Attempts: {count}"
+      },
+      "renditions": "Renditions: {list}",
+      "retry": "Retry encoding",
+      "retrying": "Retrying…"
+    },
+    "poster": {
+      "title": "Poster image",
+      "alt": "Current poster",
+      "none": "No poster yet. A poster is needed to publish.",
+      "choose": "Choose poster",
+      "replace": "Replace poster",
+      "uploading": "Uploading…",
+      "problem": {
+        "type": "Use a JPEG, PNG or WebP image.",
+        "size": "The image must be 5 MB or smaller."
+      }
+    },
+    "markers": {
+      "title": "Steps and mantras",
+      "lead": "Times are minutes and seconds (for example 1:05). Mantras need an end time. Markers of the same kind must not overlap. At most {max} markers.",
+      "stepsTitle": "Steps",
+      "mantrasTitle": "Mantras",
+      "addStep": "Add step",
+      "addMantra": "Add mantra",
+      "empty": "None yet.",
+      "start": "Starts at",
+      "end": "Ends at",
+      "endOptional": "Ends at (optional)",
+      "timeHint": "m:ss or h:mm:ss",
+      "titleHi": "Title (Hindi)",
+      "titleEn": "Title (English)",
+      "textHi": "Mantra (Devanagari)",
+      "textEn": "Meaning (English)",
+      "transliteration": "Transliteration",
+      "remove": "Remove",
+      "problem": {
+        "start-invalid": "The start time is not a valid time.",
+        "end-invalid": "The end time is not a valid time.",
+        "end-required": "A mantra needs an end time.",
+        "end-before-start": "The end must be after the start.",
+        "beyond-duration": "This time is past the end of the video.",
+        "overlap": "This overlaps another marker of the same kind.",
+        "text-required": "Enter the mantra in Devanagari.",
+        "title-required": "Enter the title in both Hindi and English."
+      },
+      "tooMany": "Too many markers. The limit is {max}.",
+      "save": "Save markers",
+      "saving": "Saving…",
+      "saved": "Markers saved.",
+      "fixFirst": "Fix {count} problem(s) before saving."
+    },
+    "publish": {
+      "title": "Publish",
+      "body": "Publishing needs a ready video, titles and descriptions in both languages, at least one step and a poster. Preview it first.",
+      "publishedBody": "This video is live in the library.",
+      "notReady": "The video is not ready yet. Upload a source file and wait for the encode to finish.",
+      "missingTitle": "Not ready to publish. Still missing:",
+      "missing": {
+        "poster": "A poster image",
+        "steps": "At least one step marker",
+        "titles": "Titles in both languages",
+        "descriptions": "Descriptions in both languages",
+        "ready": "A finished encode"
+      },
+      "publish": "Publish video",
+      "unpublish": "Unpublish video",
+      "working": "Working…"
+    }
+  },
+  "adminSubscriptions": {
+    "title": "Subscriptions",
+    "filterStatus": "Status",
+    "all": "All",
+    "loading": "Loading subscriptions…",
+    "retry": "Try again",
+    "loadError": "We could not load subscriptions.",
+    "empty": "No subscriptions match.",
+    "loadMore": "Show more",
+    "periodEnd": "period ends {date}",
+    "status": {
+      "created": "Not started",
+      "authenticated": "Starting",
+      "active": "Active",
+      "pending": "Payment pending",
+      "halted": "Payment failed",
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "paused": "Paused"
+    },
+    "plans": {
+      "title": "Razorpay plans",
+      "body": "Creates the monthly and yearly plans in Razorpay from the plan rows. Plans cannot be edited there afterwards, so run this only when the plan rows are final.",
+      "sync": "Sync plans",
+      "syncing": "Syncing…",
+      "synced": "synced",
+      "notSynced": "not synced"
+    },
+    "grants": {
+      "title": "Complimentary premium",
+      "body": "Give a user premium access until a date, with a reason. It is recorded and can be revoked.",
+      "userId": "User ID",
+      "until": "Until (IST)",
+      "reason": "Reason",
+      "grant": "Grant premium",
+      "granting": "Granting…",
+      "granted": "Premium granted.",
+      "revoked": "Grant revoked.",
+      "revoke": "Revoke",
+      "problem": {
+        "user": "Enter the user ID.",
+        "until": "Choose a date and time in the future.",
+        "reason": "Give a reason (at least 3 characters)."
+      }
+    },
+    "detail": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We could not load this subscription.",
+      "back": "All subscriptions",
+      "plan": "Plan",
+      "user": "User",
+      "provider": "Razorpay subscription",
+      "created": "Created",
+      "periodEnd": "Current period ends",
+      "cancelAtCycleEnd": "Cancels at period end",
+      "yes": "Yes",
+      "no": "No",
+      "confirmTitle": "Confirm cancellation",
+      "confirmCycle": "Cancel at the end of the paid period? The member keeps access until then.",
+      "confirmNow": "Cancel immediately? Provider rules decide whether access ends now.",
+      "confirm": "Yes, cancel",
+      "keep": "Keep it",
+      "working": "Cancelling…",
+      "cancelCycle": "Cancel at period end",
+      "cancelNow": "Cancel now",
+      "cancelledCycle": "Set to cancel at the end of the period.",
+      "cancelledNow": "Cancellation requested.",
+      "charges": "Charges",
+      "noCharges": "No charges yet.",
+      "grants": "Complimentary grants",
+      "revokeGrant": "Revoke"
+    }
+  },
+  "adminLive": {
+    "title": "Live sessions",
+    "lead": "Online bookings and their rooms. Open one to see its events, network checks and recording.",
+    "filterState": "State",
+    "all": "All",
+    "loading": "Loading sessions…",
+    "loadError": "We could not load sessions.",
+    "retry": "Try again",
+    "empty": "No sessions match.",
+    "loadMore": "Show more",
+    "recording": "Recording",
+    "state": {
+      "scheduled": "Scheduled",
+      "open": "Room open",
+      "live": "Live",
+      "ended": "Ended",
+      "failed": "Failed"
+    },
+    "recordingState": {
+      "none": "None",
+      "starting": "Starting",
+      "recording": "Recording",
+      "processing": "Processing",
+      "ready": "Ready",
+      "failed": "Failed",
+      "deleted": "Deleted"
+    },
+    "detail": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We could not load this session.",
+      "back": "All sessions",
+      "room": "Room",
+      "scheduledFor": "Scheduled for",
+      "openedAt": "Room opened",
+      "startedAt": "Started",
+      "endedAt": "Ended",
+      "customerConsent": "Customer agreed to recording",
+      "panditConsent": "Pandit agreed to recording",
+      "recording": "Recording",
+      "recordingExpires": "Recording is deleted on",
+      "yes": "Yes",
+      "no": "No",
+      "delete": "Delete recording",
+      "deleteTitle": "Delete recording",
+      "deleteConfirm": "Delete recording",
+      "keep": "Keep it",
+      "deleting": "Deleting…",
+      "deleted": "Recording deleted.",
+      "reason": "Reason",
+      "reasonHint": "Recorded with your name. This cannot be undone.",
+      "reasonRequired": "Give a reason (at least 3 characters).",
+      "checks": "Network checks",
+      "noChecks": "No network checks recorded.",
+      "events": "Events",
+      "noEvents": "No events yet.",
+      "verdict": {
+        "good": "Good",
+        "audio_only": "Audio only",
+        "poor": "Poor"
+      },
+      "customerJoined": "Customer joined",
+      "panditJoined": "Pandit joined",
+      "bookingStatus": "Booking status"
+    },
+    "date": "Day",
+    "dateHint": "The IST day of the booking."
   }
 }

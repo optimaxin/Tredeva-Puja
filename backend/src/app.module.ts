@@ -21,12 +21,15 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { ChadawaModule } from './modules/chadawa/chadawa.module.js';
 import { ChatModule } from './modules/chat/chat.module.js';
 import { DispatchModule } from './modules/dispatch/dispatch.module.js';
+import { LibraryModule } from './modules/library/library.module.js';
+import { LiveVideoModule } from './modules/live-video/live-video.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { PanditsModule } from './modules/pandits/pandits.module.js';
 import { RealtimeModule } from './modules/realtime/realtime.module.js';
 import { SettlementsModule } from './modules/settlements/settlements.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
 import { TemplePujasModule } from './modules/temple-pujas/temple-pujas.module.js';
+import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
 import { TemplesModule } from './modules/temples/temples.module.js';
 import { TrackingModule } from './modules/tracking/tracking.module.js';
 import { TrustModule } from './modules/trust/trust.module.js';
@@ -77,6 +80,12 @@ import { WorkersModule } from './workers/workers.module.js';
     // Slice 7b: temple puja calendar, booking, stream links, and per-temple settlement reports.
     TemplePujasModule,
     SettlementsModule,
+    // Slice 8a: live video puja (join window, video token, dual recording consent, LiveKit room/egress/webhook, retention).
+    LiveVideoModule,
+    // Slice 8c: premium subscriptions (Razorpay Subscriptions), subscription.* webhook events, hourly reconcile, ENTITLEMENT_SERVICE.
+    SubscriptionsModule,
+    // Slice 8b: recorded library (public list, playback authorisation, admin upload + transcode queue).
+    LibraryModule,
     WorkersModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],

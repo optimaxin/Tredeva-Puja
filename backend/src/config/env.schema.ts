@@ -254,6 +254,60 @@ export const envSchema = z
     LIVEKIT_API_KEY: optionalString,
     /** Server only: signs the call access tokens (HS256). Never sent to a client. */
     LIVEKIT_API_SECRET: optionalString,
+    /**
+     * Slice 8a live video (docs/PHASE8_CONTRACT.md). The API key (and its secret) that LiveKit signs webhooks with, default the API
+     * key pair above. All optional.
+     */
+    LIVEKIT_WEBHOOK_KEY: optionalString,
+    LIVEKIT_WEBHOOK_SECRET: optionalString,
+    /**
+     * Recording is OFF unless `true`. It needs LiveKit, the R2 credentials above and `R2_RECORDINGS_BUCKET`: a PRIVATE bucket,
+     * never the public catalog bucket (there is no fallback to `R2_BUCKET`, and equal names are refused).
+     */
+    LIVE_RECORDING_ENABLED: z.preprocess(emptyToUndefined, booleanString.default(false)),
+    /** Days a ready recording is kept before the retention job deletes it. */
+    LIVE_RECORDING_RETENTION_DAYS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(3650).default(90),
+    ),
+    R2_RECORDINGS_BUCKET: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, 'must be an R2 bucket name')
+        .optional(),
+    ),
+
+    /**
+     * Slice 8b recorded library (docs/PHASE8_CONTRACT.md, decisions 6-9). All optional: with none of them set the public list
+     * still works (no poster URLs) and upload / playback answer 503 LIBRARY_NOT_CONFIGURED. Setting ANY of the three
+     * LIBRARY_BUCKET / LIBRARY_CDN_BASE_URL / LIBRARY_SIGNING_SECRET makes all three (and the R2 credentials) required,
+     * in every APP_ENV, so a half-configured library never boots silently.
+     */
+    LIBRARY_BUCKET: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, 'must be an R2 bucket name')
+        .optional(),
+    ),
+    /** Origin of the Cloudflare Worker / custom domain that serves HLS, e.g. https://cdn.tredevapuja.com (no trailing path). */
+    LIBRARY_CDN_BASE_URL: urlWithProtocol(['https:', 'http:'], 'library CDN base URL'),
+    /** HMAC secret of the playback path token (same value as the Worker secret SIGNING_SECRET). Server only. */
+    LIBRARY_SIGNING_SECRET: z.preprocess(
+      emptyToUndefined,
+      z.string().min(32, 'must be at least 32 characters (openssl rand -base64 48)').optional(),
+    ),
+    /** Lifetime of a premium playback token; the player asks for a new one on 403. */
+    LIBRARY_PLAYBACK_TTL_SECONDS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(60).max(86_400).default(14_400),
+    ),
+    /** Largest source video an admin may upload (MB). R2 takes one PUT up to ~5 GB. */
+    LIBRARY_MAX_SOURCE_MB: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(1).max(4800).default(4096),
+    ),
 
     RATE_LIMIT_TTL_SECONDS: z.coerce.number().int().min(1).default(60),
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(120),
@@ -300,6 +354,38 @@ export const envSchema = z
           'the fake payment provider has no money behind it and is only allowed with APP_ENV=dev and NODE_ENV!=production',
       });
     }
+    if (env.R2_RECORDINGS_BUCKET !== undefined && env.R2_RECORDINGS_BUCKET === env.R2_BUCKET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['R2_RECORDINGS_BUCKET'],
+        message:
+          'recordings must live in a PRIVATE bucket: R2_RECORDINGS_BUCKET must not be the public catalog bucket (R2_BUCKET)',
+      });
+    }
+    // Slice 8b: the library is all-or-nothing (in every APP_ENV).
+    if (
+      env.LIBRARY_BUCKET !== undefined ||
+      env.LIBRARY_CDN_BASE_URL !== undefined ||
+      env.LIBRARY_SIGNING_SECRET !== undefined
+    ) {
+      for (const key of [
+        'LIBRARY_BUCKET',
+        'LIBRARY_CDN_BASE_URL',
+        'LIBRARY_SIGNING_SECRET',
+        'R2_ACCOUNT_ID',
+        'R2_ACCESS_KEY_ID',
+        'R2_SECRET_ACCESS_KEY',
+      ] as const) {
+        if (env[key] === undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message:
+              'required once any of LIBRARY_BUCKET, LIBRARY_CDN_BASE_URL, LIBRARY_SIGNING_SECRET is set (the recorded library)',
+          });
+        }
+      }
+    }
     if (env.APP_ENV === 'dev') return;
     const required: Array<[keyof typeof env, string]> = [
       ['APP_DOMAIN', 'required when APP_ENV is staging or prod'],
@@ -340,6 +426,22 @@ export const envSchema = z
       const value = env[key];
       if (value === undefined || (Array.isArray(value) && value.length === 0)) {
         ctx.addIssue({ code: 'custom', path: [key], message });
+      }
+    }
+    if (env.LIVE_RECORDING_ENABLED) {
+      for (const key of [
+        'R2_RECORDINGS_BUCKET',
+        'LIVEKIT_URL',
+        'LIVEKIT_API_KEY',
+        'LIVEKIT_API_SECRET',
+      ] as const) {
+        if (env[key] === undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'required when LIVE_RECORDING_ENABLED=true on staging or prod (private recordings bucket + LiveKit)',
+          });
+        }
       }
     }
     if (env.CORS_ORIGINS.length === 0) {

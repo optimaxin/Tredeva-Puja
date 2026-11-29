@@ -15,6 +15,9 @@ export type AdminNavKey =
   | "templeBookings"
   | "chadawa"
   | "settlements"
+  | "library"
+  | "subscriptions"
+  | "liveSessions"
   | "training"
   | "policies"
   | "users"
@@ -65,6 +68,19 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     key: "settlements",
     exact: false,
     permission: "temples.settlement",
+  },
+  { href: "/admin/library", key: "library", exact: false, permission: "library.manage" },
+  {
+    href: "/admin/subscriptions",
+    key: "subscriptions",
+    exact: false,
+    permission: "subscriptions.manage",
+  },
+  {
+    href: "/admin/live-sessions",
+    key: "liveSessions",
+    exact: false,
+    permission: "bookings.manage",
   },
   {
     href: "/admin/training",

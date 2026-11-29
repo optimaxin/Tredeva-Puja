@@ -19,3 +19,6 @@ export * from './temples.js';
 export * from './temple-pujas.js';
 export * from './dispatch.js';
 export * from './realtime.js';
+export * from './live-video.js';
+export * from './subscriptions.js';
+export * from './library.js';

@@ -28,7 +28,8 @@
     "prepare": "node scripts/prepare.mjs",
     "db:apply": "node scripts/migrate.mjs",
     "db:seed:catalog": "node scripts/seed-catalog.mjs",
-    "start:worker": "node dist/workers/main.js"
+    "start:worker": "node dist/workers/main.js",
+    "transcoder:start": "node dist/transcoder/main.js"
   },
   "lint-staged": {
     "*.ts": [

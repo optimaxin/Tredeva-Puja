@@ -22,12 +22,24 @@ describe("visibleNavItems", () => {
       "templeBookings",
       "chadawa",
       "settlements",
+      "library",
+      "subscriptions",
+      "liveSessions",
       "training",
       "policies",
       "users",
       "staff",
     ]);
     expect(keys(["super_admin"], [...PERMISSIONS])).toContain("staff");
+  });
+
+  it("library, subscriptions and live sessions follow their own permissions", () => {
+    expect(keys(["staff"], ["library.manage"])).toEqual(["dashboard", "library"]);
+    expect(keys(["staff"], ["subscriptions.manage"])).toEqual(["dashboard", "subscriptions"]);
+    expect(keys(["staff"], ["library.manage"])).not.toContain("subscriptions");
+    expect(navItemForPath("/admin/library/abc")?.key).toBe("library");
+    expect(navItemForPath("/admin/subscriptions/abc")?.key).toBe("subscriptions");
+    expect(navItemForPath("/admin/live-sessions/abc")?.key).toBe("liveSessions");
   });
 
   it("staff see the dashboard plus only the sections they were given", () => {
@@ -52,7 +64,11 @@ describe("visibleNavItems", () => {
   });
 
   it("bookings, refunds and pricing each need their own permission", () => {
-    expect(keys(["staff"], ["bookings.manage"])).toEqual(["dashboard", "bookings"]);
+    expect(keys(["staff"], ["bookings.manage"])).toEqual([
+      "dashboard",
+      "bookings",
+      "liveSessions",
+    ]);
     expect(keys(["staff"], ["bookings.refund"])).toEqual(["dashboard", "refunds"]);
     expect(keys(["staff"], ["pricing.manage"])).toEqual(["dashboard", "pricing"]);
     expect(keys(["staff"], ["catalog.manage"])).toEqual(["dashboard", "catalog"]);

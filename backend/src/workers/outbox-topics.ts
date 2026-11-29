@@ -32,6 +32,11 @@ export const OUTBOX_TOPIC = {
   templeBookingConfirmed: 'temple-booking.confirmed',
   templeBookingTransferSync: 'temple-booking.transfer-sync',
   templeBookingLateRefund: 'temple-booking.late-refund',
+  // Slice 8a (live video): delayed room open (available_at = scheduled_for - 15 min) and the recording start once both joined
+  liveOpenRoom: 'live.open-room',
+  liveStartRecording: 'live.start-recording',
+  // Slice 8c (premium subscriptions): payment receipt e-mail ("payment receipt, not a tax invoice") after a recurring charge
+  subscriptionReceipt: 'subscription.receipt',
 } as const;
 
 export const HANDLED_OUTBOX_TOPICS: readonly string[] = Object.values(OUTBOX_TOPIC);
@@ -44,6 +49,12 @@ export const SCHEDULED_JOB = {
   templesReconcile: 'temples.reconcile',
   /** Slice 7b: temple-puja captures missed by the webhook, lost hold-expiry jobs, transfers not settled after 48 h. */
   templePujasReconcile: 'temple-pujas.reconcile',
+  /** Slice 8a: recordings past their retention (`LIVE_RECORDING_RETENTION_DAYS`) are deleted from the private bucket. */
+  liveRetention: 'live.retention',
+  /** Slice 8c: open subscriptions not synced for 24 h are fetched from Razorpay; receipt e-mails that never went out are queued again. */
+  subscriptionsReconcile: 'subscriptions.reconcile',
+  /** Slice 8b: transcode jobs that never reached the queue are pushed again, a crashed transcode is failed, the edge `.public` marker is healed. */
+  libraryReconcile: 'library.reconcile',
 } as const;
 export const RECONCILE_EVERY_MS = 3_600_000;
 export const REFUND_POLL_EVERY_MS = 300_000;
@@ -101,6 +112,9 @@ export const QUEUED_TOPIC_OPTIONS: Readonly<
   [OUTBOX_TOPIC.templeBookingConfirmed]: RETRY_30S,
   [OUTBOX_TOPIC.templeBookingTransferSync]: RETRY_30S,
   [OUTBOX_TOPIC.templeBookingLateRefund]: RETRY_30S,
+  [OUTBOX_TOPIC.liveOpenRoom]: RETRY_30S,
+  [OUTBOX_TOPIC.liveStartRecording]: RETRY_30S,
+  [OUTBOX_TOPIC.subscriptionReceipt]: RETRY_30S,
 };
 
 /**
@@ -109,7 +123,8 @@ export const QUEUED_TOPIC_OPTIONS: Readonly<
  * expiry) keep theirs untouched. Each fan-out job gets the id `outbox-<row id>-<job>` and the options of its topic.
  */
 export const FANOUT_JOBS: Readonly<Record<string, readonly string[]>> = {
-  [OUTBOX_TOPIC.bookingConfirmed]: ['dispatch.on-confirmed'],
+  // 'live.on-confirmed' (slice 8a) schedules the delayed room-open job of an online booking.
+  [OUTBOX_TOPIC.bookingConfirmed]: ['dispatch.on-confirmed', 'live.on-confirmed'],
   [OUTBOX_TOPIC.bookingCancelled]: ['dispatch.on-cancelled'],
 };
 

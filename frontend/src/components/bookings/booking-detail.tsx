@@ -11,6 +11,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CallPanel } from "@/components/live/call-panel";
+import { LiveBookingCard } from "@/components/live/live-booking-card";
+import { showsLiveCard } from "@/lib/live/window";
 import { ChatPanel } from "@/components/live/chat-panel";
 import { Link } from "@/i18n/navigation";
 import {
@@ -299,6 +301,9 @@ export function BookingDetailView({
           api={conversationApi}
           partyName={b.pandit?.firstName ?? t("panditFallback")}
         />
+      ) : null}
+      {showsLiveCard({ mode: b.mode, status: b.status }) ? (
+        <LiveBookingCard role="customer" bookingId={b.id} />
       ) : null}
 
       <Card className="flex flex-col gap-4">

@@ -1,0 +1,24 @@
+# Cloudflare Worker for the recorded library (docs/PHASE8_CONTRACT.md, decision 9).
+# No secrets in this file. Set them with:
+#   npx wrangler secret put SIGNING_SECRET            (same value as the API's LIBRARY_SIGNING_SECRET)
+#   npx wrangler secret put SIGNING_SECRET_PREVIOUS   (optional, only while rotating)
+# Local dev: put them in .dev.vars (git-ignored).
+name = "tredeva-library-cdn"
+main = "src/index.ts"
+# Pinned on purpose; bump it deliberately.
+compatibility_date = "2026-11-01"
+
+# The R2 bucket that holds library/<videoId>/... (HLS output, served here) and library-src/... (private source, never served).
+[[r2_buckets]]
+binding = "LIBRARY_BUCKET"
+bucket_name = "tredeva-library"
+preview_bucket_name = "tredeva-library-preview"
+
+[vars]
+# Web origins allowed to fetch playlists and segments from the browser (hls.js). Comma separated, no wildcard.
+ALLOWED_ORIGINS = "https://tredevapuja.com"
+
+# Custom domain = LIBRARY_CDN_BASE_URL in the API (https://cdn.tredevapuja.com). Uncomment after the domain is on Cloudflare.
+# [[routes]]
+# pattern = "cdn.tredevapuja.com"
+# custom_domain = true

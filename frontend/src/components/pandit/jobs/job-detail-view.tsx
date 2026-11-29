@@ -10,6 +10,8 @@ import {
 } from "@/components/account/feedback";
 import { StatusBadge } from "@/components/bookings/status-badge";
 import { CallPanel } from "@/components/live/call-panel";
+import { LiveBookingCard } from "@/components/live/live-booking-card";
+import { showsLiveCard } from "@/lib/live/window";
 import { ChatPanel } from "@/components/live/chat-panel";
 import { PanditShell } from "@/components/pandit/pandit-shell";
 import { Button } from "@/components/ui/button";
@@ -259,6 +261,10 @@ export function JobDetailView({
             api={conversationApi}
             partyName={job.customerFirstName}
           />
+        ) : null}
+        {showsLiveCard({ mode: job.mode, status: job.status }) &&
+        job.status !== "completed" ? (
+          <LiveBookingCard role="pandit" bookingId={job.bookingId} />
         ) : null}
       </div>
     );

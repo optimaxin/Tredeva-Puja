@@ -10,6 +10,7 @@ import type { PaymentRecord, WebhookEventRecord } from '../repositories/records.
 import { PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.js';
 import { PaymentsService } from './payments.service.js';
 import { RefundEventRegistry } from './refund-event-handler.js';
+import { SubscriptionEventRegistry } from './subscription-events.js';
 import { TempleOrderEventRegistry, type TempleOrderEvent } from './temple-order-events.js';
 import type { StoredWebhook } from './webhook-payload.js';
 
@@ -36,6 +37,7 @@ const num = (e: Entity, k: string): number | null => (typeof e?.[k] === 'number'
  * | transfer.*          | Route transfer state: TempleOrderEventRegistry                                              |
  * | product.route.*,    | linked account state may have changed: TempleOrderEventRegistry re-reads it from the       |
  * | account.*           | provider                                                                                    |
+ * | subscription.*      | Razorpay Subscriptions state: SubscriptionEventRegistry (Phase 8c)                          |
  * | anything else       | acknowledged, stored, marked processed with a note                                          |
  */
 @Injectable()
@@ -50,6 +52,8 @@ export class PaymentWebhookProcessor {
     private readonly metrics: MetricsService,
     /** Phase 7: orders and Route events that are not Phase 5 bookings (chadawa, temple puja). */
     @Optional() private readonly templeOrders?: TempleOrderEventRegistry,
+    /** Phase 8c: `subscription.*` events (premium subscriptions). */
+    @Optional() private readonly subscriptionEvents?: SubscriptionEventRegistry,
   ) {}
 
   /** Queue entry point: marks the event processed, or counts the failure and, on the last try, dead-letters it. */
@@ -105,6 +109,17 @@ export class PaymentWebhookProcessor {
         case 'account.needs_clarification':
         case 'account.updated':
           return await this.linkedAccount(hook, event);
+        case 'subscription.authenticated':
+        case 'subscription.activated':
+        case 'subscription.charged':
+        case 'subscription.pending':
+        case 'subscription.halted':
+        case 'subscription.cancelled':
+        case 'subscription.completed':
+        case 'subscription.paused':
+        case 'subscription.resumed':
+        case 'subscription.updated':
+          return await this.subscription(hook, event);
         default:
           return 'unhandled_event_type';
       }
@@ -176,6 +191,21 @@ export class PaymentWebhookProcessor {
       eventId: event.eventId,
       productId: str(hook.merchantProduct, 'id'),
       accountId: str(hook.merchantProduct, 'merchant_id') ?? str(hook.account, 'id'),
+    });
+  }
+
+  private async subscription(
+    hook: StoredWebhook,
+    event: WebhookEventRecord,
+  ): Promise<string | null> {
+    if (!this.subscriptionEvents) return 'no_subscription_handler';
+    return this.subscriptionEvents.dispatch({
+      kind: 'subscription',
+      event: event.eventType,
+      eventId: event.eventId,
+      createdAt: hook.createdAt ?? null,
+      subscription: hook.subscription,
+      payment: hook.payment,
     });
   }
 

@@ -481,7 +481,8 @@ describe('webhook processing', () => {
 
   it('unknown events and unknown orders are stored, acknowledged and marked processed with a note', async () => {
     const { k, deliver } = await setup();
-    const a = stub.webhook('subscription.charged', {});
+    // (`subscription.*` events are handled since Phase 8c; any other family is still unknown.)
+    const a = stub.webhook('virtual_account.credited', {});
     const b = stub.webhook('payment.captured', {
       payment: { id: 'pay_x', order_id: 'order_not_ours', amount: 1, status: 'captured' },
     });
@@ -489,7 +490,7 @@ describe('webhook processing', () => {
     await deliver(b);
     await k.settle();
     expect(k.repo.webhookEvents.get(a.eventId)).toMatchObject({
-      eventType: 'subscription.charged',
+      eventType: 'virtual_account.credited',
       lastError: 'unhandled_event_type',
     });
     expect(k.repo.webhookEvents.get(a.eventId)!.processedAt).not.toBeNull();

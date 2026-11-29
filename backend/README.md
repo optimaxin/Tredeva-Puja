@@ -557,3 +557,116 @@ afterDispatchBps, afterStartBps, isPlaceholder }`.
 - Tests: `refunds/refunds.spec.ts`, `invoices/*.spec.ts`, `email/email.spec.ts`, `reconciliation/*.spec.ts`, the grace tests in
   `workers/workers.spec.ts`, `test/refunds.e2e-spec.ts` (cancel -> refund -> webhook -> refunded over HTTP against the Razorpay stub), and the
   opt-in `test/bookings-db.e2e-spec.ts` additions (real cap trigger under concurrency, gapless numbering, row locks).
+
+## Premium subscriptions (Phase 8c, `src/modules/subscriptions`)
+
+Razorpay Subscriptions (₹99/month, ₹799/year; `docs/PHASE8_CONTRACT.md` decisions 11 to 13). No new env var: it uses the existing
+`RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` (and `PAYMENTS_PROVIDER`). In dev without keys the in-process
+`FakeSubscriptionProvider` is used (`POST /subscriptions/fake/simulate` plays the customer and the billing engine; 404 with any other provider).
+
+- **Plans.** Migration `0018_subscriptions.sql` seeds `premium_monthly` (9900 paise) and `premium_yearly` (79900 paise) with no Razorpay id.
+  `POST /admin/subscriptions/plans/sync` (`subscriptions.manage`) creates the missing plans at Razorpay (immutable there; a DB trigger also refuses
+  to change the price or period of a synced plan) and only compares the synced ones. `GET /subscriptions/plans` lists synced plans only.
+- **Customer flow.** `POST /subscriptions { planCode }` (verified phone, `Idempotency-Key` required) creates the Razorpay subscription
+  (`total_count` from the plan, `customer_notify: true`, `expire_by` 24 h) and returns `{ subscriptionId, providerSubscriptionId, keyId }` for
+  Checkout in subscription mode. One non-terminal subscription per user (unique partial index): an unfinished checkout of the same plan is
+  reused, one of another plan is cancelled first, anything further along is 409 `SUBSCRIPTION_EXISTS`. `POST /subscriptions/:id/verify`
+  checks the Checkout callback signature (HMAC-SHA256 over `payment_id|subscription_id`, key secret, OUR subscription id) and then reads the
+  gateway: it is a hint, the browser never moves state. `POST /subscriptions/:id/cancel { atCycleEnd = true }` is owner-only (404 otherwise)
+  and idempotent. `GET /subscriptions/me`, `GET /subscriptions/me/charges`.
+- **State.** Only verified webhooks and the reconcile job move it. `subscription.*` events arrive on the ONE existing endpoint
+  (`/webhooks/razorpay`): `PaymentWebhookProcessor` hands them to `SubscriptionEventRegistry`; the handler claims the provider event id in
+  `subscription_webhook_events` (a redelivery is a no-op) and applies the snapshot with the pure, order-tolerant rules in
+  `subscription-state.ts` (counters and the paid period only move forward, a stale or terminal state is never revived). A captured payment
+  in `charged` / `activated` / `completed` becomes one `subscription_charges` row (unique on the provider payment id) and queues a receipt e-mail.
+  `subscriptions.reconcile` (hourly, same switch as the other reconcile jobs) fetches open subscriptions not synced for 24 h and re-queues lost receipts.
+- **Entitlement.** `ENTITLEMENT_SERVICE` (`library/entitlement.ts`) is provided and exported by `SubscriptionsModule`: premium when a subscription is
+  `active`, or has a paid period still running (`current_period_end > now`: cancelled, halted, pending, paused, completed), or an un-revoked admin grant
+  with `granted_until > now`. `POST /admin/premium-grants`, `GET /admin/premium-grants`, `DELETE /admin/premium-grants/:id` (revoke, row kept), all audited.
+- **No GST invoice.** Receipts say "payment receipt, not a tax invoice" and consume no invoice number (CA decision, decision 13).
+- **Razorpay dashboard (manual).** Enable Subscriptions on the account; add the events `subscription.authenticated`, `.activated`, `.charged`,
+  `.pending`, `.halted`, `.cancelled`, `.completed`, `.paused`, `.resumed`, `.updated` to the existing webhook (same URL and secret); run the plan sync once.
+- Tests: `subscriptions/*.spec.ts` (state machine, entitlement matrix, provider with mocked fetch, services on the in-memory kit) and
+  `test/subscriptions-http.e2e-spec.ts` (over HTTP with the fake gateway). Migration 0018 was validated on PGlite (constraints, the one-open-per-user index, plan immutability, RLS), not applied live.
+
+## Live video puja (Phase 8a, `src/modules/live-video`)
+
+Contract: `docs/PHASE8_CONTRACT.md` (decisions 1-5). Live video is `bookings.mode = 'online'`; one `live_sessions` row per online booking
+(created lazily), room `booking-<id>` (the same room the audio call uses). Migration `0016_live_video.sql` (NOT applied live; validated on PGlite).
+
+- **Endpoints.** `GET /bookings/:id/live` (either participant), `POST /bookings/:id/live/token` and `POST /pandit/jobs/:bookingId/live/token`
+  (`{ audioOnly? }` or `?audioOnly=true`), `POST /bookings/:id/live/network-check`, `PUT /bookings/:id/live/recording-consent` and
+  `PUT /pandit/jobs/:bookingId/live/recording-consent`, `GET /bookings/:id/live/recording` (customer only), `POST /webhooks/livekit`,
+  admin (`bookings.manage`) `GET /admin/live-sessions`, `GET /admin/live-sessions/:bookingId`, `POST /admin/live-sessions/:bookingId/recording/delete`.
+- **Window and token.** 15 min before the slot until 60 min after it ends, status `pandit_assigned | en_route | arrived | in_progress`, else 409
+  `LIVE_NOT_OPEN` with `details.opensAt`. 30 min token, microphone + camera (microphone only for `audioOnly`), this room only. Only the two participants.
+- **Jobs.** `booking.confirmed` fans out to `live.on-confirmed`, which schedules the delayed outbox row `live.open-room` at `scheduled_for - 15 min`
+  (creates the LiveKit room, idempotent; LiveKit also auto-creates on first join). `live.start-recording` runs when both joined and both consented.
+  `live.retention` (hourly, same switch as the other scheduled passes) deletes recordings past `LIVE_RECORDING_RETENTION_DAYS` (90).
+- **Recording.** Opt-in and dual-consented; Egress writes `recordings/<bookingId>/<recordingId>.mp4` to the PRIVATE `R2_RECORDINGS_BUCKET`
+  (never `R2_BUCKET`; the env check refuses equal names), the customer gets a 15 min presigned GET. Use a bucket-scoped R2 token if you can.
+- **Env (all optional).** `LIVEKIT_URL/API_KEY/API_SECRET` (Phase 6), `LIVEKIT_WEBHOOK_KEY` / `LIVEKIT_WEBHOOK_SECRET` (default: the API pair),
+  `LIVE_RECORDING_ENABLED` (false), `LIVE_RECORDING_RETENTION_DAYS` (90), `R2_RECORDINGS_BUCKET`. Recording on in staging/prod requires the bucket and LiveKit.
+- **LiveKit setup (manual).** Point the LiveKit webhook at `https://<api>/api/v1/webhooks/livekit` (signed with the webhook key); deploy the Egress service
+  for recording (self-hosted needs a separate egress process).
+- **Not verified here:** real LiveKit rooms/Egress/R2 (see the UNVERIFIED notes in `livekit-api.ts` and `livekit-webhook.ts`).
+
+## Recorded library (Phase 8b, `src/modules/library`, `src/transcoder`, `infra/cf-worker`)
+
+Contract: `docs/PHASE8_CONTRACT.md` (decisions 6-11, 14-17). Migration `0017_library.sql` (NOT applied live; validated on PGlite, also re-creates the
+`staff_permissions` check with every permission in `permissions.ts` plus `library.manage` and `subscriptions.manage`). Premium gating uses the
+`ENTITLEMENT_SERVICE` token only (`modules/library/entitlement.ts`); `SubscriptionsModule` (8c) provides the real one and `LibraryModule` imports it.
+
+- **Endpoints.** Public (cached `public, s-maxage=300, swr=3600`, metadata only, never a video URL): `GET /library/videos` (q, deity, puja, festival,
+  difficulty, access, cursor, limit <= 24), `GET /library/videos/:slug`, `GET /library/videos/:slug/related` (+ `upsell { bookLive?, samagri? }`).
+  Viewer (`no-store`, owner only): `POST /library/videos/:slug/playback` (public route: free video -> `<CDN>/v/<id>/master.m3u8`, anonymous ok; premium -> 401 /
+  402 `PREMIUM_REQUIRED` / `<CDN>/p/<id>/<exp>.<sig>/master.m3u8`, 4 h), `GET|PUT .../progress`, `GET|POST|DELETE .../bookmarks[/:id]`, `GET /library/me/continue`,
+  `GET /library/me/bookmarks`. Admin (`library.manage`, audited in the same transaction): `GET|POST /admin/library/videos`, `GET|PATCH|DELETE .../:id`,
+  `POST .../:id/upload-url | confirm-upload | retry-transcode | poster | publish | unpublish | preview`, `PUT .../:id/markers`.
+- **Upload.** The browser PUTs the source straight to R2 with a presigned URL (1 h, `content-type` pinned, `video/mp4|quicktime|webm`, key generated by the server:
+  `library-src/<id>/source.<ext>`). R2 cannot cap the size of a presigned PUT, so `LIBRARY_MAX_SOURCE_MB` is checked at the upload-url request AND by the HEAD at
+  `confirm-upload` (an oversized or wrong-type object is deleted and the video goes back to draft). `confirm-upload` queues one transcode job.
+- **Playback token.** `modules/library/playback-token.ts` (pure) and `infra/cf-worker/src/token.ts` implement the same rules and run the SAME vectors
+  (`infra/cf-worker/test/vectors.json`, signed independently with openssl). Rotate the secret by setting `SIGNING_SECRET_PREVIOUS` on the Worker, then change
+  `LIBRARY_SIGNING_SECRET` in the API, then drop the previous one after 4 h.
+- **Env (all optional; once ANY of the first three is set, all of them and the R2 credentials are required, in every APP_ENV).** `LIBRARY_BUCKET` (R2 bucket
+  with `library/` and `library-src/`), `LIBRARY_CDN_BASE_URL` (the Worker's custom domain), `LIBRARY_SIGNING_SECRET` (>= 32 chars = Worker secret `SIGNING_SECRET`),
+  `LIBRARY_PLAYBACK_TTL_SECONDS` (14400), `LIBRARY_MAX_SOURCE_MB` (4096, max 4800). Without them the public list works (no poster URLs) and upload/playback answer 503
+  `LIBRARY_NOT_CONFIGURED`.
+- **Jobs.** `library.reconcile` (hourly, same switch as the other scheduled passes): pushes a transcode job that never reached the queue again, fails a job
+  `running` for 8 h (crashed transcoder), and heals the edge marker `library/<id>/.public` (present only for a PUBLISHED FREE video; the Worker serves `/v/<id>/...`
+  without a token only while it exists; posters are always public). No outbox topic is used: the queue push happens after the commit and the reconcile is the safety net.
+
+### The transcoder (separate process, needs ffmpeg)
+
+`src/transcoder/main.ts`, image `src/transcoder/Dockerfile` (Alpine + ffmpeg). It consumes the BullMQ queue `library-transcode` (same Redis and `bull:<APP_ENV>`
+prefix as the API; concurrency 1, 3 attempts, 60 s exponential backoff set by the API), downloads the source to `TRANSCODER_TMP_DIR`, probes it, encodes the
+renditions one after another (480/720/1080 H.264 Main + AAC 128k, 6 s segments, GOP = one segment, never above the source height), uploads
+`library/<id>/{master.m3u8,v480|v720|v1080/{index.m3u8,seg_*.ts}}` (master last, `video/mp2t` + `public, max-age=31536000, immutable` for segments,
+`application/vnd.apple.mpegurl` + `max-age=60` for playlists), writes `duration_seconds`, `renditions`, `status = 'ready'` (or `failed` + reason), removes the temp
+files, and never publishes. Run it on a VM or your machine, not on the Render web service.
+
+```
+cd backend && npm ci && npm run build
+# needs ffmpeg + ffprobe on PATH (or FFMPEG_PATH / FFPROBE_PATH)
+DATABASE_URL=... REDIS_URL=... R2_ACCOUNT_ID=... R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... LIBRARY_BUCKET=... npm run transcoder:start
+# or: docker build -f src/transcoder/Dockerfile -t tredeva-transcoder . && docker run --env-file .env.transcoder tredeva-transcoder
+```
+Optional: `TRANSCODER_CONCURRENCY` (1..4), `TRANSCODER_TMP_DIR`, `TRANSCODER_FFMPEG_TIMEOUT_MINUTES` (240 per rendition), `TRANSCODER_MAX_HOURS` (6), `APP_ENV`
+(must match the API's, it names the queue prefix), `DB_SSL`. Keep free disk of about 2x the largest source. The unit tests run the whole pipeline with a fake
+runner; no real encode has been run.
+
+### The Cloudflare Worker (`infra/cf-worker`)
+
+TypeScript Worker with an R2 binding (`LIBRARY_BUCKET`): `/p/<videoId>/<exp>.<sig>/<rest>` is verified in constant time (`crypto.subtle.verify`, current and
+optional previous secret, signature judged before expiry, one 403 for every failure) and served from `library/<videoId>/<rest>` with Range (206 / 416), HEAD, conditional
+GET (304), `private, max-age` for premium; `/v/<videoId>/<rest>` serves free videos (marker required) and posters with `public, max-age=31536000, immutable` and the edge
+cache for whole segments. `cd infra/cf-worker && npm ci && npm test` (vitest, incl. the shared token vectors); `npm run typecheck`.
+
+Manual setup (nothing here is code):
+1. Cloudflare: create the R2 bucket (`tredeva-library`, private; no public access, no custom domain on the bucket itself) and an R2 API token with Object Read & Write on it.
+2. Bucket CORS (R2 > bucket > Settings > CORS), so the admin page can PUT the source: allow origin = the web origin, methods `PUT`, headers `Content-Type`, `Content-Length`, expose `ETag`.
+3. `cd infra/cf-worker && npm ci`; edit `wrangler.toml` (`bucket_name`, `ALLOWED_ORIGINS`, uncomment the `[[routes]]` custom domain, e.g. `cdn.tredevapuja.com`); `npx wrangler login`.
+4. `npx wrangler secret put SIGNING_SECRET` (the same value as the API's `LIBRARY_SIGNING_SECRET`); `npx wrangler deploy`.
+5. API env (Render): `LIBRARY_BUCKET`, `LIBRARY_CDN_BASE_URL` (the Worker's domain), `LIBRARY_SIGNING_SECRET`, plus the existing `R2_*` (the token must reach the library bucket).
+6. Apply `0017_library.sql` (after 0016), start the transcoder, then in the admin: create, upload, wait for `ready`, markers + poster, preview, publish.

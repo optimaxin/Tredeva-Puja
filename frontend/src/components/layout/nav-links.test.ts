@@ -8,6 +8,7 @@ describe("nav links", () => {
       ["/pujas", "pujas"],
       ["/chadava", "chadava"],
       ["/temples", "templePujas"],
+      ["/library", "library"],
       ["/about", "about"],
     ]);
     expect(new Set(navLinks.map((l) => l.href)).size).toBe(navLinks.length);
@@ -30,7 +31,12 @@ describe("nav links", () => {
     expect(hrefs).toContain("/account/offerings");
     expect(hrefs).toContain("/account/temple-bookings");
     // The main header bar is untouched (a past bug was overflow at <= 390px).
-    expect(navLinks).toHaveLength(5);
+    expect(navLinks).toHaveLength(6);
+  });
+
+  it("shows the bottom bar on the library list but not on the player page", () => {
+    expect(shouldShowBottomNav("/library")).toBe(true);
+    expect(shouldShowBottomNav("/library/ganesh-puja")).toBe(false);
   });
 
   it("shows the bottom bar on /chadava like /pujas and /temples", () => {

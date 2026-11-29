@@ -2,6 +2,12 @@ import { Module } from '@nestjs/common';
 import { BookingsModule } from '../modules/bookings/bookings.module.js';
 import { ChadawaHandlers } from '../modules/chadawa/chadawa.handlers.js';
 import { ChadawaModule } from '../modules/chadawa/chadawa.module.js';
+import { LibraryHandlers } from '../modules/library/library.handlers.js';
+import { LibraryModule } from '../modules/library/library.module.js';
+import { LiveVideoHandlers } from '../modules/live-video/live-video.handlers.js';
+import { LiveVideoModule } from '../modules/live-video/live-video.module.js';
+import { SubscriptionsHandlers } from '../modules/subscriptions/subscriptions.handlers.js';
+import { SubscriptionsModule } from '../modules/subscriptions/subscriptions.module.js';
 import { TemplePujaHandlers } from '../modules/temple-pujas/temple-pujas.handlers.js';
 import { TemplePujasModule } from '../modules/temple-pujas/temple-pujas.module.js';
 import { DispatchHandlers } from '../modules/dispatch/dispatch.handlers.js';
@@ -16,7 +22,16 @@ import { WorkerRunner } from './worker-runner.js';
 
 /** Background work (queue consumer, outbox drainer). Imported by AppModule; gated by WORKERS_ENABLED at runtime. */
 @Module({
-  imports: [BookingsModule, DispatchModule, NotificationsModule, ChadawaModule, TemplePujasModule],
+  imports: [
+    BookingsModule,
+    DispatchModule,
+    NotificationsModule,
+    ChadawaModule,
+    TemplePujasModule,
+    LiveVideoModule,
+    SubscriptionsModule,
+    LibraryModule,
+  ],
   providers: [
     BookingExpiryHandlers,
     OpsHandlers,
@@ -24,7 +39,15 @@ import { WorkerRunner } from './worker-runner.js';
     // Extra job handlers by slice: add yours to this list (slice 6b: chat purge, ...).
     {
       provide: WORKER_REGISTRARS,
-      inject: [DispatchHandlers, NotificationsHandlers, ChadawaHandlers, TemplePujaHandlers],
+      inject: [
+        DispatchHandlers,
+        NotificationsHandlers,
+        ChadawaHandlers,
+        TemplePujaHandlers,
+        LiveVideoHandlers,
+        SubscriptionsHandlers,
+        LibraryHandlers,
+      ],
       useFactory: (...registrars: unknown[]) => registrars,
     },
     WorkerRunner,

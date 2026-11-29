@@ -8,7 +8,14 @@ export interface LiveKitTokenInput {
   room: string;
   ttlSeconds: number;
   now: Date;
+  /**
+   * Sources the participant may publish. Default `['microphone']` (the Phase 6 audio call). Live video (Phase 8a) passes
+   * `['microphone', 'camera']`, or `['microphone']` for the audio-only fallback.
+   */
+  publishSources?: readonly LiveKitSource[];
 }
+
+export type LiveKitSource = 'microphone' | 'camera';
 
 const b64url = (v: object): string => Buffer.from(JSON.stringify(v)).toString('base64url');
 
@@ -30,13 +37,39 @@ export function signLiveKitToken(i: LiveKitTokenInput): string {
       canPublish: true,
       canSubscribe: true,
       canPublishData: false,
-      canPublishSources: ['microphone'],
+      canPublishSources: [...(i.publishSources ?? ['microphone'])],
       roomAdmin: false,
       roomCreate: false,
       roomList: false,
       roomRecord: false,
       hidden: false,
     },
+  };
+  const unsigned = `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url(payload)}`;
+  return `${unsigned}.${createHmac('sha256', i.apiSecret).update(unsigned).digest('base64url')}`;
+}
+
+export interface LiveKitServerTokenInput {
+  apiKey: string;
+  apiSecret: string;
+  /** `roomCreate` for the RoomService, `roomRecord` for the Egress service. */
+  grant: 'roomCreate' | 'roomRecord';
+  ttlSeconds: number;
+  now: Date;
+}
+
+/**
+ * A server-to-server access token for LiveKit's Twirp API (docs: `roomCreate` for RoomService.CreateRoom, `roomRecord` for
+ * the Egress service). Short-lived and never sent to a client. Hand-signed (HS256) like the participant token.
+ */
+export function signLiveKitServerToken(i: LiveKitServerTokenInput): string {
+  const iat = Math.floor(i.now.getTime() / 1000);
+  const payload = {
+    iss: i.apiKey,
+    nbf: iat,
+    iat,
+    exp: iat + i.ttlSeconds,
+    video: { [i.grant]: true },
   };
   const unsigned = `${b64url({ alg: 'HS256', typ: 'JWT' })}.${b64url(payload)}`;
   return `${unsigned}.${createHmac('sha256', i.apiSecret).update(unsigned).digest('base64url')}`;

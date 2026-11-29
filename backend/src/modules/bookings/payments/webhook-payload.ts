@@ -37,6 +37,23 @@ const TRANSFER_KEYS = [
 ] as const;
 const MERCHANT_PRODUCT_KEYS = ['id', 'merchant_id', 'activation_status'] as const;
 const ACCOUNT_KEYS = ['id', 'status'] as const;
+// Phase 8c (Razorpay Subscriptions): the subscription entity, scalars only (no notes, no customer or contact details).
+const SUBSCRIPTION_KEYS = [
+  'id',
+  'plan_id',
+  'status',
+  'current_start',
+  'current_end',
+  'charge_at',
+  'start_at',
+  'end_at',
+  'ended_at',
+  'expire_by',
+  'total_count',
+  'paid_count',
+  'remaining_count',
+  'has_scheduled_changes',
+] as const;
 
 /** Transfer entity: scalar keys, `error` flattened, and our own `notes.reference` (a short TC-/TB- code) kept for matching. */
 const transferWrap = z
@@ -86,6 +103,7 @@ export const webhookEnvelopeSchema = z.object({
       transfer: transferWrap.optional(),
       merchant_product: entityWrap(MERCHANT_PRODUCT_KEYS).optional(),
       account: entityWrap(ACCOUNT_KEYS).optional(),
+      subscription: entityWrap(SUBSCRIPTION_KEYS).optional(),
     })
     .optional(),
 });
@@ -100,6 +118,7 @@ export interface StoredWebhook {
   transfer?: Record<string, string | number | boolean | null>;
   merchantProduct?: Record<string, string | number | boolean | null>;
   account?: Record<string, string | number | boolean | null>;
+  subscription?: Record<string, string | number | boolean | null>;
 }
 
 /** Parses the raw (already signature-verified) body. Null when it is not a Razorpay event envelope. */
@@ -122,5 +141,6 @@ export function parseWebhookBody(raw: Buffer): StoredWebhook | null {
     ...(payload?.transfer ? { transfer: payload.transfer } : {}),
     ...(payload?.merchant_product ? { merchantProduct: payload.merchant_product } : {}),
     ...(payload?.account ? { account: payload.account } : {}),
+    ...(payload?.subscription ? { subscription: payload.subscription } : {}),
   };
 }

@@ -1,0 +1,50 @@
+{
+  "_comment": "SHARED test vectors for the playback path token. The same file is read by backend/src/modules/library/playback-token.spec.ts (API signer/verifier) and infra/cf-worker/test/token.test.ts (Worker verifier). Signatures were computed independently with openssl: printf '%s' '<videoId>.<exp>' | openssl dgst -sha256 -hmac '<secret>' -binary | openssl base64 -A | tr '+/' '-_' | tr -d '='. Token = <exp>.<sig>; path = /p/<videoId>/<token>/<rest>.",
+  "secret": "test-secret-0123456789abcdef0123456789abcdef",
+  "previousSecret": "previous-secret-0123456789abcdef0123456789ab",
+  "videoA": "11111111-1111-4111-8111-111111111111",
+  "videoB": "22222222-2222-4222-8222-222222222222",
+  "sign": [
+    { "secret": "test-secret-0123456789abcdef0123456789abcdef", "videoId": "11111111-1111-4111-8111-111111111111", "exp": 1893456000, "token": "1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE" },
+    { "secret": "test-secret-0123456789abcdef0123456789abcdef", "videoId": "22222222-2222-4222-8222-222222222222", "exp": 1893456000, "token": "1893456000.MIyjeju5eHfTGO2nEGgTZWyWsxm0L8fqdwKiG7qTQcg" },
+    { "secret": "previous-secret-0123456789abcdef0123456789ab", "videoId": "11111111-1111-4111-8111-111111111111", "exp": 1893456000, "token": "1893456000.DA2Qgq_2U6qLvJ8MnFFLwdfor2paJ9HOJohfm0KhbRk" },
+    { "secret": "test-secret-0123456789abcdef0123456789abcdef", "videoId": "11111111-1111-4111-8111-111111111111", "exp": 1700000000, "token": "1700000000.wJAOMw1u6I5x0QKztVU25aDrruGIp4-5x7U-xvY2Ik0" },
+    { "secret": "test-secret-0123456789abcdef0123456789abcdef", "videoId": "11111111-1111-4111-8111-111111111111", "exp": 1800000000, "token": "1800000000.XnNNwMnaFuPskv6UMb4z2wj6A624mZdH1RUdpU0EcVQ" },
+    { "secret": "test-secret-0123456789abcdef0123456789abcdef", "videoId": "11111111-1111-4111-8111-111111111111", "exp": 1800000001, "token": "1800000001.XHpiuSPRpGHTwrs1bNyvRSKGI91NtScpOCAIjDXgSg0" }
+  ],
+  "verify": [
+    { "name": "valid token", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "11111111-1111-4111-8111-111111111111", "token": "1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE", "nowSec": 1800000000, "expect": "ok" },
+    { "name": "valid token signed with the previous secret while both are accepted", "secrets": ["test-secret-0123456789abcdef0123456789abcdef", "previous-secret-0123456789abcdef0123456789ab"], "videoId": "11111111-1111-4111-8111-111111111111", "token": "1893456000.DA2Qgq_2U6qLvJ8MnFFLwdfor2paJ9HOJohfm0KhbRk", "nowSec": 1800000000, "expect": "ok" },
+    { "name": "previous-secret token once the previous secret is dropped", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "11111111-1111-4111-8111-111111111111", "token": "1893456000.DA2Qgq_2U6qLvJ8MnFFLwdfor2paJ9HOJohfm0KhbRk", "nowSec": 1800000000, "expect": "bad_signature" },
+    { "name": "token of video A presented for video B", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "22222222-2222-4222-8222-222222222222", "token": "1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE", "nowSec": 1800000000, "expect": "bad_signature" },
+    { "name": "expired (valid signature)", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "11111111-1111-4111-8111-111111111111", "token": "1700000000.wJAOMw1u6I5x0QKztVU25aDrruGIp4-5x7U-xvY2Ik0", "nowSec": 1800000000, "expect": "expired" },
+    { "name": "exp equal to now is already expired", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "11111111-1111-4111-8111-111111111111", "token": "1800000000.XnNNwMnaFuPskv6UMb4z2wj6A624mZdH1RUdpU0EcVQ", "nowSec": 1800000000, "expect": "expired" },
+    { "name": "exp one second ahead is valid", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "11111111-1111-4111-8111-111111111111", "token": "1800000001.XHpiuSPRpGHTwrs1bNyvRSKGI91NtScpOCAIjDXgSg0", "nowSec": 1800000000, "expect": "ok" },
+    { "name": "tampered exp (extended lifetime)", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "11111111-1111-4111-8111-111111111111", "token": "1893456001.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE", "nowSec": 1800000000, "expect": "bad_signature" },
+    { "name": "tampered signature (last char)", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "11111111-1111-4111-8111-111111111111", "token": "1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WF", "nowSec": 1800000000, "expect": "bad_signature" },
+    { "name": "expired and tampered reports the signature first", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "11111111-1111-4111-8111-111111111111", "token": "1700000000.wJAOMw1u6I5x0QKztVU25aDrruGIp4-5x7U-xvY2Ik1", "nowSec": 1800000000, "expect": "bad_signature" },
+    { "name": "truncated signature", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "11111111-1111-4111-8111-111111111111", "token": "1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19W", "nowSec": 1800000000, "expect": "malformed" },
+    { "name": "no separator", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "11111111-1111-4111-8111-111111111111", "token": "1893456000onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE", "nowSec": 1800000000, "expect": "malformed" },
+    { "name": "non numeric exp", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "11111111-1111-4111-8111-111111111111", "token": "abc.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE", "nowSec": 1800000000, "expect": "malformed" },
+    { "name": "signed exp", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "11111111-1111-4111-8111-111111111111", "token": "+1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE", "nowSec": 1800000000, "expect": "malformed" },
+    { "name": "exp with a leading zero", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "11111111-1111-4111-8111-111111111111", "token": "01893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE", "nowSec": 1800000000, "expect": "malformed" },
+    { "name": "base64 padding or standard alphabet is not accepted", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "11111111-1111-4111-8111-111111111111", "token": "1893456000.onlCu/2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE", "nowSec": 1800000000, "expect": "malformed" },
+    { "name": "video id that is not a lower-case uuid", "secrets": ["test-secret-0123456789abcdef0123456789abcdef"], "videoId": "not-a-uuid", "token": "1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE", "nowSec": 1800000000, "expect": "malformed" },
+    { "name": "no secrets configured never verifies", "secrets": [], "videoId": "11111111-1111-4111-8111-111111111111", "token": "1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE", "nowSec": 1800000000, "expect": "bad_signature" }
+  ],
+  "paths": [
+    { "path": "/p/11111111-1111-4111-8111-111111111111/1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE/master.m3u8", "parsed": { "videoId": "11111111-1111-4111-8111-111111111111", "token": "1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE", "rest": "master.m3u8" } },
+    { "path": "/p/11111111-1111-4111-8111-111111111111/1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE/v720/seg_00012.ts", "parsed": { "videoId": "11111111-1111-4111-8111-111111111111", "token": "1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE", "rest": "v720/seg_00012.ts" } },
+    { "path": "/p/11111111-1111-4111-8111-111111111111/1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE/", "parsed": null },
+    { "path": "/p/11111111-1111-4111-8111-111111111111/1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE", "parsed": null },
+    { "path": "/p/11111111-1111-4111-8111-111111111111/1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE/../master.m3u8", "parsed": null },
+    { "path": "/p/11111111-1111-4111-8111-111111111111/1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE/v720/./index.m3u8", "parsed": null },
+    { "path": "/p/11111111-1111-4111-8111-111111111111/1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE/.public", "parsed": null },
+    { "path": "/p/11111111-1111-4111-8111-111111111111/1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE//master.m3u8", "parsed": null },
+    { "path": "/p/11111111-1111-4111-8111-111111111111/1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE/%2e%2e/master.m3u8", "parsed": null },
+    { "path": "/p/11111111-1111-4111-8111-111111111111/1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE/a\\b.ts", "parsed": null },
+    { "path": "/p/NOT-A-UUID/1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE/master.m3u8", "parsed": null },
+    { "path": "/p/11111111-1111-4111-8111-111111111111/garbage/master.m3u8", "parsed": null },
+    { "path": "/q/11111111-1111-4111-8111-111111111111/1893456000.onlCu_2I8WPETqP0m1larHKOyNaGEeUM89w2lkk19WE/master.m3u8", "parsed": null }
+  ]
+}

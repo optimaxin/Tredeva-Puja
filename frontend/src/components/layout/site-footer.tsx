@@ -24,7 +24,7 @@ export function SiteFooter() {
       links: [
         { label: t("services.inPerson"), href: "/pujas" },
         { label: t("services.live"), href: "/pujas" },
-        { label: t("services.recorded"), href: "/pujas" },
+        { label: t("services.recorded"), href: "/library" },
         { label: t("services.chadava"), href: "/chadava" },
         { label: t("services.templePujas"), href: "/temples" },
       ],

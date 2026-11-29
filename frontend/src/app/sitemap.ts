@@ -4,6 +4,8 @@ import { getCategories, getDeities, getFestivals, getPujaSlugs } from "@/lib/cat
 import { indexablePaths } from "@/lib/indexable";
 import { SHOW_SAMPLE_CONTENT } from "@/lib/sample-content";
 import { getAppUrl } from "@/lib/site";
+import { getPlans } from "@/lib/subscriptions/api";
+import { getAllVideos } from "@/lib/library/api";
 import { getAllTemples } from "@/lib/temples/api";
 
 // Rebuilt at most every 5 minutes, like the catalog pages themselves.
@@ -64,6 +66,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const t of temples.data)
         entries.push({ path: `/temples/${t.slug}`, priority: 0.7 });
     }
+    // Published library videos only (metadata is public; playback is gated separately).
+    const videos = await getAllVideos();
+    if (videos.status === "ok" && videos.data.length > 0) {
+      entries.push({ path: "/library", priority: 0.8 });
+      for (const v of videos.data)
+        entries.push({ path: `/library/${v.slug}`, priority: 0.7 });
+    }
+    // The premium page once an admin has synced at least one plan (until then it is an empty shell).
+    const plans = await getPlans();
+    if (plans.status === "ok" && plans.data.length > 0)
+      entries.push({ path: "/premium", priority: 0.6 });
     if (festivals.items.length > 0) {
       entries.push({ path: "/festivals", priority: 0.6 });
       for (const f of festivals.items) {

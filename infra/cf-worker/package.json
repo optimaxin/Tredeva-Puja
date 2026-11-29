@@ -1,0 +1,21 @@
+{
+  "name": "tredeva-library-cdn-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudflare Worker: verifies the signed playback path token and serves library HLS output from R2",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.0"
+  }
+}

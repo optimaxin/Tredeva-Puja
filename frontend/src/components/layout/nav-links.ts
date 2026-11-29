@@ -13,6 +13,7 @@ export const navLinks = [
   { href: "/pujas", labelKey: "pujas", from: "md" },
   { href: "/chadava", labelKey: "chadava", from: "md" },
   { href: "/temples", labelKey: "templePujas", from: "md" },
+  { href: "/library", labelKey: "library", from: "lg" },
   { href: "/about", labelKey: "about", from: "md" },
 ] as const;
 
@@ -43,13 +44,20 @@ export function isActivePath(pathname: string, href: string): boolean {
  * bottom edge (e.g. a sticky "Book now" bar on puja detail, the booking steps) should be
  * listed in BOTTOM_NAV_HIDDEN_ON; it wins over SHOW.
  */
-export const BOTTOM_NAV_SHOW_ON = ["/pujas", "/chadava", "/temples", "/account"] as const;
+export const BOTTOM_NAV_SHOW_ON = [
+  "/pujas",
+  "/chadava",
+  "/temples",
+  "/library",
+  "/account",
+] as const;
 export const BOTTOM_NAV_HIDDEN_ON: readonly string[] = [];
 /**
  * Descendant-only hides: "/pujas/" hides the bar on /pujas/<slug> (the puja detail page owns
- * the bottom edge with its sticky "Book now" bar) while /pujas itself keeps it.
+ * the bottom edge with its sticky "Book now" bar) while /pujas itself keeps it. "/library/"
+ * does the same for the video player page, which needs the full screen.
  */
-export const BOTTOM_NAV_HIDDEN_UNDER: readonly string[] = ["/pujas/"];
+export const BOTTOM_NAV_HIDDEN_UNDER: readonly string[] = ["/pujas/", "/library/"];
 
 export function shouldShowBottomNav(pathname: string): boolean {
   if (BOTTOM_NAV_HIDDEN_ON.some((p) => isActivePath(pathname, p))) return false;

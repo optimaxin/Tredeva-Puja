@@ -85,6 +85,36 @@ services:
         sync: false
       - key: R2_PUBLIC_BASE_URL
         sync: false
+      # Live video (slice 8a). All optional; recording stays off unless LIVE_RECORDING_ENABLED=true.
+      # R2_RECORDINGS_BUCKET must be a PRIVATE bucket, never R2_BUCKET.
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      - key: LIVEKIT_WEBHOOK_KEY
+        sync: false
+      - key: LIVEKIT_WEBHOOK_SECRET
+        sync: false
+      - key: LIVE_RECORDING_ENABLED
+        sync: false
+      - key: LIVE_RECORDING_RETENTION_DAYS
+        sync: false
+      - key: R2_RECORDINGS_BUCKET
+        sync: false
+      # Recorded library (slice 8b). All optional, but once one of the first three is set all three are required.
+      # The transcoder is NOT on Render: run `npm run transcoder:start` (or its Docker image) on a VM with ffmpeg.
+      - key: LIBRARY_BUCKET
+        sync: false
+      - key: LIBRARY_CDN_BASE_URL
+        sync: false
+      - key: LIBRARY_SIGNING_SECRET
+        sync: false
+      - key: LIBRARY_PLAYBACK_TTL_SECONDS
+        sync: false
+      - key: LIBRARY_MAX_SOURCE_MB
+        sync: false
       - key: RAZORPAY_KEY_ID
         sync: false
       - key: RAZORPAY_KEY_SECRET

@@ -20,6 +20,11 @@ import {
   createWebhookParser,
   RAZORPAY_WEBHOOK_PATH,
 } from './modules/bookings/payments/webhook.middleware.js';
+import {
+  createPosterUploadParser,
+  LIBRARY_ADMIN_PATH,
+} from './modules/library/library-poster-upload.middleware.js';
+import { LIVEKIT_WEBHOOK_PATH } from './modules/live-video/livekit-webhook.js';
 import { createTempleDocumentParser } from './modules/temples/document-upload.middleware.js';
 import {
   createDocumentUploadParser,
@@ -87,8 +92,12 @@ export async function configureApp(app: INestApplication, env: Env): Promise<voi
   express.use(CATALOG_ADMIN_PATH, createImageUploadParser());
   // Trust-document uploads of temple onboarding (7a): the file is the raw body of POST /admin/temples/:id/documents.
   express.use('/api/v1/admin/temples', createTempleDocumentParser());
+  // Library poster uploads (8b): the image is the raw body of POST /admin/library/videos/:id/poster.
+  express.use(LIBRARY_ADMIN_PATH, createPosterUploadParser());
   // The Razorpay webhook HMAC is over the exact bytes: raw Buffer for this one path.
   express.use(RAZORPAY_WEBHOOK_PATH, createWebhookParser());
+  // The LiveKit webhook signature covers the SHA-256 of the exact body bytes (slice 8a): raw Buffer for this one path too.
+  express.use(LIVEKIT_WEBHOOK_PATH, createWebhookParser());
 
   express.setGlobalPrefix(API_PREFIX, { exclude: UNPREFIXED_ROUTES });
   express.enableShutdownHooks();

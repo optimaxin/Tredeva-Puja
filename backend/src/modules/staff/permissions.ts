@@ -43,6 +43,10 @@ export const PERMISSION_DESCRIPTIONS: Readonly<Record<Permission, string>> = {
   'temples.settlement': 'See per-temple settlement reports and export them',
   'chadawa.manage':
     'See chadawa offerings made, refund them (transfer reversed first) and resend receipts',
+  'library.manage':
+    'Create, upload, mark up, publish and unpublish recorded library videos and see their transcode state',
+  'subscriptions.manage':
+    'Sync subscription plans with the payment gateway, see and cancel subscriptions and grant or revoke complimentary premium',
 };
 
 /** Sorted in catalogue order, de-duplicated. */
