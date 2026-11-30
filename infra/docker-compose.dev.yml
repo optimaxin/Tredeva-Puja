@@ -16,7 +16,7 @@ services:
   postgres:
     # If this tag has no arm64 build for your machine, set
     # POSTGRES_IMAGE=imresamu/postgis:17-3.5 (community multi-arch build).
-    image: ${POSTGRES_IMAGE:-postgis/postgis:17-3.5}
+    image: ${POSTGRES_IMAGE:-postgis/postgis:18-3.7}
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-tredeva}
