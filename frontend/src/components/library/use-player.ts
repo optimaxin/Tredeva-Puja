@@ -18,6 +18,7 @@ import {
   msUntilRefresh,
   planRefresh,
 } from "@/lib/library/player/token";
+import { playbackSource } from "@/lib/library/player/source";
 import type { PlaybackAnswer, PremiumRequiredDetails } from "@/lib/library/types";
 import {
   NATIVE_HLS_TYPE,
@@ -121,7 +122,12 @@ export function usePlayer({
     api.playback(slug).then(
       (answer) => {
         if (cancelled) return;
-        expiry.current = answer.access === "premium" ? answer.expiresAt : null;
+        try {
+          expiry.current = playbackSource(answer).expiresAt;
+        } catch (err) {
+          setError(err instanceof Error ? err : new Error("playback source rejected"));
+          return setStatus("error");
+        }
         setFirst(answer);
       },
       (e: unknown) => {
@@ -202,14 +208,15 @@ export function usePlayer({
       const plan = planRefresh(v.currentTime * 1000, v.paused);
       try {
         const answer = await api.playback(slug);
+        const source = playbackSource(answer);
         refreshFailures.current = 0;
-        expiry.current = answer.access === "premium" ? answer.expiresAt : null;
+        expiry.current = source.expiresAt;
         const hls = hlsRef.current;
         if (hls) {
-          hls.loadSource(answer.hlsUrl);
+          hls.loadSource(source.url);
           hls.startLoad(plan.positionMs / 1000);
         } else {
-          v.src = answer.hlsUrl;
+          v.src = source.url;
           v.currentTime = plan.positionMs / 1000;
         }
         if (plan.wasPlaying) void v.play?.()?.catch?.(() => undefined);
@@ -350,11 +357,11 @@ export function usePlayer({
           }
         }) as never);
         hls.attachMedia(video);
-        hls.loadSource(first.hlsUrl);
+        hls.loadSource(playbackSource(first).url);
         setStatus("ready");
       } else if (video.canPlayType(NATIVE_HLS_TYPE)) {
         native.current = true;
-        video.src = first.hlsUrl;
+        video.src = playbackSource(first).url;
         setStatus("ready");
       } else {
         setError(new Error("HLS is not supported in this browser"));
