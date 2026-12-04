@@ -218,6 +218,8 @@ describe('Library (e2e)', () => {
         expiresAt: null,
         access: 'free',
         startPositionMs: 0,
+        provider: 'r2',
+        stream: null,
       });
     });
 

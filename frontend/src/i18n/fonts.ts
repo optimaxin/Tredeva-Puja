@@ -13,11 +13,31 @@ import {
  * Marathi uses the existing Devanagari faces (see layout.tsx), so it has no entry here.
  * Add a language with a new script: add one loader here and one line in `regionalFontClass`.
  */
-const opts = { variable: "--font-noto-regional", display: "swap", preload: false } as const;
-const telugu = Noto_Sans_Telugu({ subsets: ["telugu"], ...opts });
-const tamil = Noto_Sans_Tamil({ subsets: ["tamil"], ...opts });
-const bengali = Noto_Sans_Bengali({ subsets: ["bengali"], ...opts });
-const gujarati = Noto_Sans_Gujarati({ subsets: ["gujarati"], ...opts });
+// next/font needs literal options (no spreads, no shared objects).
+const telugu = Noto_Sans_Telugu({
+  subsets: ["telugu"],
+  variable: "--font-noto-regional",
+  display: "swap",
+  preload: false,
+});
+const tamil = Noto_Sans_Tamil({
+  subsets: ["tamil"],
+  variable: "--font-noto-regional",
+  display: "swap",
+  preload: false,
+});
+const bengali = Noto_Sans_Bengali({
+  subsets: ["bengali"],
+  variable: "--font-noto-regional",
+  display: "swap",
+  preload: false,
+});
+const gujarati = Noto_Sans_Gujarati({
+  subsets: ["gujarati"],
+  variable: "--font-noto-regional",
+  display: "swap",
+  preload: false,
+});
 
 const BY_SCRIPT: Record<string, string> = {
   Telugu: telugu.variable,

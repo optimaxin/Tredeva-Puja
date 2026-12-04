@@ -15,7 +15,14 @@ const PAGES = [
   ["kit verify", "/verify/AAAAAAAAAAAAAAAAAAAAAAAA"],
 ] as const;
 
-for (const locale of ["en", "hi"] as const) {
+// Every LIVE language (NEXT_PUBLIC_ENABLED_LOCALES, default en,hi) is scanned: enabling a language adds it to the gate.
+// A11Y_LOCALES overrides this list (e.g. to scan only the regional ones against a build that enables them).
+const LOCALES = (process.env.A11Y_LOCALES ?? process.env.NEXT_PUBLIC_ENABLED_LOCALES ?? "en,hi")
+  .split(",")
+  .map((l) => l.trim())
+  .filter(Boolean);
+
+for (const locale of LOCALES) {
   for (const theme of ["light", "dark"] as const) {
     for (const [name, path] of PAGES) {
       test(`a11y: ${name} (${locale}, ${theme})`, async ({ page }) => {

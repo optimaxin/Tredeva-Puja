@@ -57,6 +57,7 @@ const config: ExpoConfig = {
   ],
   experiments: { typedRoutes: true },
   extra: {
+    ...(env("EAS_PROJECT_ID") ? { eas: { projectId: env("EAS_PROJECT_ID") } } : {}),
     appEnv: env("EXPO_PUBLIC_APP_ENV", "dev"),
     apiUrl: env("EXPO_PUBLIC_API_URL", "http://localhost:4000"),
     firebaseApiKey: env("EXPO_PUBLIC_FIREBASE_API_KEY"),

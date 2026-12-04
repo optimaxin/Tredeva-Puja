@@ -20,11 +20,11 @@ export class InMemoryWhatsappRepository implements WhatsappRepository {
     return Promise.resolve(c ? { ...c } : null);
   }
 
-  async setConsent(userId: string, status: WhatsappConsentStatus, source: WhatsappConsentSource, now: Date) {
-    if (this.consents.get(userId)?.status === status) return false;
+  setConsent(userId: string, status: WhatsappConsentStatus, source: WhatsappConsentSource, now: Date): Promise<boolean> {
+    if (this.consents.get(userId)?.status === status) return Promise.resolve(false);
     this.consents.set(userId, { userId, status, source, changedAt: now });
     this.events.push({ userId, status, source, at: now });
-    return true;
+    return Promise.resolve(true);
   }
 
   findUserIdByPhoneHash(phoneHash: string): Promise<string | null> {

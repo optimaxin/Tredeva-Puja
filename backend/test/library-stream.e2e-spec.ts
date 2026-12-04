@@ -15,7 +15,7 @@ import {
   InMemoryLibraryStorage,
 } from '../src/modules/library/storage/library-storage.js';
 import { InMemoryLibraryRepository } from '../src/modules/library/testing/in-memory.js';
-import { JPEG, RecordingQueue, StubEntitlement } from '../src/modules/library/testing/kit.js';
+import { RecordingQueue, StubEntitlement } from '../src/modules/library/testing/kit.js';
 import { TRANSCODE_QUEUE } from '../src/modules/library/transcode-queue.js';
 import { STREAM_ADMIN } from '../src/modules/library/stream/cloudflare-stream.js';
 import { FakeStreamAdmin } from '../src/modules/library/testing/kit.js';

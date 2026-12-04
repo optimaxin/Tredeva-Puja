@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { validateEnv } from '../../../config/env.js';
 import { SLOT_ISO } from '../../bookings/testing/kit.js';
 import { createRealtimeKit, type RealtimeKit } from '../../realtime/testing/kit.js';
@@ -113,10 +113,10 @@ describe('MaskedCallsService.request', () => {
   it('409 CALL_NUMBER_UNAVAILABLE with the same answer whichever side has no number', async () => {
     const { customer, pandit, bookingId } = await setup();
     phones.byUser.delete(pandit.user.id);
-    const a = await svc.request(customer, bookingId, 'customer').catch((e) => e);
+    const a = (await svc.request(customer, bookingId, 'customer').catch((e: unknown) => e)) as { getResponse(): unknown };
     phones.byUser.set(pandit.user.id, PANDIT_PHONE);
     phones.byUser.delete(customer.id);
-    const b = await svc.request(customer, bookingId, 'customer').catch((e) => e);
+    const b = (await svc.request(customer, bookingId, 'customer').catch((e: unknown) => e)) as { getResponse(): unknown };
     expect(code(a)).toBe('CALL_NUMBER_UNAVAILABLE');
     expect(a.getResponse()).toEqual(b.getResponse());
     expect(provider.requests).toHaveLength(0);

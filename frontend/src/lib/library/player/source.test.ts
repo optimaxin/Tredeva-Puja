@@ -23,8 +23,8 @@ describe("playbackSource", () => {
     expect(playbackSource({ ...base, access: "free", expiresAt: "2099-01-01T00:00:00Z" }).expiresAt).toBeNull();
   });
   it("treats an answer from an older API (no provider fields) as R2", () => {
-    const { provider: _p, stream: _s, ...old } = base;
-    expect(playbackSource(old as PlaybackAnswer).provider).toBe("r2");
+    const old = { ...base, provider: undefined, stream: undefined };
+    expect(playbackSource(old).provider).toBe("r2");
   });
   it("switches to the Stream URL and expiry when the API returns a stream token", () => {
     expect(playbackSource(stream)).toEqual({ url: stream.hlsUrl, provider: "cloudflare-stream", expiresAt: stream.expiresAt });

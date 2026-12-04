@@ -4,8 +4,8 @@ import {
   type MaskedCallRecord,
   type MaskedCallRepository,
 } from '../masked/masked-call.repository.js';
+import { type MaskedCallProviderError } from '../masked/masked-call.provider.js';
 import type { MaskedCallProvider, MaskedCallRequest } from '../masked/masked-call.provider.js';
-import { MaskedCallProviderError } from '../masked/masked-call.provider.js';
 
 export class InMemoryMaskedCallRepository implements MaskedCallRepository {
   readonly rows: MaskedCallRecord[] = [];

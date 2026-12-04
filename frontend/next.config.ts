@@ -23,6 +23,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Optional: build into another folder (e.g. NEXT_DIST_DIR=.next-build) while `next dev` is running.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   output: "standalone",
   poweredByHeader: false,
   reactStrictMode: true,

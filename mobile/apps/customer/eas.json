@@ -1,22 +1,57 @@
 {
-  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
   "build": {
     "development": {
       "developmentClient": true,
       "distribution": "internal",
       "channel": "development",
-      "env": { "EXPO_PUBLIC_APP_ENV": "dev" }
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "dev",
+        "EXPO_PUBLIC_FIREBASE_API_KEY": "AIzaSyAOlBM0yrZs-jKbqgbKAfws8WCAK17_cyU",
+        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "tredev-53985.firebaseapp.com",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "tredev-53985",
+        "EXPO_PUBLIC_FIREBASE_APP_ID": "1:928221802836:web:9a521480281f67fc6fd8c1",
+        "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "928221802836",
+        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "tredev-53985.firebasestorage.app",
+        "ANDROID_PACKAGE": "com.tredeva.puja",
+        "IOS_BUNDLE_ID": "com.tredeva.puja",
+        "EXPO_PUBLIC_API_URL": "https://REPLACE-WITH-STAGING-API-URL"
+      },
+      "android": {
+        "buildType": "apk"
+      }
     },
     "preview": {
       "distribution": "internal",
       "channel": "preview",
-      "env": { "EXPO_PUBLIC_APP_ENV": "staging" }
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "staging",
+        "EXPO_PUBLIC_FIREBASE_API_KEY": "AIzaSyAOlBM0yrZs-jKbqgbKAfws8WCAK17_cyU",
+        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "tredev-53985.firebaseapp.com",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "tredev-53985",
+        "EXPO_PUBLIC_FIREBASE_APP_ID": "1:928221802836:web:9a521480281f67fc6fd8c1",
+        "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "928221802836",
+        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "tredev-53985.firebasestorage.app",
+        "ANDROID_PACKAGE": "com.tredeva.puja",
+        "IOS_BUNDLE_ID": "com.tredeva.puja",
+        "EXPO_PUBLIC_API_URL": "https://REPLACE-WITH-STAGING-API-URL"
+      },
+      "android": {
+        "buildType": "apk"
+      }
     },
     "production": {
       "channel": "production",
       "autoIncrement": true,
-      "env": { "EXPO_PUBLIC_APP_ENV": "prod" }
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "prod"
+      }
     }
   },
-  "submit": { "production": {} }
+  "submit": {
+    "production": {}
+  }
 }
