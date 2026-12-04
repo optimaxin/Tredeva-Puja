@@ -9,6 +9,7 @@ import {
 import type { PaymentRecord, WebhookEventRecord } from '../repositories/records.js';
 import { PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.js';
 import { PaymentsService } from './payments.service.js';
+import { PayoutEventRegistry } from './payout-events.js';
 import { RefundEventRegistry } from './refund-event-handler.js';
 import { SubscriptionEventRegistry } from './subscription-events.js';
 import { TempleOrderEventRegistry, type TempleOrderEvent } from './temple-order-events.js';
@@ -38,6 +39,7 @@ const num = (e: Entity, k: string): number | null => (typeof e?.[k] === 'number'
  * | product.route.*,    | linked account state may have changed: TempleOrderEventRegistry re-reads it from the       |
  * | account.*           | provider                                                                                    |
  * | subscription.*      | Razorpay Subscriptions state: SubscriptionEventRegistry (Phase 8c)                          |
+ * | payout.*            | RazorpayX payout state: PayoutEventRegistry (Phase 9b)                                      |
  * | anything else       | acknowledged, stored, marked processed with a note                                          |
  */
 @Injectable()
@@ -54,6 +56,8 @@ export class PaymentWebhookProcessor {
     @Optional() private readonly templeOrders?: TempleOrderEventRegistry,
     /** Phase 8c: `subscription.*` events (premium subscriptions). */
     @Optional() private readonly subscriptionEvents?: SubscriptionEventRegistry,
+    /** Phase 9b: `payout.*` events (RazorpayX pandit payouts). */
+    @Optional() private readonly payoutEvents?: PayoutEventRegistry,
   ) {}
 
   /** Queue entry point: marks the event processed, or counts the failure and, on the last try, dead-letters it. */
@@ -120,6 +124,16 @@ export class PaymentWebhookProcessor {
         case 'subscription.resumed':
         case 'subscription.updated':
           return await this.subscription(hook, event);
+        case 'payout.queued':
+        case 'payout.pending':
+        case 'payout.initiated':
+        case 'payout.processing':
+        case 'payout.processed':
+        case 'payout.reversed':
+        case 'payout.failed':
+        case 'payout.rejected':
+        case 'payout.updated':
+          return await this.payout(hook, event);
         default:
           return 'unhandled_event_type';
       }
@@ -206,6 +220,17 @@ export class PaymentWebhookProcessor {
       createdAt: hook.createdAt ?? null,
       subscription: hook.subscription,
       payment: hook.payment,
+    });
+  }
+
+  private async payout(hook: StoredWebhook, event: WebhookEventRecord): Promise<string | null> {
+    if (!this.payoutEvents) return 'no_payout_handler';
+    return this.payoutEvents.dispatch({
+      kind: 'payout',
+      event: event.eventType,
+      eventId: event.eventId,
+      createdAt: hook.createdAt ?? null,
+      payout: hook.payout,
     });
   }
 

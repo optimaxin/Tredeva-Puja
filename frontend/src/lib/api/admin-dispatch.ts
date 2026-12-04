@@ -84,13 +84,25 @@ export type TrustFlagStatus = "open" | "reviewed" | "dismissed";
 export type TrustSeverity = "normal" | "high";
 export const TRUST_STATUSES = ["open", "reviewed", "dismissed"] as const;
 
+/** Phase 9c widened the kinds (`docs/PHASE9_CONTRACT.md` 9c decision 1). */
+export type TrustFlagKind = "contact_sharing" | "review_call" | "anomaly" | "mystery_shop";
+export const TRUST_FLAG_KINDS: readonly TrustFlagKind[] = [
+  "contact_sharing",
+  "review_call",
+  "anomaly",
+  "mystery_shop",
+];
+
 export interface TrustFlag {
   id: string;
-  bookingId: string;
+  /** Null for flags about a pandit (anomalies, mystery shops). */
+  bookingId: string | null;
   bookingCode: string | null;
+  /** The pandit profile the flag is about, when it is about one. */
+  subjectPanditId?: string | null;
   userId: string;
   messageId: string | null;
-  kind: "contact_sharing";
+  kind: TrustFlagKind;
   severity: TrustSeverity;
   /** Matched categories only (never raw text). */
   evidence: Record<string, unknown>;
@@ -152,10 +164,12 @@ export function createAdminDispatchApi(options: ApiOptions = {}) {
         }),
     },
     trust: {
-      list: (params: { status?: TrustFlagStatus; cursor?: string | null } = {}) =>
+      list: (
+        params: { status?: TrustFlagStatus; kind?: TrustFlagKind; cursor?: string | null } = {},
+      ) =>
         send<TrustFlagPage>(
           "GET",
-          `/admin/trust/flags${query({ status: params.status, cursor: params.cursor })}`,
+          `/admin/trust/flags${query({ status: params.status, kind: params.kind, cursor: params.cursor })}`,
         ),
       get: (id: string) => send<TrustFlagDetail>("GET", `/admin/trust/flags/${enc(id)}`),
       resolve: (id: string, input: ResolveFlagInput) =>

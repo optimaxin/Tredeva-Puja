@@ -1,11 +1,16 @@
 "use client";
 
 import {
+  BanknoteIcon,
   BookOpenIcon,
   CalendarCheckIcon,
   ClipboardListIcon,
   InboxIcon,
   FlowerIcon,
+  GiftIcon,
+  PackageIcon,
+  PhoneCallIcon,
+  StarIcon,
   GraduationCapIcon,
   LandmarkIcon,
   LayoutDashboardIcon,
@@ -49,6 +54,11 @@ const ICONS: Record<AdminNavKey, LucideIcon> = {
   settlements: ReceiptTextIcon,
   library: LibraryIcon,
   subscriptions: CrownIcon,
+  reviews: StarIcon,
+  reviewCalls: PhoneCallIcon,
+  payouts: BanknoteIcon,
+  rewards: GiftIcon,
+  samagri: PackageIcon,
   liveSessions: VideoIcon,
   training: GraduationCapIcon,
   policies: ScrollTextIcon,

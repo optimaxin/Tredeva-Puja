@@ -55,6 +55,33 @@ const SUBSCRIPTION_KEYS = [
   'has_scheduled_changes',
 ] as const;
 
+// Phase 9b (RazorpayX payouts): the payout entity, scalars only (no notes, no fund account or contact details).
+const PAYOUT_KEYS = [
+  'id',
+  'status',
+  'amount',
+  'currency',
+  'reference_id',
+  'utr',
+  'mode',
+  'fund_account_id',
+  'created_at',
+] as const;
+
+/** Payout entity: scalar keys plus `status_details.description` flattened (trimmed) as `failure_reason`. */
+const payoutWrap = z
+  .object({ entity: z.record(z.string(), z.unknown()).optional() })
+  .transform((w) => {
+    const base = pick(w.entity, PAYOUT_KEYS);
+    if (!base || !w.entity) return base;
+    const d = w.entity['status_details'];
+    if (typeof d === 'object' && d !== null) {
+      const desc = (d as Record<string, unknown>)['description'];
+      if (typeof desc === 'string') base['failure_reason'] = desc.slice(0, 200);
+    }
+    return base;
+  });
+
 /** Transfer entity: scalar keys, `error` flattened, and our own `notes.reference` (a short TC-/TB- code) kept for matching. */
 const transferWrap = z
   .object({ entity: z.record(z.string(), z.unknown()).optional() })
@@ -104,6 +131,7 @@ export const webhookEnvelopeSchema = z.object({
       merchant_product: entityWrap(MERCHANT_PRODUCT_KEYS).optional(),
       account: entityWrap(ACCOUNT_KEYS).optional(),
       subscription: entityWrap(SUBSCRIPTION_KEYS).optional(),
+      payout: payoutWrap.optional(),
     })
     .optional(),
 });
@@ -119,6 +147,7 @@ export interface StoredWebhook {
   merchantProduct?: Record<string, string | number | boolean | null>;
   account?: Record<string, string | number | boolean | null>;
   subscription?: Record<string, string | number | boolean | null>;
+  payout?: Record<string, string | number | boolean | null>;
 }
 
 /** Parses the raw (already signature-verified) body. Null when it is not a Razorpay event envelope. */
@@ -142,5 +171,6 @@ export function parseWebhookBody(raw: Buffer): StoredWebhook | null {
     ...(payload?.merchant_product ? { merchantProduct: payload.merchant_product } : {}),
     ...(payload?.account ? { account: payload.account } : {}),
     ...(payload?.subscription ? { subscription: payload.subscription } : {}),
+    ...(payload?.payout ? { payout: payload.payout } : {}),
   };
 }

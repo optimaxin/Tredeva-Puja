@@ -56,6 +56,12 @@ export interface ChatMessageData extends BookingRefData {
 export interface TrustFlagHighData extends BookingRefData {
   flagId: string | null;
 }
+/** Phase 9c: a penalty was approved against the pandit. The reason text is shown on the account page, never here. */
+export interface PanditPenaltyData {
+  penaltyId: string;
+  kind: 'warning' | 'suspension' | 'deactivation';
+  deductionPaise: number;
+}
 
 export interface TempleBookingConfirmedData {
   bookingId: string;
@@ -77,6 +83,15 @@ export interface TempleRequestFiledData {
   /** What the temple asks for, e.g. "offering amount change" / "चढ़ावे की राशि में बदलाव". */
   kindEn: string;
   kindHi: string;
+}
+
+/** Slice 9d: a pandit reached a milestone tier. */
+export interface PanditMilestoneData {
+  tierNameEn: string;
+  tierNameHi: string;
+  threshold: number;
+  /** 0 when the tier carries no bonus (the copy then does not mention one). */
+  bonusPaise: number;
 }
 
 /** IST wall clock, e.g. "3 Dec, 10:00 am". */
@@ -161,6 +176,27 @@ export const TEMPLATES = {
     render: (d, l) => ({
       title: l === 'hi' ? 'पूजा शुरू हो गई' : 'Your puja has started',
       body: l === 'hi' ? `${d.code} की पूजा शुरू हो गई है।` : `The puja for ${d.code} has started.`,
+    }),
+  }),
+  // Slice 9a: two hours after completion, and one reminder after three days. Hindi is a model-drafted first version.
+  review_request: def<BookingRefData>({
+    priority: 'normal',
+    render: (d, l) => ({
+      title: l === 'hi' ? 'अपनी पूजा के बारे में बताइए' : 'How was your puja?',
+      body:
+        l === 'hi'
+          ? `${d.code} की पूजा कैसी रही? एक छोटी समीक्षा लिखिए और अंक पाइए।`
+          : `How did the puja for ${d.code} go? Leave a short review and earn points.`,
+    }),
+  }),
+  review_reminder: def<BookingRefData>({
+    priority: 'low',
+    render: (d, l) => ({
+      title: l === 'hi' ? 'समीक्षा लिखना न भूलें' : 'Your review is still welcome',
+      body:
+        l === 'hi'
+          ? `${d.code} की पूजा की समीक्षा लिखने का समय अभी बाकी है।`
+          : `You can still review the puja for ${d.code}.`,
     }),
   }),
   booking_completed: def<BookingRefData>({
@@ -248,6 +284,22 @@ export const TEMPLATES = {
             body: `${d.templeNameEn}: ${d.kindEn}. Review it in the admin requests inbox.`,
           },
   }),
+  // Hindi copy is model-drafted and needs native review.
+  pandit_milestone: def<PanditMilestoneData>({
+    priority: 'normal',
+    render: (d, l) => {
+      const bonus = d.bonusPaise > 0 ? Math.floor(d.bonusPaise / 100) : 0;
+      return l === 'hi'
+        ? {
+            title: `${d.tierNameHi} स्तर प्राप्त हुआ`,
+            body: `बधाई! आपने ${d.threshold} पूजाएँ पूरी कीं।${bonus > 0 ? ` बोनस: ₹${bonus}।` : ''}`,
+          }
+        : {
+            title: `You reached ${d.tierNameEn}`,
+            body: `Congratulations! You completed ${d.threshold} pujas.${bonus > 0 ? ` Bonus: Rs ${bonus}.` : ''}`,
+          };
+    },
+  }),
   trust_flag_high: def<TrustFlagHighData>({
     priority: 'normal',
     render: (d, l) => ({
@@ -256,6 +308,32 @@ export const TEMPLATES = {
         l === 'hi'
           ? `${d.code}: बार-बार संपर्क साझा करने की कोशिश।`
           : `${d.code}: repeated attempts to share contact details.`,
+    }),
+  }),
+  pandit_penalty: def<PanditPenaltyData>({
+    priority: 'normal',
+    render: (d, l) => {
+      const rupees = d.deductionPaise > 0 ? ` ₹${(d.deductionPaise / 100).toLocaleString('en-IN')}` : '';
+      const en = { warning: 'Warning issued', suspension: 'Account suspended', deactivation: 'Account deactivated' }[d.kind];
+      const hi = { warning: 'चेतावनी जारी की गई', suspension: 'खाता निलंबित', deactivation: 'खाता निष्क्रिय' }[d.kind];
+      return {
+        title: l === 'hi' ? hi : en,
+        body:
+          l === 'hi'
+            ? `आपके खाते पर कार्रवाई की गई है${rupees ? `, कटौती${rupees}` : ''}। कारण अपने खाते में देखें।`
+            : `An action was taken on your account${rupees ? `, deduction${rupees}` : ''}. See the reason in your account.`,
+      };
+    },
+  }),
+  // ---- slice 9e samagri: the pandit scanned the kit for the customer's booking
+  samagri_kit_collected: def<BookingRefData>({
+    priority: 'normal',
+    render: (d, l) => ({
+      title: l === 'hi' ? 'सामग्री किट ले लिया गया' : 'Samagri kit collected',
+      body:
+        l === 'hi'
+          ? `${d.code}: पंडित जी ने आपकी पूजा का सामग्री किट ले लिया है।`
+          : `${d.code}: your pandit has collected the samagri kit for your puja.`,
     }),
   }),
 } as const;

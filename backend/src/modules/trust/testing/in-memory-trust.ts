@@ -17,9 +17,13 @@ export class InMemoryTrustRepository implements TrustRepository {
   auditFault: Error | null = null;
 
   createFlag(f: NewTrustFlag): Promise<{ flag: TrustFlagRecord; created: boolean }> {
-    const dup = f.messageId && this.flags.find((x) => x.messageId === f.messageId && x.kind === f.kind);
+    const dup =
+      (f.messageId && this.flags.find((x) => x.messageId === f.messageId && x.kind === f.kind)) ||
+      (f.dedupeKey && this.flags.find((x) => x.dedupeKey === f.dedupeKey && x.kind === f.kind));
     if (dup) return Promise.resolve({ flag: dup, created: false });
     const flag: TrustFlagRecord = {
+      subjectPanditId: null,
+      dedupeKey: null,
       ...f,
       id: randomUUID(),
       status: 'open',
@@ -51,6 +55,8 @@ export class InMemoryTrustRepository implements TrustRepository {
   list(q: TrustListQuery): Promise<TrustFlagRecord[]> {
     const rows = this.flags
       .filter((f) => !q.status || f.status === q.status)
+      .filter((f) => !q.kind || f.kind === q.kind)
+      .filter((f) => !q.subjectPanditId || f.subjectPanditId === q.subjectPanditId)
       .filter(
         (f) =>
           !q.after ||

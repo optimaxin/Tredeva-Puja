@@ -27,5 +27,9 @@ export const PERMISSIONS = [
   'chadawa.manage',
   'library.manage',
   'subscriptions.manage',
+  'reviews.manage',
+  'payouts.manage',
+  'rewards.manage',
+  'samagri.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];

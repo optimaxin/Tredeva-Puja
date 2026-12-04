@@ -42,6 +42,13 @@ export const OUTBOX_TOPIC = {
   templePortalRequestFiled: 'temple-portal.request-filed',
   templePortalRequestDecided: 'temple-portal.request-decided',
   templePortalSlotCancelRefund: 'temple-portal.slot-cancel-refund',
+  // Slice 9a (reviews): delayed review request (T+2 h) and the single reminder (T+3 days), both available_at in the future
+  reviewRequest: 'review.request',
+  reviewReminder: 'review.reminder',
+  // Slice 9b (payouts): earning at completion, delayed hold release (available_at = payable_at), one send per approved payout
+  earningCreate: 'earning.create',
+  payoutReleaseHold: 'payout.release-hold',
+  payoutSend: 'payout.send',
 } as const;
 
 export const HANDLED_OUTBOX_TOPICS: readonly string[] = Object.values(OUTBOX_TOPIC);
@@ -60,6 +67,17 @@ export const SCHEDULED_JOB = {
   subscriptionsReconcile: 'subscriptions.reconcile',
   /** Slice 8b: transcode jobs that never reached the queue are pushed again, a crashed transcode is failed, the edge `.public` marker is healed. */
   libraryReconcile: 'library.reconcile',
+  /** Slice 9c: nightly trust anomaly jobs (idempotent per day) and the hourly retry of penalty effects that did not all run. */
+  trustAnomalies: 'trust.anomalies',
+  trustPenaltiesReconcile: 'trust.penalties-reconcile',
+  /** Slice 9a: completed bookings without a review call get one, lost review-request rows are written again. */
+  reviewsReconcile: 'reviews.reconcile',
+  /** Slice 9d: nightly backstop for the booking-completed observer (loyalty points, referral rewards, pandit milestone tiers and their bonuses). */
+  rewardsReconcile: 'rewards.reconcile',
+  /** Slice 9b: acts only on IST Monday >= 10:00 (idempotent per ISO week, unique batch_key); runs hourly so a missed hour self-heals. */
+  payoutsWeeklyBatch: 'payouts.weekly-batch',
+  /** Slice 9b: missing earnings, held earnings past payable_at, refunds, unsent and in-flight payouts. */
+  payoutsReconcile: 'payouts.reconcile',
 } as const;
 export const RECONCILE_EVERY_MS = 3_600_000;
 export const REFUND_POLL_EVERY_MS = 300_000;
@@ -123,6 +141,12 @@ export const QUEUED_TOPIC_OPTIONS: Readonly<
   [OUTBOX_TOPIC.templePortalRequestFiled]: RETRY_30S,
   [OUTBOX_TOPIC.templePortalRequestDecided]: RETRY_30S,
   [OUTBOX_TOPIC.templePortalSlotCancelRefund]: RETRY_30S,
+  [OUTBOX_TOPIC.reviewRequest]: RETRY_30S,
+  [OUTBOX_TOPIC.reviewReminder]: RETRY_30S,
+  [OUTBOX_TOPIC.earningCreate]: RETRY_30S,
+  [OUTBOX_TOPIC.payoutReleaseHold]: RETRY_30S,
+  // A payout send is retried at most once (same idempotency key): a second failure waits for an admin.
+  [OUTBOX_TOPIC.payoutSend]: { attempts: 2, backoff: { type: 'fixed', delayMs: 60_000 } },
 };
 
 /**

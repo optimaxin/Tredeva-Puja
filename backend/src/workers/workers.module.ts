@@ -8,6 +8,14 @@ import { LiveVideoHandlers } from '../modules/live-video/live-video.handlers.js'
 import { LiveVideoModule } from '../modules/live-video/live-video.module.js';
 import { TemplePortalHandlers } from '../modules/temple-portal/temple-portal.handlers.js';
 import { TemplePortalModule } from '../modules/temple-portal/temple-portal.module.js';
+import { RewardsHandlers } from '../modules/rewards/rewards.handlers.js';
+import { RewardsModule } from '../modules/rewards/rewards.module.js';
+import { ReviewsHandlers } from '../modules/reviews/reviews.handlers.js';
+import { ReviewsModule } from '../modules/reviews/reviews.module.js';
+import { TrustHandlers } from '../modules/trust/trust.handlers.js';
+import { TrustModule } from '../modules/trust/trust.module.js';
+import { PayoutsHandlers } from '../modules/payouts/payouts.handlers.js';
+import { PayoutsModule } from '../modules/payouts/payouts.module.js';
 import { SubscriptionsHandlers } from '../modules/subscriptions/subscriptions.handlers.js';
 import { SubscriptionsModule } from '../modules/subscriptions/subscriptions.module.js';
 import { TemplePujaHandlers } from '../modules/temple-pujas/temple-pujas.handlers.js';
@@ -34,6 +42,10 @@ import { WorkerRunner } from './worker-runner.js';
     SubscriptionsModule,
     LibraryModule,
     TemplePortalModule,
+    TrustModule,
+    RewardsModule,
+    ReviewsModule,
+    PayoutsModule,
   ],
   providers: [
     BookingExpiryHandlers,
@@ -51,6 +63,10 @@ import { WorkerRunner } from './worker-runner.js';
         SubscriptionsHandlers,
         LibraryHandlers,
         TemplePortalHandlers,
+        TrustHandlers,
+        RewardsHandlers,
+        ReviewsHandlers,
+        PayoutsHandlers,
       ],
       useFactory: (...registrars: unknown[]) => registrars,
     },

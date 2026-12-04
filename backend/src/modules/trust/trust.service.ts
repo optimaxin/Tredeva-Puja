@@ -92,6 +92,7 @@ export class TrustService {
       id: f.id,
       bookingId: f.bookingId,
       bookingCode: code,
+      subjectPanditId: f.subjectPanditId,
       userId: f.userId,
       messageId: f.messageId,
       kind: f.kind,
@@ -105,7 +106,8 @@ export class TrustService {
     };
   }
 
-  private async codeOf(bookingId: string): Promise<string | null> {
+  private async codeOf(bookingId: string | null): Promise<string | null> {
+    if (!bookingId) return null;
     return (await this.bookings.findById(bookingId))?.code ?? null;
   }
 
@@ -113,6 +115,8 @@ export class TrustService {
     const page = parsePageQuery<{ ts: string; id: string }>(q, { defaultLimit: 20, maxLimit: 50, validate: isCursor });
     const rows = await this.repo.list({
       status: q.status,
+      kind: q.kind,
+      subjectPanditId: q.subject,
       after: page.after ? { ts: new Date(page.after.ts), id: page.after.id } : undefined,
       limit: page.fetchLimit,
     });

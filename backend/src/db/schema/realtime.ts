@@ -12,6 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { bookings } from './bookings.js';
+import { panditProfiles } from './pandits.js';
 import { users } from './users.js';
 
 /**
@@ -19,7 +20,7 @@ import { users } from './users.js';
  */
 export const CHAT_SENDER_ROLES = ['customer', 'pandit'] as const;
 export type ChatSenderRole = (typeof CHAT_SENDER_ROLES)[number];
-export const TRUST_FLAG_KINDS = ['contact_sharing'] as const;
+export const TRUST_FLAG_KINDS = ['contact_sharing', 'review_call', 'anomaly', 'mystery_shop'] as const;
 export type TrustFlagKind = (typeof TRUST_FLAG_KINDS)[number];
 export const TRUST_SEVERITIES = ['normal', 'high'] as const;
 export type TrustSeverity = (typeof TRUST_SEVERITIES)[number];
@@ -72,13 +73,16 @@ export const trustFlags = pgTable(
   'trust_flags',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    bookingId: uuid('booking_id')
-      .notNull()
-      .references(() => bookings.id, { onDelete: 'restrict' }),
+    /** Null for anomaly flags (about a pandit, not a booking) and review-call flags without a booking (0023). */
+    bookingId: uuid('booking_id').references(() => bookings.id, { onDelete: 'restrict' }),
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
     messageId: uuid('message_id').references(() => chatMessages.id, { onDelete: 'set null' }),
+    /** The pandit the flag is about (0023); null for chat contact-sharing flags. */
+    subjectPanditId: uuid('subject_pandit_id').references(() => panditProfiles.id, { onDelete: 'restrict' }),
+    /** Idempotency key: unique per kind when not null (0023). */
+    dedupeKey: text('dedupe_key'),
     kind: text('kind').$type<TrustFlagKind>().notNull().default('contact_sharing'),
     severity: text('severity').$type<TrustSeverity>().notNull().default('normal'),
     evidence: jsonb('evidence').$type<Record<string, unknown>>().notNull().default({}),
@@ -94,6 +98,18 @@ export const trustFlags = pgTable(
       .where(sql`${t.messageId} is not null`),
     index('trust_flags_queue_idx').on(t.status, t.createdAt.desc(), t.id.desc()),
     index('trust_flags_booking_user_idx').on(t.bookingId, t.userId),
+    uniqueIndex('trust_flags_kind_dedupe_key')
+      .on(t.kind, t.dedupeKey)
+      .where(sql`${t.dedupeKey} is not null`),
+    index('trust_flags_subject_pandit_idx')
+      .on(t.subjectPanditId)
+      .where(sql`${t.subjectPanditId} is not null`),
+    index('trust_flags_kind_queue_idx').on(t.kind, t.createdAt.desc(), t.id.desc()),
+    check(
+      'trust_flags_booking_check',
+      sql`${t.bookingId} is not null or ${t.kind} in ('review_call', 'anomaly', 'mystery_shop')`,
+    ),
+    check('trust_flags_dedupe_check', sql`${t.dedupeKey} is null or length(${t.dedupeKey}) between 1 and 200`),
     index('trust_flags_user_idx').on(t.userId),
     index('trust_flags_reviewed_by_idx')
       .on(t.reviewedBy)

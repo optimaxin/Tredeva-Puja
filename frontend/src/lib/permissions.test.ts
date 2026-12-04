@@ -46,6 +46,10 @@ describe("catalogue", () => {
       "chadawa.manage",
       "library.manage",
       "subscriptions.manage",
+      "reviews.manage",
+      "payouts.manage",
+      "rewards.manage",
+      "samagri.manage",
     ]);
   });
 

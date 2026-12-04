@@ -3,7 +3,7 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { RequireAccess } from "@/components/admin/require-access";
-import { TrustAdmin } from "@/components/admin/trust-admin";
+import { TrustTabs } from "@/components/admin/trust-tabs";
 import { routing } from "@/i18n/routing";
 import { noIndex } from "@/lib/seo";
 
@@ -22,7 +22,7 @@ export default async function Page({ params }: PageProps<"/[locale]/admin/trust"
   setRequestLocale(locale);
   return (
     <RequireAccess permission="trust.review">
-      <TrustAdmin />
+      <TrustTabs />
     </RequireAccess>
   );
 }

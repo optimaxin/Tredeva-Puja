@@ -321,6 +321,58 @@
         "title": "Temple request",
         "description": "One change request from a temple."
       }
+    },
+    "accountReview": {
+      "title": "Review your puja",
+      "description": "Rate your puja and pandit."
+    },
+    "accountLoyalty": {
+      "title": "Loyalty points",
+      "description": "Your loyalty points balance and history."
+    },
+    "accountReferral": {
+      "title": "Refer a friend",
+      "description": "Your referral code and what it has earned."
+    },
+    "panditEarnings": {
+      "title": "Earnings",
+      "description": "Your earnings and payouts."
+    },
+    "panditRewards": {
+      "title": "Rewards",
+      "description": "Your milestone tier and progress."
+    },
+    "panditPenalties": {
+      "title": "Warnings and penalties",
+      "description": "Warnings and penalties on your account."
+    },
+    "panditKitScan": {
+      "title": "Collect samagri kit",
+      "description": "Scan the kit QR for a booking."
+    },
+    "verify": {
+      "title": "Verify a kit",
+      "description": "Check that a samagri kit is genuine."
+    },
+    "adminReviews": {
+      "title": "Reviews",
+      "description": "Customer reviews."
+    },
+    "adminReviewCalls": {
+      "title": "Review calls",
+      "description": "The post-puja call queue."
+    },
+    "adminPayouts": {
+      "title": "Payouts",
+      "description": "Pandit payouts."
+    },
+    "adminRewards": {
+      "title": "Rewards",
+      "description": "Tiers, loyalty and referrals."
+    },
+    "adminSamagri": {
+      "title": "Samagri kits",
+      "description": "Kits, stock and labels."
     }
   },
   "common": {
@@ -1324,7 +1376,57 @@
     "SLOT_NOT_EDITABLE": "This slot is over or cancelled and can’t be changed.",
     "SLOT_OVERLAP": "This slot overlaps another open slot of the same puja.",
     "EXPORT_TOO_LARGE": "That is too many rows to download. Choose a shorter period.",
-    "RANGE_TOO_LARGE": "Choose a period of at most 366 days."
+    "RANGE_TOO_LARGE": "Choose a period of at most 366 days.",
+    "REVIEW_NOT_FOUND": "There is no review for this booking yet.",
+    "REVIEW_NOT_ALLOWED": "This booking cannot be reviewed yet.",
+    "REVIEW_WINDOW_CLOSED": "The 14 days to review this puja have passed.",
+    "REVIEW_EXISTS": "You have already reviewed this booking.",
+    "REVIEW_CALL_NOT_FOUND": "That review call was not found.",
+    "REVIEW_CALL_NOT_PENDING": "Someone else already took this call, or it is finished.",
+    "REVIEW_CALL_NOT_IN_PROGRESS": "This call is not in progress.",
+    "REVIEW_CALL_NOT_YOURS": "This call is assigned to someone else.",
+    "PAYOUT_NOT_FOUND": "That payout was not found.",
+    "PAYOUT_BATCH_NOT_FOUND": "That payout batch was not found.",
+    "DEDUCTION_NOT_FOUND": "That deduction was not found.",
+    "NOTHING_TO_PAY": "No pandit has a payable balance for a batch right now.",
+    "BATCH_NOT_DRAFT": "Only a draft batch can be changed.",
+    "PAYOUT_NOT_RETRYABLE": "Only a failed payout, or one stuck while sending, can be retried.",
+    "DEDUCTION_NOT_OPEN": "This deduction is no longer open.",
+    "PAYOUTS_NOT_CONFIGURED": "Payouts are not set up yet (payment provider details are missing).",
+    "PENALTY_NOT_FOUND": "That penalty was not found.",
+    "MYSTERY_SHOP_NOT_FOUND": "That mystery shop was not found.",
+    "SELF_APPROVAL": "A penalty must be decided by a different admin than the one who proposed it.",
+    "FLAG_NOT_REVIEWED": "Mark the flag as reviewed before proposing a penalty.",
+    "FLAG_NOT_ABOUT_PANDIT": "This flag is not about a pandit.",
+    "PENALTY_EXISTS": "This flag already has a penalty proposed or approved.",
+    "PENALTY_NOT_PROPOSED": "This penalty was already decided.",
+    "MYSTERY_SHOP_NOT_ASSIGNED": "This mystery shop is no longer assigned.",
+    "NOT_YOUR_SHOP": "Only the assigned shopper can record this outcome.",
+    "SHOPPER_NOT_FOUND": "That shopper was not found.",
+    "REFERRAL_CODE_INVALID": "That referral code is not valid.",
+    "REFERRAL_SELF": "You cannot use your own referral code.",
+    "REFERRAL_ALREADY_APPLIED": "A referral code was already applied to your account.",
+    "REFERRAL_WINDOW_CLOSED": "A referral code can only be used before your first booking.",
+    "REFERRAL_NOT_ELIGIBLE": "This code cannot be used on your account.",
+    "PANDIT_PROFILE_NOT_FOUND": "There is no pandit profile for this account.",
+    "TIER_NOT_FOUND": "That reward tier was not found.",
+    "TIER_THRESHOLD_TAKEN": "Another tier already has that number of bookings.",
+    "INSUFFICIENT_POINTS": "That would take the balance below zero.",
+    "KIT_SIGNING_NOT_CONFIGURED": "Kit signing keys are not set up yet, so units cannot be issued.",
+    "KIT_NOT_FOUND": "That kit was not found.",
+    "KIT_SKU_TAKEN": "Another kit already uses this SKU.",
+    "KIT_NOT_ACTIVE": "Only an active kit can be issued. Make it active first.",
+    "PICKUP_POINT_NOT_FOUND": "That pickup point was not found.",
+    "PICKUP_POINT_INACTIVE": "This pickup point is not active.",
+    "PUJA_TYPE_NOT_FOUND": "That puja type was not found.",
+    "INSUFFICIENT_STOCK": "There are not enough kits in stock.",
+    "KIT_UNIT_NOT_FOUND": "That kit unit was not found.",
+    "KIT_UNIT_NOT_VOIDABLE": "This unit is already void or used.",
+    "KIT_INVALID": "This QR code is not a valid kit.",
+    "KIT_ALREADY_TAKEN": "This kit has already been collected.",
+    "KIT_MISMATCH": "This is not the kit for this booking.",
+    "BOOKING_HAS_KIT": "A kit was already collected for this booking.",
+    "BOOKING_NOT_SCANNABLE": "A kit can only be collected while the booking is assigned or you are on the way."
   },
   "account": {
     "title": "Your account",
@@ -1337,7 +1439,9 @@
       "notifications": "Notifications",
       "offerings": "Offerings",
       "templeBookings": "Temple pujas",
-      "subscription": "Subscription"
+      "subscription": "Subscription",
+      "loyalty": "Loyalty",
+      "referral": "Refer"
     },
     "common": {
       "required": "Required fields are marked with an asterisk.",
@@ -1542,7 +1646,10 @@
       "availability": "Availability",
       "bank": "Bank",
       "jobs": "Jobs",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "earnings": "Earnings",
+      "rewards": "Rewards",
+      "penalties": "Penalties"
     },
     "status": {
       "pending": "Application in progress",
@@ -1961,7 +2068,12 @@
       "library": "Recorded library",
       "subscriptions": "Subscriptions",
       "liveSessions": "Live sessions",
-      "templeRequests": "Temple requests"
+      "templeRequests": "Temple requests",
+      "reviews": "Reviews",
+      "reviewCalls": "Review calls",
+      "payouts": "Payouts",
+      "rewards": "Rewards",
+      "samagri": "Samagri kits"
     },
     "status": {
       "pending": "Application in progress",
@@ -3080,7 +3192,7 @@
     },
     "trust": {
       "title": "Trust flags",
-      "lead": "Chats where someone tried to share contact details. The other person only ever sees the hidden version.",
+      "lead": "Flags raised by chat checks, review calls, nightly anomaly checks and mystery shops. Contact-sharing flags show the original message.",
       "filter": "Show",
       "all": "All flags",
       "status": {
@@ -3092,7 +3204,10 @@
         "high": "High"
       },
       "kind": {
-        "contact_sharing": "Contact sharing"
+        "contact_sharing": "Contact sharing",
+        "review_call": "Review call",
+        "anomaly": "Anomaly",
+        "mystery_shop": "Mystery shop"
       },
       "categories": {
         "phone": "phone number",
@@ -3133,6 +3248,18 @@
         "noteHint": "Up to 500 characters. Kept with the flag.",
         "submit": "Save",
         "saving": "Saving…"
+      },
+      "kindFilter": "Kind",
+      "allKinds": "All kinds",
+      "aboutPandit": "About pandit {id}",
+      "evidenceLabel": "Evidence",
+      "penalty": {
+        "title": "Propose a penalty",
+        "body": "A different admin with payout access must approve it before anything happens to the pandit.",
+        "propose": "Propose a penalty",
+        "reason": "Reason (shown to the pandit)",
+        "confirm": "The step (warning, suspension or deactivation) follows the pandit’s recent penalties.",
+        "proposed": "Penalty proposed. Another admin can now decide it."
       }
     }
   },
@@ -3231,7 +3358,8 @@
       "dispatch": "Dispatch",
       "trust": "Trust and safety",
       "temples": "Temples and chadawa",
-      "library": "Library and subscriptions"
+      "library": "Library and subscriptions",
+      "operations": "Reviews, payouts and rewards"
     },
     "lockedHint": "Needed by the other pandit features you chose.",
     "items": {
@@ -3326,6 +3454,22 @@
       "subscriptions_manage": {
         "label": "Manage subscriptions",
         "description": "See and cancel premium subscriptions, sync plans with Razorpay and give complimentary premium access."
+      },
+      "reviews_manage": {
+        "label": "Manage reviews and review calls",
+        "description": "Hide or restore reviews, set the points a review earns, edit the call script and take review calls. Every change is recorded."
+      },
+      "payouts_manage": {
+        "label": "Manage payouts",
+        "description": "Approve payout batches (this sends money to pandits), retry payouts, waive deductions, edit payout settings and approve penalties. Every action is recorded."
+      },
+      "rewards_manage": {
+        "label": "Manage rewards",
+        "description": "Edit pandit tiers and the loyalty rules, see referrals and adjust a customer’s points. Every change is recorded."
+      },
+      "samagri_manage": {
+        "label": "Manage samagri kits",
+        "description": "Create kits and pickup points, receive stock, issue signed QR units, print labels and void units. Every change is recorded."
       }
     }
   },
@@ -3997,6 +4141,11 @@
         "completeYes": "Yes, it’s complete",
         "completeNo": "Not yet",
         "working": "Please wait…"
+      },
+      "kit": {
+        "title": "Samagri kit",
+        "body": "If this puja has a samagri kit, collect it and scan its QR so the booking is linked to it.",
+        "cta": "Scan the kit"
       }
     },
     "otp": {
@@ -6165,6 +6314,896 @@
       "detailTitle": "Temple request",
       "approved": "The request was approved and applied.",
       "rejected": "The request was rejected."
+    }
+  },
+  "phase9": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "loadError": "We couldn’t load this.",
+    "loadMore": "Show more",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "reason": "Reason",
+    "reasonProblem": "Enter a reason of at least {min} characters."
+  },
+  "reviews": {
+    "pageTitle": "Review your puja",
+    "lead": "Your honest words help other families choose, and help us look after our pandits.",
+    "back": "Back to the booking",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "loadError": "We couldn’t load this.",
+    "rating": "How was it?",
+    "starsLabel": "{count} stars",
+    "ratingRequired": "Choose a rating from 1 to 5 stars.",
+    "goodTags": "What went well",
+    "concernTags": "Any concerns",
+    "otherTags": "More",
+    "text": "Tell us more (optional)",
+    "textHint": "Up to {max} characters. Only your first name is shown.",
+    "pointsNote": "A published review can earn you loyalty points.",
+    "submit": "Send review",
+    "sending": "Sending…",
+    "thanks": "Thank you. Your review was saved.",
+    "yours": "Your review",
+    "writtenOn": "Written on {date}",
+    "code": "Booking {code}",
+    "notYet": "You can review this puja once it is completed.",
+    "prompt": {
+      "write": {
+        "title": "How was your puja?",
+        "body": "Leave a short review within 14 days of the puja.",
+        "cta": "Write a review"
+      },
+      "view": {
+        "title": "Thanks for your review",
+        "body": "You can read what you wrote.",
+        "cta": "View your review"
+      },
+      "closed": {
+        "title": "The review window has closed",
+        "body": "Reviews can be written within 14 days of the puja."
+      }
+    }
+  },
+  "loyalty": {
+    "pageTitle": "Loyalty points",
+    "lead": "Points you earn from pujas, reviews and referrals.",
+    "balance": "Your balance",
+    "points": "{count} points",
+    "how": "Your balance is the sum of the history below. Redeeming points at checkout is not available yet.",
+    "referralCta": "Invite a friend",
+    "history": "History",
+    "empty": "No points yet. Complete a puja or write a review to earn some.",
+    "reasons": {
+      "review": "Review",
+      "booking_completed": "Puja completed",
+      "referral_referrer": "Friend’s first puja",
+      "referral_referee": "Welcome bonus from a referral",
+      "admin_adjustment": "Adjustment by our team"
+    }
+  },
+  "referral": {
+    "pageTitle": "Refer a friend",
+    "lead": "Share your code. When a friend’s first puja is done, you both earn points.",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "loadError": "We couldn’t load this.",
+    "yourCode": "Your referral code",
+    "copy": "Copy message",
+    "share": "Share",
+    "copied": "Copied.",
+    "copyFailed": "Could not copy. Select the text and copy it by hand.",
+    "stats": {
+      "title": "Your referrals",
+      "total": "Friends joined",
+      "rewarded": "Rewarded",
+      "points": "Points earned",
+      "note": "You and your friend each earn {points} points after their first puja is completed."
+    },
+    "alreadyReferred": "You already used a referral code. Thank you for joining through a friend.",
+    "apply": {
+      "title": "Have a friend’s code?",
+      "body": "You can use one code, and only before your first booking. A verified phone number is needed.",
+      "code": "Referral code",
+      "problem": "A code has 8 letters and numbers.",
+      "apply": "Use this code",
+      "applying": "Checking…",
+      "applied": "Code applied. You will earn {points} points after your first puja is completed."
+    }
+  },
+  "samagriKit": {
+    "title": "Samagri kit",
+    "status": {
+      "pending": "To be collected",
+      "collected": "Collected"
+    },
+    "collectedBody": "your pandit has collected it",
+    "pendingBody": "your pandit will collect it before the puja",
+    "items": "Kit contents"
+  },
+  "panditEarnings": {
+    "title": "Earnings",
+    "lead": "What you have earned, what is waiting to be paid, and what was paid out.",
+    "totals": {
+      "pending": "Pending",
+      "paid": "Paid out",
+      "deductions": "Open deductions"
+    },
+    "pendingNote": "Held, payable or in a batch",
+    "paidNote": "Sent to your bank",
+    "deductionsNote": "Taken from your next payout",
+    "nextBatch": "Next payout run: {date}",
+    "empty": "No earnings yet. They appear when a puja is completed.",
+    "bonus": "Bonus",
+    "earning": "Puja earning",
+    "payableFrom": "Payable from {date}",
+    "status": {
+      "held": "Held",
+      "payable": "Payable",
+      "batched": "In a payout",
+      "paid": "Paid",
+      "failed": "Failed, being retried",
+      "cancelled": "Cancelled"
+    },
+    "payoutsEmpty": "No payouts yet.",
+    "net": "{amount} to your bank",
+    "gross": "Earned {amount}",
+    "deducted": "deducted {amount}",
+    "utr": "Bank reference {utr}",
+    "payoutStatus": {
+      "scheduled": "Scheduled",
+      "sending": "Sending",
+      "queued": "Queued",
+      "processing": "Processing",
+      "processed": "Paid",
+      "failed": "Failed",
+      "reversed": "Returned",
+      "cancelled": "Cancelled"
+    },
+    "tabs": {
+      "label": "Earnings sections",
+      "earnings": "Earnings",
+      "payouts": "Payouts"
+    }
+  },
+  "panditRewards": {
+    "title": "Rewards",
+    "lead": "Milestones for the pujas you complete.",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "loadError": "We couldn’t load this.",
+    "currentTier": "Your tier",
+    "noTier": "Not yet reached",
+    "completed": "{count} pujas completed",
+    "progressLabel": "Progress to the next tier",
+    "toNext": "{count} more pujas to reach {tier}",
+    "topTier": "You have reached the highest tier.",
+    "note": "Tiers are recognition and an optional bonus. They do not change which jobs you are offered.",
+    "achievedTitle": "Tiers earned",
+    "achievedEmpty": "You have not reached a tier yet.",
+    "atBookings": "{count} pujas",
+    "bonus": "Bonus {amount}",
+    "bonusStatus": {
+      "none": "none",
+      "pending": "pending",
+      "credited": "credited"
+    },
+    "ladderTitle": "All tiers"
+  },
+  "panditPenalties": {
+    "title": "Warnings and penalties",
+    "lead": "Any warning, suspension or deduction decided by our team, with the reason.",
+    "empty": "Nothing here. Thank you for keeping to the code of conduct.",
+    "kind": {
+      "warning": "Warning",
+      "suspension": "Suspension",
+      "deactivation": "Account closed"
+    },
+    "step": "step {step}",
+    "deduction": "Deduction from earnings: {amount}",
+    "appeal": "If you think this is a mistake, please contact our support team."
+  },
+  "kitScan": {
+    "title": "Collect samagri kit",
+    "lead": "Scan the QR on the kit you pick up so the booking is linked to it.",
+    "back": "Back to the job",
+    "items": "Kit contents",
+    "alreadyCollected": "This kit was already collected for this booking",
+    "collected": "Kit collected",
+    "customerNotified": "The customer has been told the kit is with you.",
+    "camera": {
+      "title": "Scan with the camera",
+      "body": "Point the camera at the QR on the kit.",
+      "preview": "Camera preview",
+      "denied": "Camera access was blocked. Allow it in the browser, or type the code below.",
+      "failed": "The camera could not start. Type the code below instead.",
+      "stop": "Stop camera",
+      "start": "Start camera",
+      "unsupported": "This browser cannot scan QR codes. Type the code below."
+    },
+    "checking": "Checking…",
+    "manual": {
+      "title": "Type the code",
+      "body": "Enter the full code printed under the QR. It starts with TK1.",
+      "label": "Kit code",
+      "problem": "This does not look like a kit code. It starts with TK1.",
+      "submit": "Collect kit"
+    }
+  },
+  "verify": {
+    "title": "Verify a kit",
+    "lead": "Check that a samagri kit is a genuine Tredeva Puja kit.",
+    "checking": "Checking…",
+    "retry": "Try again",
+    "loadError": "We couldn’t check this right now.",
+    "invalid": {
+      "title": "Not a valid kit",
+      "body": "We could not confirm this code. Do not use the kit and tell us."
+    },
+    "valid": {
+      "title": "Genuine Tredeva Puja kit",
+      "body": "This code is valid.",
+      "meta": "Packed for {city}, issued {date}"
+    },
+    "items": "Kit contents"
+  },
+  "adminReviews": {
+    "title": "Reviews",
+    "lead": "Every customer review. Hide an abusive one (with a reason) or restore it. Hidden reviews leave the pandit’s rating.",
+    "tabs": {
+      "label": "Review sections",
+      "reviews": "Reviews",
+      "config": "Points credit"
+    },
+    "filter": {
+      "rating": "Rating",
+      "status": "Status",
+      "pandit": "Pandit ID",
+      "panditProblem": "Enter a full pandit ID.",
+      "any": "Any"
+    },
+    "stars": "{count} stars",
+    "status": {
+      "published": "Published",
+      "hidden": "Hidden"
+    },
+    "empty": "No reviews match.",
+    "tags": {
+      "punctual": "Punctual",
+      "knowledgeable": "Knowledgeable",
+      "respectful": "Respectful",
+      "clean_rituals": "Clean rituals",
+      "clear_explanation": "Clear explanation",
+      "good_communication": "Good communication",
+      "late": "Arrived late",
+      "unprofessional": "Unprofessional",
+      "asked_extra_money": "Asked for extra money",
+      "shared_contact": "Shared personal contact"
+    },
+    "meta": "Pandit {pandit} · booking {booking} · {date}",
+    "hiddenReason": "Hidden because: {reason}",
+    "hide": "Hide review",
+    "hideReason": "Reason for hiding",
+    "hideConfirm": "The review disappears from the pandit’s page and rating. This is recorded.",
+    "restore": "Restore review",
+    "restoreConfirm": "The review is shown again and counts in the rating.",
+    "config": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "placeholderTitle": "Placeholder number",
+      "placeholderBody": "The points per review have not been confirmed by the business yet.",
+      "title": "Points for a review",
+      "body": "Points a customer earns when their review is published. Each save is a new version.",
+      "points": "Points per review",
+      "problem": "Enter a whole number from 0 to 100000.",
+      "saving": "Saving…",
+      "save": "Save",
+      "saved": "Saved as a new version.",
+      "version": "Current version {version}"
+    }
+  },
+  "adminReviewCalls": {
+    "title": "Review calls",
+    "lead": "A short call to the customer after each puja. Take a call, follow the script, record what you heard.",
+    "tabs": {
+      "label": "Review call sections",
+      "queue": "Queue",
+      "script": "Script"
+    },
+    "filter": {
+      "status": "Status",
+      "any": "Any",
+      "overdue": "Overdue only",
+      "mine": "Mine only"
+    },
+    "status": {
+      "pending": "Waiting",
+      "in_progress": "In progress",
+      "done": "Done",
+      "unreachable": "Unreachable",
+      "skipped": "Skipped"
+    },
+    "empty": "No calls match.",
+    "overdue": "Overdue",
+    "unknownPuja": "Puja",
+    "pandit": "Pandit: {name}",
+    "due": "due {date}",
+    "attempts": "{count} attempts so far",
+    "claim": "Take this call",
+    "claiming": "Taking…",
+    "skip": "Skip",
+    "skipConfirm": "The call leaves the queue without an outcome.",
+    "continue": "Continue the call",
+    "release": "Put back in the queue",
+    "loading": "Loading…",
+    "customer": "Customer: {name} · phone {phone}",
+    "unknownName": "name not available",
+    "outcomes": "Earlier outcomes",
+    "outcomeReached": "Reached, satisfaction {score}",
+    "outcomeUnreached": "Not reached",
+    "flagShared": "contact shared off platform",
+    "flagMoney": "asked for extra money",
+    "script": {
+      "version": "Script version {version}",
+      "other": "Other language",
+      "loading": "Loading…",
+      "retry": "Try again",
+      "title": "Call script",
+      "body": "Current version {version}. Each save is a new version, and each call keeps the version it used.",
+      "en": "English text",
+      "hi": "Hindi text",
+      "problem": "Write the script text.",
+      "save": "Save script",
+      "saving": "Saving…",
+      "saved": "Saved as a new version."
+    },
+    "outcome": {
+      "choose": "Choose…",
+      "yes": "Yes",
+      "no": "No",
+      "title": "Call outcome",
+      "reached": "Did you reach the customer?",
+      "satisfaction": "Satisfaction",
+      "score": "{count} of 5",
+      "onTime": "Was the pandit on time?",
+      "shared": "Did the pandit share a contact off the platform?",
+      "money": "Did the pandit ask for extra money?",
+      "flagWarning": "Saving this raises a trust flag against the pandit for review.",
+      "concerns": "Quality concerns",
+      "limit": "Up to {max} characters.",
+      "notes": "Notes",
+      "notesHint": "Up to {max} characters. Not copied into the audit log.",
+      "problem": "Answer this question.",
+      "saving": "Saving…",
+      "submit": "Save outcome",
+      "saved": "Outcome saved.",
+      "savedUnreachable": "Saved. After three failed attempts the call is closed as unreachable.",
+      "next": "Back to the queue"
+    }
+  },
+  "adminPayouts": {
+    "title": "Payouts",
+    "lead": "Pandit earnings, weekly payout batches, deductions and the ledger. Money moves only when you approve a batch.",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "loadError": "We couldn’t load this.",
+    "placeholderTitle": "Placeholder payout numbers",
+    "placeholderBody": "The pandit share, hold time and minimum payout have not been confirmed by the business. Check them in the Settings tab before approving real payouts.",
+    "configUnavailable": "The settings could not be loaded.",
+    "tabs": {
+      "label": "Payout sections",
+      "batches": "Batches",
+      "payouts": "Payouts",
+      "earnings": "Earnings",
+      "deductions": "Deductions",
+      "ledger": "Ledger",
+      "config": "Settings"
+    },
+    "filter": {
+      "status": "Status",
+      "kind": "Kind",
+      "pandit": "Pandit ID",
+      "panditProblem": "Enter a full pandit ID.",
+      "any": "Any"
+    },
+    "payoutStatus": {
+      "scheduled": "Scheduled",
+      "sending": "Sending",
+      "queued": "Queued",
+      "processing": "Processing",
+      "processed": "Paid",
+      "failed": "Failed",
+      "reversed": "Reversed",
+      "cancelled": "Cancelled"
+    },
+    "earningStatus": {
+      "held": "Held",
+      "payable": "Payable",
+      "batched": "In a batch",
+      "paid": "Paid",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "deductionStatus": {
+      "open": "Open",
+      "recovered": "Recovered",
+      "waived": "Waived"
+    },
+    "batches": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "noPayouts": "This batch has no payouts.",
+      "status": {
+        "draft": "Draft",
+        "approved": "Approved",
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+      },
+      "summary": "{count} pandits · total {total}",
+      "created": "Created {date}",
+      "approvedOn": "approved {date}",
+      "cancelledFor": "Cancelled: {reason}",
+      "hideDetails": "Hide payouts",
+      "showDetails": "Show payouts",
+      "approve": "Approve batch",
+      "approveSubmit": "Approve and send money",
+      "approveConfirm": "This sends {total} to {count} pandits. It cannot be undone. The approval is recorded.",
+      "cancel": "Cancel draft",
+      "cancelSubmit": "Cancel this draft",
+      "cancelReason": "Reason (optional)",
+      "cancelConfirm": "Earnings go back to payable and deductions are released.",
+      "buildTitle": "Build a draft batch",
+      "buildBody": "A draft is built automatically every Monday. Build one now if you need it. Nothing is sent until you approve it.",
+      "build": "Build draft now",
+      "buildConfirm": "Collects every pandit whose payable balance reaches the minimum and who has a verified bank account.",
+      "filter": "Status",
+      "any": "Any",
+      "empty": "No batches yet."
+    },
+    "payouts": {
+      "row": "Pandit {pandit} · {net}",
+      "amounts": "Earned {gross}, deducted {deducted}",
+      "utr": "UTR {utr}",
+      "provider": "provider: {provider}",
+      "retry": "Retry payout",
+      "retryFailedConfirm": "A new attempt is sent with a new key.",
+      "retrySendingConfirm": "The earlier attempt may have gone through. It is retried with the same key, so money is not paid twice.",
+      "empty": "No payouts match."
+    },
+    "earnings": {
+      "kind": {
+        "earning": "Puja earning",
+        "bonus": "Bonus"
+      },
+      "empty": "No earnings match.",
+      "pandit": "Pandit {pandit}",
+      "basis": "{percent}% of {taxable} before GST (settings v{version})",
+      "payableAt": "Payable from {date}"
+    },
+    "deductions": {
+      "reason": {
+        "penalty": "Penalty",
+        "clawback": "Clawback after refund",
+        "adjustment": "Adjustment"
+      },
+      "empty": "No deductions match.",
+      "detail": "Pandit {pandit} · recovered {recovered} · {date}",
+      "waivedFor": "Waived: {reason}",
+      "waive": "Waive",
+      "waiveReason": "Reason for waiving",
+      "waiveConfirm": "The pandit will not be charged this amount. This is recorded."
+    },
+    "ledger": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "balanceTitle": "Reconciliation",
+      "balanced": "Balanced",
+      "unbalanced": "Does not balance",
+      "totals": "Debits {debit} · credits {credit}",
+      "accounts": {
+        "platform_revenue": "Platform revenue",
+        "deductions_recovered": "Deductions recovered",
+        "pandit_payable": "Owed to pandits",
+        "pandit_paid": "Paid to pandits"
+      },
+      "account": "Account",
+      "accountHint": "For example pandit_payable:<pandit id>",
+      "empty": "No ledger entries.",
+      "debit": "Debit {amount}",
+      "credit": "Credit {amount}"
+    },
+    "config": {
+      "title": "Payout settings",
+      "body": "Each save is a new version. Earnings already created keep the numbers they were created with.",
+      "share": "Pandit share (%)",
+      "shareHint": "Of the booking amount before GST.",
+      "hold": "Hold time (hours)",
+      "holdHint": "After the puja, before it becomes payable.",
+      "min": "Minimum payout (₹)",
+      "minHint": "Smaller balances carry forward.",
+      "problem": {
+        "share": "Enter a percentage from 0 to 100.",
+        "hold": "Enter whole hours from 0 to 720.",
+        "min": "Enter an amount in rupees."
+      },
+      "note": "Note (optional)",
+      "save": "Save as new version",
+      "saving": "Saving…",
+      "saved": "Saved as a new version.",
+      "versions": "Versions",
+      "versionRow": "v{version}: {share}% share, {hours} h hold, minimum {min}",
+      "active": "Active",
+      "placeholder": "Placeholder"
+    }
+  },
+  "adminTrustOps": {
+    "tabs": {
+      "label": "Trust sections",
+      "flags": "Flags",
+      "shops": "Mystery shops",
+      "penalties": "Penalties",
+      "rules": "Rules"
+    },
+    "shops": {
+      "filter": "Status",
+      "any": "Any",
+      "status": {
+        "assigned": "Assigned",
+        "done": "Done",
+        "cancelled": "Cancelled"
+      },
+      "empty": "No mystery shops.",
+      "row": "Pandit {pandit} · due {due}",
+      "shopper": "Shopper {shopper}",
+      "record": "Record outcome",
+      "cancel": "Cancel",
+      "cancelConfirm": "The shop is cancelled without an outcome.",
+      "form": {
+        "title": "Assign a mystery shop",
+        "body": "A staff member books or visits as a customer and records what happened. A fail raises a high priority flag.",
+        "pandit": "Pandit ID",
+        "shopper": "Shopper user ID",
+        "booking": "Booking ID (optional)",
+        "due": "Due date",
+        "checklist": "Checklist",
+        "idHint": "The full ID from the admin pages.",
+        "bookingHint": "Leave empty if it is not tied to a booking.",
+        "problem": {
+          "id": "Enter a full ID.",
+          "due": "Choose today or a later date.",
+          "checklist": "Write what to check."
+        },
+        "create": "Assign",
+        "creating": "Assigning…",
+        "created": "Mystery shop assigned."
+      },
+      "outcome": {
+        "title": "Record outcome",
+        "label": "Outcome",
+        "choose": "Choose…",
+        "problem": "Choose an outcome.",
+        "values": {
+          "pass": "Pass",
+          "fail": "Fail",
+          "inconclusive": "Inconclusive"
+        },
+        "failWarning": "A fail raises a high priority trust flag against the pandit.",
+        "notes": "Notes",
+        "saving": "Saving…",
+        "submit": "Save outcome"
+      }
+    },
+    "penalties": {
+      "body": "One admin proposes a penalty from a reviewed flag, and a different admin with payout access approves or rejects it.",
+      "filter": "Status",
+      "any": "Any",
+      "status": {
+        "proposed": "Proposed",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "kind": {
+        "warning": "Warning and deduction",
+        "suspension": "Suspension and deduction",
+        "deactivation": "Deactivation"
+      },
+      "empty": "No penalties.",
+      "row": "Pandit {pandit}",
+      "proposedStep": "ladder step {step}",
+      "deduction": "deduction {amount}",
+      "decidedOn": "decided {date}",
+      "needsPayouts": "Deciding needs the payouts permission.",
+      "decide": {
+        "open": "Decide",
+        "fourEyes": "You cannot decide a penalty you proposed yourself. Approving applies the penalty and the deduction at once.",
+        "note": "Note (optional)",
+        "saving": "Saving…",
+        "approve": "Approve and apply",
+        "reject": "Reject"
+      }
+    },
+    "rules": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "placeholderTitle": "Placeholder trust rules",
+      "placeholderBody": "These thresholds and penalty amounts have not been confirmed by the business yet.",
+      "title": "Trust rules",
+      "body": "Thresholds for the nightly checks and the penalty amounts. Current version {version}. Each save is a new version.",
+      "fields": {
+        "rejectWindowDays": "Look back (days)",
+        "rejectMinOffers": "Minimum offers",
+        "rejectPercent": "Rejected or expired (%)",
+        "repeatMinCompleted": "Completed bookings together",
+        "repeatWindowDays": "Look back (days)",
+        "repeatGapDays": "Quiet gap (days)",
+        "penaltyWindowDays": "Penalty history window (days)",
+        "penaltyStep1": "Step 1 deduction (₹)",
+        "penaltyStep2": "Step 2 deduction (₹)"
+      },
+      "groups": {
+        "reject": "Online but rejecting",
+        "repeat": "Repeat customer then dropped",
+        "penalty": "Penalty ladder"
+      },
+      "percentHint": "Of offers in the window.",
+      "rupeesHint": "In rupees.",
+      "problem": "Check this value.",
+      "save": "Save as new version",
+      "saving": "Saving…",
+      "saved": "Saved as a new version."
+    },
+    "anomalies": {
+      "title": "Run the anomaly checks",
+      "body": "The checks run every night. Run them now to see what they find. Running twice in a day does not create duplicate flags.",
+      "run": "Run now",
+      "running": "Running…",
+      "result": "Result for {day}",
+      "onlineRejecting": "Online but rejecting: {found} found, {created} new flags",
+      "repeatThenDrop": "Repeat then dropped: {found} found, {created} new flags",
+      "idempotent": "Flags already raised today are not raised again."
+    }
+  },
+  "adminRewards": {
+    "title": "Rewards",
+    "lead": "Pandit milestone tiers, the loyalty points rules, referrals, and manual point adjustments.",
+    "tabs": {
+      "label": "Rewards sections",
+      "tiers": "Tiers",
+      "config": "Points rules",
+      "referrals": "Referrals",
+      "adjust": "Adjust points"
+    },
+    "tiers": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "body": "Tiers are by completed bookings. Changes do not affect tiers already awarded.",
+      "saved": "Tier saved.",
+      "saving": "Saving…",
+      "save": "Save tier",
+      "threshold": "Completed bookings needed",
+      "bonus": "Bonus (₹)",
+      "bonusHint": "0 means no bonus. Paid with the pandit’s earnings.",
+      "nameEn": "Name (English)",
+      "nameHi": "Name (Hindi)",
+      "perksEn": "Perks (English)",
+      "perksHi": "Perks (Hindi)",
+      "active": "Tier is active",
+      "problem": "Check this value."
+    },
+    "config": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "placeholderTitle": "Placeholder numbers",
+      "placeholderBody": "The points rate and the referral reward have not been confirmed by the business yet.",
+      "title": "Loyalty points rules",
+      "body": "Each save is a new version. Customers redeem nothing yet: points are only earned.",
+      "rupeesPerPoint": "Rupees of taxable amount per point",
+      "rupeesHint": "For example 10 means 1 point per ₹10, before GST.",
+      "referralPoints": "Points for each side of a referral",
+      "problem": {
+        "rupees": "Enter at least ₹1.",
+        "points": "Enter a whole number from 0 to 1000000."
+      },
+      "save": "Save as new version",
+      "saving": "Saving…",
+      "saved": "Saved as a new version.",
+      "versionRow": "v{version}: {amount} per point, {points} referral points · {date}",
+      "active": "Active",
+      "placeholder": "Placeholder"
+    },
+    "referrals": {
+      "status": "Status",
+      "any": "Any",
+      "statusValues": {
+        "pending": "Pending",
+        "rewarded": "Rewarded"
+      },
+      "user": "User ID",
+      "userProblem": "Enter a full user ID.",
+      "empty": "No referrals.",
+      "row": "Referrer {referrer} → friend {referee}",
+      "rewardedOn": "rewarded {date}"
+    },
+    "adjust": {
+      "balance": "Balance: {count} points",
+      "emptyLedger": "No history for this user.",
+      "reasons": {
+        "review": "Review",
+        "booking_completed": "Puja completed",
+        "referral_referrer": "Referral (referrer)",
+        "referral_referee": "Referral (friend)",
+        "admin_adjustment": "Adjustment"
+      },
+      "title": "Adjust a user’s points",
+      "body": "Add or remove points with a reason. This is recorded, and the balance can never go below zero.",
+      "user": "User ID",
+      "points": "Points",
+      "pointsHint": "Use a minus sign to remove, for example -50.",
+      "reason": "Reason",
+      "problem": {
+        "user": "Enter a full user ID.",
+        "points": "Enter a whole number that is not 0.",
+        "reason": "Enter a reason of at least 3 characters."
+      },
+      "submit": "Apply adjustment",
+      "saving": "Saving…",
+      "lookup": "Show this user’s history",
+      "done": "Adjustment applied. New balance: {balance} points."
+    }
+  },
+  "adminSamagri": {
+    "title": "Samagri kits",
+    "lead": "Kits, pickup points, stock, and the signed QR units pandits scan when they collect a kit.",
+    "tabs": {
+      "label": "Samagri sections",
+      "kits": "Kits",
+      "points": "Pickup points",
+      "stock": "Stock",
+      "units": "Units and labels"
+    },
+    "pick": {
+      "kit": "Kit",
+      "point": "Pickup point",
+      "choose": "Choose…",
+      "any": "Any",
+      "problem": "Choose one."
+    },
+    "kits": {
+      "newTitle": "New kit",
+      "newBody": "A new kit starts as a draft. Make it active before you issue units.",
+      "filter": "Status",
+      "any": "Any",
+      "status": {
+        "draft": "Draft",
+        "active": "Active",
+        "retired": "Retired"
+      },
+      "setStatus": {
+        "draft": "Make draft",
+        "active": "Make active",
+        "retired": "Retire"
+      },
+      "empty": "No kits.",
+      "summary": "{count} items",
+      "edit": "Edit",
+      "closeEdit": "Close",
+      "form": {
+        "sku": "SKU",
+        "price": "Price (₹, optional)",
+        "priceHint": "Leave empty when the kit has no separate price.",
+        "nameEn": "Name (English)",
+        "nameHi": "Name (Hindi)",
+        "items": "Items",
+        "itemN": "Item {n}",
+        "itemEn": "Item (English)",
+        "itemHi": "Item (Hindi)",
+        "qty": "Quantity",
+        "unit": "Unit",
+        "removeItem": "Remove item {n}",
+        "addItem": "Add an item",
+        "problem": {
+          "required": "This is required.",
+          "price": "Enter an amount in rupees.",
+          "items": "Each item needs both names, a quantity from 1 to 1000 and a unit."
+        },
+        "saving": "Saving…",
+        "save": "Save kit",
+        "create": "Create kit",
+        "cancel": "Cancel",
+        "saved": "Kit saved."
+      },
+      "link": {
+        "puja": "Puja type ID",
+        "hint": "Points a puja at this kit, so its bookings show the kit.",
+        "problem": "Enter a full ID.",
+        "link": "Link to this kit",
+        "clear": "Clear the puja’s kit",
+        "linked": "Linked.",
+        "cleared": "Cleared."
+      }
+    },
+    "points": {
+      "newTitle": "New pickup point",
+      "empty": "No pickup points.",
+      "active": "Active",
+      "inactive": "Inactive",
+      "edit": "Edit",
+      "form": {
+        "name": "Name",
+        "city": "City",
+        "state": "State",
+        "chooseState": "Choose a state…",
+        "pincode": "Pincode",
+        "address": "Address",
+        "active": "Pickup point is active",
+        "problem": {
+          "required": "This is required.",
+          "pincode": "Enter a 6 digit pincode."
+        },
+        "saving": "Saving…",
+        "save": "Save",
+        "create": "Create",
+        "cancel": "Cancel"
+      }
+    },
+    "stock": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "empty": "No stock recorded yet.",
+      "onHand": "{count} on hand",
+      "form": {
+        "title": "Receive or adjust stock",
+        "mode": "Action",
+        "receive": "Receive kits",
+        "adjust": "Correct the count",
+        "quantity": "Quantity received",
+        "delta": "Change",
+        "deltaHint": "A minus sign removes, for example -2. A note is required.",
+        "note": "Note",
+        "problem": {
+          "quantity": "Enter a whole number (not 0).",
+          "note": "A note is required for a correction."
+        },
+        "submitReceive": "Receive",
+        "submitAdjust": "Apply correction",
+        "saving": "Saving…",
+        "done": "Saved. {count} on hand now."
+      }
+    },
+    "units": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "empty": "No units.",
+      "filterStatus": "Status",
+      "any": "Any",
+      "status": {
+        "issued": "Issued",
+        "picked_up": "Picked up",
+        "used": "Used",
+        "void": "Void"
+      },
+      "issuedOn": "Issued {date}",
+      "pickedUpOn": "picked up {date}",
+      "voidedFor": "voided: {reason}",
+      "popupBlocked": "The browser blocked the print window. Allow pop-ups and try again.",
+      "print": "Print label",
+      "showQr": "Show QR",
+      "hideQr": "Hide QR",
+      "qrLabel": "QR code for kit {code}",
+      "void": "Void unit",
+      "voidReason": "Reason for voiding",
+      "voidConfirm": "A voided unit no longer verifies and cannot be collected. This is recorded.",
+      "issue": {
+        "title": "Issue units",
+        "body": "Creates signed QR units for a kit at a pickup point and takes them out of stock. Print a label for each.",
+        "count": "How many",
+        "countHint": "1 to 200.",
+        "problem": "Enter a number from 1 to 200.",
+        "submit": "Issue units",
+        "issuing": "Issuing…",
+        "done": "{count} units issued."
+      }
     }
   }
 }

@@ -14,6 +14,8 @@ import { CallPanel } from "@/components/live/call-panel";
 import { LiveBookingCard } from "@/components/live/live-booking-card";
 import { showsLiveCard } from "@/lib/live/window";
 import { ChatPanel } from "@/components/live/chat-panel";
+import { ReviewPrompt } from "@/components/reviews/review-prompt";
+import { SamagriKitCard } from "@/components/samagri/kit-card";
 import { Link } from "@/i18n/navigation";
 import {
   bookingsApi as defaultApi,
@@ -283,6 +285,8 @@ export function BookingDetailView({
         <Actions booking={b} api={api} onChanged={apply} />
       </Card>
 
+      <ReviewPrompt booking={b} />
+      {b.samagriKit ? <SamagriKitCard kit={b.samagriKit} /> : null}
       {showDoorOtp(b.status, b.doorOtp) ? <DoorOtpCard otp={b.doorOtp!} /> : null}
       {showTracking(b.status, b.tracking) ? (
         <TrackingPanel bookingId={b.id} status={b.status} tracking={b.tracking} />

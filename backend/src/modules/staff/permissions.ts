@@ -47,6 +47,14 @@ export const PERMISSION_DESCRIPTIONS: Readonly<Record<Permission, string>> = {
     'Create, upload, mark up, publish and unpublish recorded library videos and see their transcode state',
   'subscriptions.manage':
     'Sync subscription plans with the payment gateway, see and cancel subscriptions and grant or revoke complimentary premium',
+  'reviews.manage':
+    'Work the review-call queue, record call outcomes, edit the call script and hide or restore reviews',
+  'payouts.manage':
+    'See pandit earnings, approve and send weekly payout batches, retry failed payouts and approve penalties',
+  'rewards.manage':
+    'Edit reward tiers and loyalty settings, adjust loyalty points and see referrals',
+  'samagri.manage':
+    'Manage samagri kits, pickup points, stock and kit units (signed QR codes)',
 };
 
 /** Sorted in catalogue order, de-duplicated. */

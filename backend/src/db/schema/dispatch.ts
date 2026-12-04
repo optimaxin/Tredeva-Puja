@@ -119,6 +119,7 @@ export const dispatchOffers = pgTable(
       .where(sql`${t.status} = 'offered'`),
     index('dispatch_offers_booking_idx').on(t.bookingId),
     index('dispatch_offers_pandit_idx').on(t.panditId, t.status, t.expiresAt),
+    index('dispatch_offers_offered_at_idx').on(t.offeredAt, t.panditId), // 0023 (trust anomaly job)
     check('dispatch_offers_status_check', sql`${t.status} in (${inList(DISPATCH_OFFER_STATUSES)})`),
     check('dispatch_offers_rank_check', sql`${t.rank} between 1 and 50`),
     check('dispatch_offers_expiry_check', sql`${t.expiresAt} > ${t.offeredAt}`),

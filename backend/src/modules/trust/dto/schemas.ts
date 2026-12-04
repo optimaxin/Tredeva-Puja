@@ -5,6 +5,9 @@ export const flagIdSchema = z.uuid();
 
 export const flagListQuerySchema = z.strictObject({
   status: z.enum(TRUST_FLAG_STATUSES).optional(),
+  kind: z.enum(TRUST_FLAG_KINDS).optional(),
+  /** A pandit profile id: flags about that pandit. */
+  subject: z.uuid().optional(),
   cursor: z.string().max(400).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
@@ -18,8 +21,9 @@ export type ResolveFlagBody = z.infer<typeof resolveFlagSchema>;
 
 export const trustFlagSchema = z.object({
   id: z.uuid(),
-  bookingId: z.uuid(),
+  bookingId: z.uuid().nullable(),
   bookingCode: z.string().nullable(),
+  subjectPanditId: z.uuid().nullable(),
   userId: z.uuid(),
   messageId: z.uuid().nullable(),
   kind: z.enum(TRUST_FLAG_KINDS),

@@ -43,6 +43,7 @@ import { PaymentWebhookProcessor } from './payments/payment-webhook.processor.js
 import { PaymentWebhookService } from './payments/payment-webhook.service.js';
 import { PaymentsService } from './payments/payments.service.js';
 import { REFUND_EVENT_HANDLERS, RefundEventRegistry } from './payments/refund-event-handler.js';
+import { PayoutEventRegistry } from './payments/payout-events.js';
 import { SubscriptionEventRegistry } from './payments/subscription-events.js';
 import { TempleOrderEventRegistry } from './payments/temple-order-events.js';
 import { WebhooksController } from './payments/webhooks.controller.js';
@@ -107,6 +108,8 @@ import { SlotAvailabilityService } from './slots/slot-availability.service.js';
     TempleOrderEventRegistry,
     // Phase 8c: `subscription.*` events; the subscriptions module registers a handler at start-up.
     SubscriptionEventRegistry,
+    // Phase 9b: `payout.*` events; the payouts module registers a handler at start-up.
+    PayoutEventRegistry,
     RefundProcessor,
     AdminRefundsService,
     InvoiceService,
@@ -128,6 +131,7 @@ import { SlotAvailabilityService } from './slots/slot-availability.service.js';
     PaymentWebhookProcessor,
     TempleOrderEventRegistry,
     SubscriptionEventRegistry,
+    PayoutEventRegistry,
     RefundProcessor,
     InvoiceService,
     CreditNoteService,

@@ -245,6 +245,18 @@ export function JobDetailView({
           <Actions job={job} api={api} onChanged={apply} />
         </Card>
 
+        {job.status === "pandit_assigned" || job.status === "pandit_en_route" ? (
+          <Card className="flex flex-col gap-3" data-testid="kit-card">
+            <h2 className="type-h3 text-ctx-heading">{t("kit.title")}</h2>
+            <p className="type-body-sm text-ctx-body">{t("kit.body")}</p>
+            <div>
+              <Button asChild variant="secondary-light" size="sm">
+                <Link href={`/pandit/jobs/${encodeURIComponent(job.bookingId)}/kit`}>{t("kit.cta")}</Link>
+              </Button>
+            </div>
+          </Card>
+        ) : null}
+
         <TrackingSender bookingId={job.bookingId} active={shouldTrack(job)} />
 
         {job.chatOpen ? (

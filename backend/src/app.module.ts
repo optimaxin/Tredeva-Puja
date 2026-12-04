@@ -25,11 +25,15 @@ import { LibraryModule } from './modules/library/library.module.js';
 import { LiveVideoModule } from './modules/live-video/live-video.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { PanditsModule } from './modules/pandits/pandits.module.js';
+import { PayoutsModule } from './modules/payouts/payouts.module.js';
 import { RealtimeModule } from './modules/realtime/realtime.module.js';
+import { SamagriModule } from './modules/samagri/samagri.module.js';
 import { SettlementsModule } from './modules/settlements/settlements.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
 import { TemplePortalModule } from './modules/temple-portal/temple-portal.module.js';
 import { TemplePujasModule } from './modules/temple-pujas/temple-pujas.module.js';
+import { RewardsModule } from './modules/rewards/rewards.module.js';
+import { ReviewsModule } from './modules/reviews/reviews.module.js';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module.js';
 import { TemplesModule } from './modules/temples/temples.module.js';
 import { TrackingModule } from './modules/tracking/tracking.module.js';
@@ -89,6 +93,13 @@ import { WorkersModule } from './workers/workers.module.js';
     LibraryModule,
     // Temple portal: admin-issued temple logins, stats, lists, direct decisions and change requests.
     TemplePortalModule,
+    // Slice 9d: pandit milestone tiers, append-only loyalty ledger (LOYALTY_PORT), referrals.
+    RewardsModule,
+    ReviewsModule,
+    // Slice 9e: samagri kits, pickup points, stock, Ed25519 QR units, public verify, pandit scan.
+    SamagriModule,
+    // Slice 9b: pandit earnings, ledger, weekly payout batches (approval gate), RazorpayX payouts, deductions (DEDUCTION_PORT, BONUS_PORT).
+    PayoutsModule,
     WorkersModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],

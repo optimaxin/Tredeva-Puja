@@ -63,5 +63,7 @@ export function createFileStorage(env: Env): PrivateFileStorage {
     AdminContentService,
     AdminAuditInterceptor,
   ],
+  // Phase 9c: trust penalties suspend/deactivate through the verification state machine.
+  exports: [PanditVerificationService],
 })
 export class PanditsModule {}

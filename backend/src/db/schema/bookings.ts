@@ -223,6 +223,13 @@ export const bookings = pgTable(
   (t) => [
     uniqueIndex('bookings_code_key').on(t.code),
     index('bookings_customer_idx').on(t.customerId, t.createdAt.desc(), t.id.desc()),
+    // 0023 (trust anomaly jobs)
+    index('bookings_completed_pair_idx')
+      .on(t.completedAt, t.customerId, t.panditId)
+      .where(sql`${t.completedAt} is not null and ${t.panditId} is not null`),
+    index('bookings_pandit_completed_idx')
+      .on(t.panditId, t.completedAt.desc())
+      .where(sql`${t.completedAt} is not null and ${t.panditId} is not null`),
     index('bookings_status_scheduled_idx').on(t.status, t.scheduledFor),
     index('bookings_pandit_scheduled_idx')
       .on(t.panditId, t.scheduledFor)

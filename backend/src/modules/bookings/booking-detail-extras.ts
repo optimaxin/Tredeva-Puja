@@ -23,3 +23,19 @@ export const NO_DETAIL_EXTRAS: BookingDetailExtrasView = {
   callAvailable: false,
   tracking: null,
 };
+
+/** Phase 9e: the samagri kit of a booking's puja type, provided (globally) by SamagriModule; optional like the extras above. */
+export const BOOKING_SAMAGRI_VIEW = Symbol('BOOKING_SAMAGRI_VIEW');
+
+export interface BookingSamagriKitView {
+  name: string;
+  nameEn: string;
+  nameHi: string;
+  items: { nameEn: string; nameHi: string; qty: number; unit: string }[];
+  /** `pending` until the pandit has scanned a unit for this booking, then `collected`. */
+  status: 'pending' | 'collected';
+}
+
+export interface BookingSamagriView {
+  kitFor(b: BookingRecord): Promise<BookingSamagriKitView | null>;
+}

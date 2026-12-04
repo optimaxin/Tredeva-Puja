@@ -22,7 +22,7 @@ const code = async (p: Promise<unknown>): Promise<string | undefined> => {
 
 describe('permissions', () => {
   it('knows temples.manage, temples.settlement and chadawa.manage next to the 19 older ones, all described', () => {
-    expect(PERMISSIONS).toHaveLength(24);
+    expect(PERMISSIONS).toHaveLength(28);
     for (const p of ['temples.manage', 'temples.settlement', 'chadawa.manage'] as const) {
       expect(PERMISSIONS).toContain(p);
       expect(PERMISSION_DESCRIPTIONS[p].length).toBeGreaterThan(10);

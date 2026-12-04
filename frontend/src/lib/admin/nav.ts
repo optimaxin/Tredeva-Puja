@@ -18,6 +18,11 @@ export type AdminNavKey =
   | "settlements"
   | "library"
   | "subscriptions"
+  | "reviews"
+  | "reviewCalls"
+  | "payouts"
+  | "rewards"
+  | "samagri"
   | "liveSessions"
   | "training"
   | "policies"
@@ -83,6 +88,16 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     exact: false,
     permission: "subscriptions.manage",
   },
+  { href: "/admin/reviews", key: "reviews", exact: false, permission: "reviews.manage" },
+  {
+    href: "/admin/review-calls",
+    key: "reviewCalls",
+    exact: false,
+    permission: "reviews.manage",
+  },
+  { href: "/admin/payouts", key: "payouts", exact: false, permission: "payouts.manage" },
+  { href: "/admin/rewards", key: "rewards", exact: false, permission: "rewards.manage" },
+  { href: "/admin/samagri", key: "samagri", exact: false, permission: "samagri.manage" },
   {
     href: "/admin/live-sessions",
     key: "liveSessions",

@@ -114,7 +114,8 @@ export const OUTBOX_TOPICS: Readonly<Partial<Record<BookingEvent, readonly strin
   pandit_depart: ['booking.status-changed'],
   pandit_arrive: ['booking.status-changed'],
   start: ['booking.status-changed'],
-  complete: ['booking.status-changed'],
+  // Phase 9b: the pandit's earning is created from the outbox (the durable path; the reconcile is the net).
+  complete: ['booking.status-changed', 'earning.create'],
 };
 
 export type TransitionPlan =

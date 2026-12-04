@@ -179,6 +179,10 @@ export const envSchema = z
     RAZORPAY_KEY_SECRET: optionalString,
     /** HMAC secret for POST /webhooks/razorpay (set in the Razorpay dashboard). */
     RAZORPAY_WEBHOOK_SECRET: optionalString,
+    /** Phase 9b: pandit payouts. `fake` is dev only (no money). Default: razorpay outside dev, fake in dev. */
+    PAYOUTS_PROVIDER: z.preprocess(emptyToUndefined, z.enum(['razorpay', 'fake']).optional()),
+    /** The RazorpayX DEBIT account number payouts are sent from (not a beneficiary account). */
+    RAZORPAYX_ACCOUNT_NUMBER: optionalString,
     /**
      * OPTIONAL fallback for the seller of record on GST invoices (dev convenience). The seller is managed in the admin
      * panel (`seller_profile`, GET|PUT /admin/settings/seller); these are used only when the DB profile is incomplete.
@@ -298,6 +302,19 @@ export const envSchema = z
       emptyToUndefined,
       z.string().min(32, 'must be at least 32 characters (openssl rand -base64 48)').optional(),
     ),
+    /**
+     * Phase 9e samagri kit QR (docs/PHASE9_CONTRACT.md). Base64-wrapped PEM (PKCS8 private, SPKI public, Ed25519); generate with
+     * `npx tsx scripts/generate-kit-keypair.ts`. Both optional: without the private key issuing units answers 503
+     * KIT_SIGNING_NOT_CONFIGURED; verification works with the public key alone (or derives it from the private key).
+     */
+    KIT_SIGNING_PRIVATE_KEY: z.preprocess(
+      emptyToUndefined,
+      z.string().regex(/^[A-Za-z0-9+/=]{80,2000}$/, 'must be base64 of a PKCS8 PEM').optional(),
+    ),
+    KIT_SIGNING_PUBLIC_KEY: z.preprocess(
+      emptyToUndefined,
+      z.string().regex(/^[A-Za-z0-9+/=]{80,2000}$/, 'must be base64 of an SPKI PEM').optional(),
+    ),
     /** Lifetime of a premium playback token; the player asks for a new one on 403. */
     LIBRARY_PLAYBACK_TTL_SECONDS: z.preprocess(
       emptyToUndefined,
@@ -353,6 +370,29 @@ export const envSchema = z
         message:
           'the fake payment provider has no money behind it and is only allowed with APP_ENV=dev and NODE_ENV!=production',
       });
+    }
+    if (
+      env.PAYOUTS_PROVIDER === 'fake' &&
+      (env.APP_ENV !== 'dev' || env.NODE_ENV === 'production')
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PAYOUTS_PROVIDER'],
+        message:
+          'the fake payout provider has no money behind it and is only allowed with APP_ENV=dev and NODE_ENV!=production',
+      });
+    }
+    // Phase 9b: staging/prod with razorpay payouts must have the keys and the debit account (like Phase 5).
+    if (env.APP_ENV !== 'dev' && env.PAYOUTS_PROVIDER === 'razorpay') {
+      for (const key of ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAYX_ACCOUNT_NUMBER'] as const) {
+        if (env[key] === undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'required when PAYOUTS_PROVIDER=razorpay outside dev (pandit payouts)',
+          });
+        }
+      }
     }
     if (env.R2_RECORDINGS_BUCKET !== undefined && env.R2_RECORDINGS_BUCKET === env.R2_BUCKET) {
       ctx.addIssue({

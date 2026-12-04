@@ -25,6 +25,11 @@ describe("visibleNavItems", () => {
       "settlements",
       "library",
       "subscriptions",
+      "reviews",
+      "reviewCalls",
+      "payouts",
+      "rewards",
+      "samagri",
       "liveSessions",
       "training",
       "policies",
@@ -41,6 +46,17 @@ describe("visibleNavItems", () => {
     expect(navItemForPath("/admin/library/abc")?.key).toBe("library");
     expect(navItemForPath("/admin/subscriptions/abc")?.key).toBe("subscriptions");
     expect(navItemForPath("/admin/live-sessions/abc")?.key).toBe("liveSessions");
+  });
+
+  it("reviews, payouts, rewards and samagri follow their own permissions", () => {
+    expect(keys(["staff"], ["reviews.manage"])).toEqual(["dashboard", "reviews", "reviewCalls"]);
+    expect(keys(["staff"], ["payouts.manage"])).toEqual(["dashboard", "payouts"]);
+    expect(keys(["staff"], ["rewards.manage"])).toEqual(["dashboard", "rewards"]);
+    expect(keys(["staff"], ["samagri.manage"])).toEqual(["dashboard", "samagri"]);
+    expect(keys(["staff"], ["trust.review"])).not.toContain("payouts");
+    expect(navItemForPath("/admin/review-calls")?.key).toBe("reviewCalls");
+    expect(navItemForPath("/admin/reviews")?.key).toBe("reviews");
+    expect(navItemForPath("/admin/payouts")?.key).toBe("payouts");
   });
 
   it("staff see the dashboard plus only the sections they were given", () => {

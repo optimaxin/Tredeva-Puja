@@ -8,6 +8,7 @@
  * (see lib/bookings/idempotency.ts) so a retry of one attempt reuses the same key.
  */
 import { IdentityApiError } from "./identity";
+import type { BookingSamagriKit } from "./samagri";
 import { createBlobGetter, createSender, enc, query, type ApiOptions } from "./send";
 
 export type BookingStatus =
@@ -107,6 +108,8 @@ export interface BookingDetail extends BookingSummary {
   chatOpen: boolean;
   callAvailable: boolean;
   tracking: BookingTracking | null;
+  /** Phase 9e: the puja's samagri kit; absent when the puja has none. */
+  samagriKit?: BookingSamagriKit;
 }
 
 /** `BookingDetail.tracking`. `ts` of the last point is an ISO string (backend `detail-extras.ts`). */

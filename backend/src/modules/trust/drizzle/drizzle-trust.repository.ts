@@ -24,10 +24,11 @@ export class DrizzleTrustRepository implements TrustRepository {
   async createFlag(f: NewTrustFlag): Promise<{ flag: TrustFlagRecord; created: boolean }> {
     const [row] = await this.db.insert(trustFlags).values(f).onConflictDoNothing().returning();
     if (row) return { flag: row, created: true };
-    const [existing] = await this.db
-      .select()
-      .from(trustFlags)
-      .where(and(eq(trustFlags.messageId, f.messageId ?? ''), eq(trustFlags.kind, f.kind)));
+    // Conflicted on (message, kind) or on (kind, dedupe_key): find whichever flag already exists.
+    const same = f.dedupeKey
+      ? and(eq(trustFlags.dedupeKey, f.dedupeKey), eq(trustFlags.kind, f.kind))
+      : and(eq(trustFlags.messageId, f.messageId ?? ''), eq(trustFlags.kind, f.kind));
+    const [existing] = await this.db.select().from(trustFlags).where(same);
     if (!existing) throw new Error('trust flag conflicted without a duplicate');
     return { flag: existing, created: false };
   }
@@ -67,7 +68,14 @@ export class DrizzleTrustRepository implements TrustRepository {
     return this.db
       .select()
       .from(trustFlags)
-      .where(and(q.status ? eq(trustFlags.status, q.status) : undefined, older))
+      .where(
+        and(
+          q.status ? eq(trustFlags.status, q.status) : undefined,
+          q.kind ? eq(trustFlags.kind, q.kind) : undefined,
+          q.subjectPanditId ? eq(trustFlags.subjectPanditId, q.subjectPanditId) : undefined,
+          older,
+        ),
+      )
       .orderBy(desc(trustFlags.createdAt), desc(trustFlags.id))
       .limit(q.limit);
   }

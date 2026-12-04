@@ -13,17 +13,24 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Select, Textarea } from "@/components/ui/field";
+import { ReasonAction } from "@/components/phase9/reason-action";
+import { labelOr } from "@/components/phase9/labels";
+import { shortId } from "@/components/phase9/short-id";
 import {
   adminDispatchApi,
+  TRUST_FLAG_KINDS,
   TRUST_STATUSES,
   type AdminDispatchApi,
   type TrustFlag,
   type TrustFlagDetail,
+  type TrustFlagKind,
   type TrustFlagStatus,
 } from "@/lib/api/admin-dispatch";
+import { trustOpsApi, type TrustOpsApi } from "@/lib/api/trust-ops";
 import { formatDateTimeIst } from "@/lib/bookings/time";
 
 type Api = Pick<AdminDispatchApi, "trust">;
+type OpsApi = Pick<TrustOpsApi, "propose">;
 
 const STATUS_TONE = {
   open: "warning",
@@ -65,6 +72,56 @@ function Categories({ evidence }: { evidence: Record<string, unknown> }) {
         )
         .join(", ")}
     </>
+  );
+}
+
+/**
+ * What a flag found. Contact-sharing flags list the matched categories; the Phase 9 kinds carry
+ * counts and ids only, shown as `name: value` pairs (never free text).
+ */
+function EvidenceSummary({ kind, evidence }: { kind: TrustFlagKind; evidence: Record<string, unknown> }) {
+  const t = useTranslations("admin.trust");
+  if (kind === "contact_sharing") return <Categories evidence={evidence} />;
+  const pairs = Object.entries(evidence).filter(
+    ([, v]) => typeof v === "number" || typeof v === "string" || typeof v === "boolean",
+  );
+  if (pairs.length === 0) return <>{t("noCategories")}</>;
+  return (
+    <>
+      {pairs
+        .map(([k, v]) => `${labelOr(t, `evidence.${k}`, k)}: ${typeof v === "string" && v.length > 12 ? shortId(v) : String(v)}`)
+        .join(", ")}
+    </>
+  );
+}
+
+function ProposePenalty({ flag, ops }: { flag: TrustFlagDetail; ops: OpsApi }) {
+  const t = useTranslations("admin.trust.penalty");
+  const [done, setDone] = useState(false);
+  if (flag.status !== "reviewed" || !flag.subjectPanditId) return null;
+  return (
+    <Card className="flex flex-col gap-3" data-testid="propose-penalty">
+      <h3 className="type-h3 text-ctx-heading">{t("title")}</h3>
+      <p className="type-body-sm text-ctx-body">{t("body")}</p>
+      {done ? (
+        <SuccessNotice message={t("proposed")} />
+      ) : (
+        <div>
+          <ReasonAction
+            label={t("propose")}
+            reasonLabel={t("reason")}
+            confirmText={t("confirm")}
+            minLength={3}
+            maxLength={1000}
+            variant="primary-light"
+            onSubmit={async (reason) => {
+              await ops.propose(flag.id, reason);
+              setDone(true);
+            }}
+          />
+        </div>
+      )}
+    </Card>
   );
 }
 
@@ -140,11 +197,13 @@ function ResolveForm({
 function FlagPanel({
   id,
   api,
+  ops,
   onBack,
   onChanged,
 }: {
   id: string;
   api: Api;
+  ops: OpsApi;
   onBack: () => void;
   onChanged: () => void;
 }) {
@@ -196,10 +255,10 @@ function FlagPanel({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="type-h2 text-ctx-heading">
-              {flag.bookingCode ?? t("unknownBooking")}
+              {flag.bookingCode ?? (flag.subjectPanditId ? t("aboutPandit", { id: shortId(flag.subjectPanditId) }) : t("unknownBooking"))}
             </h2>
             <p className="type-body-sm text-ctx-muted">
-              {t("kind.contact_sharing")} · {formatDateTimeIst(flag.createdAt, locale)}
+              {t(`kind.${flag.kind}`)} · {formatDateTimeIst(flag.createdAt, locale)}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -207,11 +266,13 @@ function FlagPanel({
           </div>
         </div>
         <p className="type-body text-ctx-body">
-          {t("matched")}: <Categories evidence={flag.evidence} />
+          {flag.kind === "contact_sharing" ? t("matched") : t("evidenceLabel")}:{" "}
+          <EvidenceSummary kind={flag.kind} evidence={flag.evidence} />
         </p>
         <SuccessNotice message={message} />
       </Card>
 
+      {flag.kind === "contact_sharing" ? (
       <Card className="flex flex-col gap-3" data-testid="flag-original">
         <h3 className="flex items-center gap-2 type-h3 text-ctx-heading">
           <ShieldAlertIcon aria-hidden="true" className="size-6 text-ctx-accent" />
@@ -236,6 +297,7 @@ function FlagPanel({
           <p className="type-body-sm text-ctx-muted">{t("noMessage")}</p>
         )}
       </Card>
+      ) : null}
 
       {flag.status === "open" ? (
         <ResolveForm
@@ -261,6 +323,7 @@ function FlagPanel({
           ) : null}
         </Card>
       )}
+      <ProposePenalty flag={flag} ops={ops} />
     </div>
   );
 }
@@ -271,11 +334,18 @@ type ListData =
   | { status: "error"; error: unknown };
 
 /** /admin/trust: contact-sharing flags to review (`trust.review`). */
-export function TrustAdmin({ api = adminDispatchApi }: { api?: Api }) {
+export function TrustAdmin({
+  api = adminDispatchApi,
+  ops = trustOpsApi,
+}: {
+  api?: Api;
+  ops?: OpsApi;
+}) {
   const t = useTranslations("admin.trust");
   const locale = useLocale();
   const describe = useIdentityErrorMessage();
   const [filter, setFilter] = useState<TrustFlagStatus | "">("open");
+  const [kind, setKind] = useState<TrustFlagKind | "">("");
   const [state, setState] = useState<ListData>({ status: "loading" });
   const [selected, setSelected] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
@@ -283,7 +353,7 @@ export function TrustAdmin({ api = adminDispatchApi }: { api?: Api }) {
 
   useEffect(() => {
     let cancelled = false;
-    api.trust.list({ status: filter || undefined }).then(
+    api.trust.list({ status: filter || undefined, kind: kind || undefined }).then(
       (page) =>
         !cancelled &&
         setState({ status: "ready", items: page.items, nextCursor: page.nextCursor }),
@@ -292,7 +362,7 @@ export function TrustAdmin({ api = adminDispatchApi }: { api?: Api }) {
     return () => {
       cancelled = true;
     };
-  }, [api, filter, version]);
+  }, [api, filter, kind, version]);
 
   async function loadMore() {
     if (state.status !== "ready" || !state.nextCursor) return;
@@ -300,6 +370,7 @@ export function TrustAdmin({ api = adminDispatchApi }: { api?: Api }) {
     try {
       const page = await api.trust.list({
         status: filter || undefined,
+        kind: kind || undefined,
         cursor: state.nextCursor,
       });
       setState({
@@ -319,6 +390,7 @@ export function TrustAdmin({ api = adminDispatchApi }: { api?: Api }) {
       <FlagPanel
         id={selected}
         api={api}
+        ops={ops}
         onBack={() => setSelected(null)}
         onChanged={() => setVersion((n) => n + 1)}
       />
@@ -330,7 +402,27 @@ export function TrustAdmin({ api = adminDispatchApi }: { api?: Api }) {
         <h1 className="type-h1 text-ctx-heading">{t("title")}</h1>
         <p className="mt-3 max-w-2xl type-lead text-ctx-body">{t("lead")}</p>
       </header>
-      <div className="max-w-xs">
+      <div className="grid max-w-xl gap-4 sm:grid-cols-2">
+        <Field label={t("kindFilter")}>
+          {(p) => (
+            <Select
+              {...p}
+              value={kind}
+              onChange={(e) => {
+                const v = e.target.value;
+                setState({ status: "loading" });
+                setKind(TRUST_FLAG_KINDS.find((k) => k === v) ?? "");
+              }}
+            >
+              <option value="">{t("allKinds")}</option>
+              {TRUST_FLAG_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {t(`kind.${k}`)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
         <Field label={t("filter")}>
           {(p) => (
             <Select
@@ -380,11 +472,15 @@ export function TrustAdmin({ api = adminDispatchApi }: { api?: Api }) {
                 >
                   <div className="min-w-0">
                     <p className="type-label [overflow-wrap:anywhere] text-ctx-heading">
-                      {f.bookingCode ?? t("unknownBooking")} · {t(`kind.${f.kind}`)}
+                      {f.bookingCode ??
+                        (f.subjectPanditId
+                          ? t("aboutPandit", { id: shortId(f.subjectPanditId) })
+                          : t("unknownBooking"))}{" "}
+                      · {t(`kind.${f.kind}`)}
                     </p>
                     <p className="type-body-sm text-ctx-muted">
                       {formatDateTimeIst(f.createdAt, locale)} ·{" "}
-                      <Categories evidence={f.evidence} />
+                      <EvidenceSummary kind={f.kind} evidence={f.evidence} />
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">

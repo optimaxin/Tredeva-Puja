@@ -25,8 +25,10 @@ import type { BookingRecord, PaymentRecord } from './repositories/records.js';
 import { isCancellable } from './state-machine.js';
 import {
   BOOKING_DETAIL_EXTRAS,
+  BOOKING_SAMAGRI_VIEW,
   NO_DETAIL_EXTRAS,
   type BookingDetailExtras,
+  type BookingSamagriView,
 } from './booking-detail-extras.js';
 import { OTP_VISIBLE_STATUSES } from '../dispatch/constants.js';
 import {
@@ -74,6 +76,8 @@ export class BookingViewService {
     @Optional() @Inject(DISPATCH_REPOSITORY) private readonly dispatch: DispatchRepository | null = null,
     /** Phase 6b: chat window, call window and live tracking (optional so unit kits still build). */
     @Optional() @Inject(BOOKING_DETAIL_EXTRAS) private readonly realtime: BookingDetailExtras | null = null,
+    /** Phase 9e: the samagri kit of the puja type (optional so unit kits still build). */
+    @Optional() @Inject(BOOKING_SAMAGRI_VIEW) private readonly samagri: BookingSamagriView | null = null,
   ) {}
 
   private async pujaCards(ids: string[]) {
@@ -179,6 +183,17 @@ export class BookingViewService {
     }
   }
 
+  /** The kit card; a failure here must never break the booking page. Omitted entirely when the puja type has no kit. */
+  private async samagriKit(b: BookingRecord) {
+    if (!this.samagri) return {};
+    try {
+      const samagriKit = await this.samagri.kitFor(b);
+      return samagriKit ? { samagriKit } : {};
+    } catch {
+      return {};
+    }
+  }
+
   async detail(b: BookingRecord, opts: { includeOtp?: boolean } = {}): Promise<BookingDetail> {
     const [cards, events, payments, refunds, invoice, creditNotes, members, panditName] =
       await Promise.all([
@@ -232,6 +247,7 @@ export class BookingViewService {
       invoiceUrl: invoice ? `/bookings/${b.id}/invoice` : null,
       doorOtp: opts.includeOtp === false ? null : await this.doorOtp(b),
       ...(await this.realtimeExtras(b)),
+      ...(await this.samagriKit(b)),
       creditNotes: creditNotes.map((c) => ({
         id: c.id,
         number: c.number,

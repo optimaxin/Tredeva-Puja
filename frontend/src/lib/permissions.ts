@@ -35,6 +35,11 @@ export const PERMISSIONS = [
   // Phase 8: recorded library and subscriptions (docs/PHASE8_CONTRACT.md)
   "library.manage",
   "subscriptions.manage",
+  // Phase 9: reviews, payouts, rewards, samagri (docs/PHASE9_CONTRACT.md)
+  "reviews.manage",
+  "payouts.manage",
+  "rewards.manage",
+  "samagri.manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -66,6 +71,10 @@ export const PERMISSION_GROUPS = [
     permissions: ["temples.manage", "temples.settlement", "chadawa.manage"],
   },
   { key: "library", permissions: ["library.manage", "subscriptions.manage"] },
+  {
+    key: "operations",
+    permissions: ["reviews.manage", "payouts.manage", "rewards.manage", "samagri.manage"],
+  },
   { key: "content", permissions: ["training.manage", "policies.manage"] },
   { key: "people", permissions: ["users.view"] },
 ] as const satisfies readonly { key: string; permissions: readonly Permission[] }[];

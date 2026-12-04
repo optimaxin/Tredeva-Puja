@@ -17,6 +17,8 @@ import {
   type FlagListQuery,
   type ResolveFlagBody,
 } from './dto/schemas.js';
+import { penaltyViewSchema, proposePenaltySchema, type ProposePenaltyBody } from './dto/ops-schemas.js';
+import { PenaltyService } from './penalty.service.js';
 import { TrustService } from './trust.service.js';
 
 const idPipe = new ZodValidationPipe(flagIdSchema);
@@ -29,10 +31,13 @@ const idPipe = new ZodValidationPipe(flagIdSchema);
 @UseInterceptors(NoStoreInterceptor, AdminAuditInterceptor)
 @Controller('admin/trust/flags')
 export class TrustAdminController {
-  constructor(private readonly trust: TrustService) {}
+  constructor(
+    private readonly trust: TrustService,
+    private readonly penalties: PenaltyService,
+  ) {}
 
   @Get()
-  @ApiOperation({ summary: 'Trust flags, newest first (status filter, cursor pagination)' })
+  @ApiOperation({ summary: 'Trust flags, newest first (status, kind, subject pandit filters; cursor pagination)' })
   @ZodOk(trustFlagListSchema)
   list(@Query(new ZodValidationPipe(flagListQuerySchema)) q: FlagListQuery) {
     return this.trust.list(q);
@@ -59,6 +64,24 @@ export class TrustAdminController {
     @Audit() audit: AuditRecorder,
   ) {
     const result = await this.trust.resolve(actor, id, body, audit.meta);
+    audit.markCommitted();
+    return result;
+  }
+
+  @Post(':id/penalty')
+  @ApiOperation({
+    summary:
+      'Propose a penalty from a REVIEWED flag (needs trust.review). 409 FLAG_NOT_REVIEWED, FLAG_NOT_ABOUT_PANDIT, PENALTY_EXISTS. A different admin with payouts.manage decides it.',
+  })
+  @ZodBody(proposePenaltySchema)
+  @ZodOk(penaltyViewSchema)
+  async propose(
+    @CurrentUser() actor: AuthUser,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(proposePenaltySchema)) body: ProposePenaltyBody,
+    @Audit() audit: AuditRecorder,
+  ) {
+    const result = await this.penalties.propose(actor, id, body, audit.meta);
     audit.markCommitted();
     return result;
   }

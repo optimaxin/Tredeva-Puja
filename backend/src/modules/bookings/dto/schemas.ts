@@ -242,6 +242,18 @@ export const bookingDetailSchema = bookingSummarySchema.extend({
       etaMinutes: z.number().nullable(),
     })
     .nullable(),
+  /** Phase 9e: present only when the puja type has an active kit. */
+  samagriKit: z
+    .object({
+      name: z.string(),
+      nameEn: z.string(),
+      nameHi: z.string(),
+      items: z.array(
+        z.object({ nameEn: z.string(), nameHi: z.string(), qty: z.number().int(), unit: z.string() }),
+      ),
+      status: z.enum(['pending', 'collected']),
+    })
+    .optional(),
 });
 
 /** What the refund policy means for a customer, without the admin-only numbers. Public and cacheable. */
