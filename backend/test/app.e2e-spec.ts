@@ -45,6 +45,10 @@ describe('App (e2e, dev mode without DB/Redis)', () => {
       name: 'tredeva-puja-api',
       version: expect.stringMatching(/^\d+\.\d+\.\d+/),
       env: 'dev',
+      apps: {
+        android: { minVersion: null, storeUrl: null },
+        ios: { minVersion: null, storeUrl: null },
+      },
     });
   });
 

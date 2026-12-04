@@ -1,3 +1,4 @@
+import { MetricsService } from '../../metrics/metrics.service.js';
 import { Inject, Injectable, Logger, Optional, type OnApplicationShutdown } from '@nestjs/common';
 import * as Sentry from '@sentry/node';
 import { createAdapter } from '@socket.io/redis-adapter';
@@ -52,6 +53,7 @@ export class RealtimeGateway implements RealtimePublisher, OnApplicationShutdown
   private readonly logger = new Logger('Realtime');
   private io: Server | null = null;
   private adapterClients: Redis[] = [];
+  private emitOnly = false;
 
   constructor(
     @Inject(ENV) private readonly env: Env,
@@ -61,6 +63,7 @@ export class RealtimeGateway implements RealtimePublisher, OnApplicationShutdown
     private readonly limiter: RateLimiter,
     @Optional() @Inject(REDIS_CLIENT) private readonly redis: Redis | null,
     @Optional() @Inject(REALTIME_PUBLISHER) private readonly delegate?: RealtimePublisherDelegate,
+    @Optional() private readonly metrics?: MetricsService,
   ) {}
 
   get server(): Server | null {
@@ -75,6 +78,7 @@ export class RealtimeGateway implements RealtimePublisher, OnApplicationShutdown
 
   async attach(httpServer: HttpServer): Promise<void> {
     if (this.io) return;
+    if (this.env.SOCKET_ROLE === 'api') return this.attachEmitOnly();
     const origins = this.allowedOrigins();
     const io = new Server(httpServer, {
       path: '/socket.io',
@@ -93,6 +97,24 @@ export class RealtimeGateway implements RealtimePublisher, OnApplicationShutdown
     io.on('connection', (socket) => this.onConnection(socket as RtSocket));
     this.delegate?.use(this);
     this.logger.log(`socket.io attached (adapter: ${this.redis ? 'redis' : 'in-memory'})`);
+  }
+
+  /**
+   * SOCKET_ROLE=api, and the split worker process (workers/main.ts, which has no HTTP server but whose job handlers emit):
+   * no listener, no handshake, no inbound handlers. A bare Server with the Redis adapter still turns
+   * `to(room).emit()` into a Redis broadcast that the `realtime` processes deliver to their sockets (and `fetchSockets`
+   * / `socketsLeave` reach them the same way). Needs Redis (env validation enforces it); without a ready adapter the
+   * emits would go nowhere, so we say so loudly instead of dropping silently.
+   */
+  async attachEmitOnly(): Promise<void> {
+    if (this.io) return;
+    this.emitOnly = true;
+    const io = new Server({ serveClient: false });
+    await this.useRedisAdapter(io);
+    if (!this.redis) this.logger.error('SOCKET_ROLE=api without Redis: realtime emits from this process are lost');
+    this.io = io;
+    this.delegate?.use(this);
+    this.logger.log('socket.io emit-only (SOCKET_ROLE=api): sockets are served by realtime processes');
   }
 
   private async useRedisAdapter(io: Server): Promise<void> {
@@ -142,6 +164,9 @@ export class RealtimeGateway implements RealtimePublisher, OnApplicationShutdown
 
   private onConnection(socket: RtSocket): void {
     void socket.join(userRoom(socket.data.user.id));
+    this.metrics?.socketsConnected.inc();
+    this.metrics?.socketConnectionsTotal.inc();
+    (socket as unknown as Socket).once('disconnect', () => this.metrics?.socketsConnected.dec());
     for (const spec of this.registry.list()) {
       (socket as unknown as Socket).on(spec.event, (raw: unknown, cb?: unknown) => {
         void this.dispatch(socket, spec, raw, typeof cb === 'function' ? (cb as AckFn) : undefined);
@@ -260,8 +285,13 @@ export class RealtimeGateway implements RealtimePublisher, OnApplicationShutdown
     const io = this.io;
     this.io = null;
     if (io) {
-      io.disconnectSockets(true);
-      io.engine.close();
+      // An emit-only server has no engine and no local sockets; closing it would only touch the shared adapter.
+      if (!this.emitOnly) {
+        // `.local`: with the Redis adapter a plain disconnectSockets() is cluster-wide, so one replica's rolling
+        // restart would kick every user off every other replica. Only this process's sockets go; they reconnect elsewhere.
+        io.local.disconnectSockets(true);
+        io.engine.close();
+      }
     }
     await Promise.all(this.adapterClients.map((c) => c.quit().catch(() => c.disconnect())));
   }

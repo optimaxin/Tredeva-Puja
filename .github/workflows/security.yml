@@ -1,0 +1,67 @@
+name: Security
+
+# npm audit + secret scan on every PR/push to main; ZAP baseline weekly/manual against STAGING.
+# Repo variable STAGING_URL (e.g. https://staging.example.com) enables the ZAP job; it never targets production.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 22 * * 0" # Monday 03:30 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        dir: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Production dependencies only; fails on high or critical.
+      - run: npm audit --omit=dev --audit-level=high
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  zap-baseline:
+    if: github.event_name != 'pull_request' && vars.STAGING_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: ZAP baseline (passive) scan of the web app
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ vars.STAGING_URL }}
+          rules_file_name: .zap/rules.tsv
+          cmd_options: "-a"
+          allow_issue_writing: false
+          fail_action: true
+      - name: ZAP baseline of the API docs surface
+        if: vars.STAGING_API_URL != ''
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ vars.STAGING_API_URL }}/health/live
+          rules_file_name: .zap/rules.tsv
+          allow_issue_writing: false
+          fail_action: true

@@ -1,0 +1,39 @@
+# Tredeva Puja - second API instance on the SAME host (Phase 12a). Overlay: layer it on the base stack.
+#
+#   IMAGE_TAG=<sha> docker compose -f docker-compose.yml -f docker-compose.ha.yml up -d --wait
+#   (and set CADDYFILE=./Caddyfile.ha in .env so caddy balances both api containers)
+#
+# Honest limit: two containers on one VM do not add CPU or availability against a VM failure. They give rolling restarts with
+# no downtime (drain one, restart, drain the other) and prove the app is multi-instance safe. For real capacity use the
+# second VM overlay (docker-compose.vm2.yml). UNVERIFIED: not run (no Docker in the authoring environment).
+#
+# Memory: a second api adds up to 3G; on the 12 GB VM lower api limits first (see docs/runbooks/add-second-vm.md).
+
+services:
+  api:
+    environment:
+      # Leave the load balancer time to see /health/ready = 503 before the listener closes.
+      SHUTDOWN_DRAIN_MS: ${SHUTDOWN_DRAIN_MS:-10000}
+    stop_grace_period: 45s
+
+  api2:
+    extends:
+      file: docker-compose.yml
+      service: api
+    environment:
+      SHUTDOWN_DRAIN_MS: ${SHUTDOWN_DRAIN_MS:-10000}
+      # One place consumes jobs. Both are safe (BullMQ de-duplicates, the outbox drainer uses skip locked) but one is enough
+      # until the queue backs up. Set true here and in api when you want both to work.
+      WORKERS_ENABLED: ${API2_WORKERS_ENABLED:-false}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: [internal]
+    stop_grace_period: 45s
+
+  caddy:
+    volumes:
+      - ${CADDYFILE:-./Caddyfile.ha}:/etc/caddy/Caddyfile:ro
+    depends_on:
+      api2:
+        condition: service_healthy

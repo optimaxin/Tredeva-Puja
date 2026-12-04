@@ -85,12 +85,11 @@ export class KitSigner {
   verify(code: string, kitId: string, signature: string): boolean {
     if (!this.publicKey || !KIT_CODE_RE.test(code) || !SIG_RE.test(signature)) return false;
     try {
-      return edVerify(
-        null,
-        kitMessage(code, kitId),
-        this.publicKey,
-        Buffer.from(signature, 'base64url'),
-      );
+      const raw = Buffer.from(signature, 'base64url');
+      // The last base64url character of 64 bytes carries 2 padding bits that Node ignores, so several strings decode
+      // to the same bytes. Only the canonical spelling (the one we print) is accepted.
+      if (raw.toString('base64url') !== signature) return false;
+      return edVerify(null, kitMessage(code, kitId), this.publicKey, raw);
     } catch {
       return false;
     }

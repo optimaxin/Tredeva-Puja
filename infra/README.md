@@ -15,7 +15,8 @@ infra/
     ├── bootstrap-vm.sh               rebuild a VM from scratch (idempotent)
     ├── refresh-cloudflare-ips.sh     lock 80/443 to Cloudflare, feed Caddy trusted proxies
     ├── deploy.sh                     pull tag, start, wait for health, roll back on failure
-    └── backup-placeholder.md         backups are Phase 10
+    ├── pg-backup-r2.sh               nightly pg_dump -> age -> R2 (Phase 10)
+    └── pg-restore-test.sh            restore drill into a scratch DB, writes docs/runbooks/restore-test-log.md
 ```
 
 ## Local development

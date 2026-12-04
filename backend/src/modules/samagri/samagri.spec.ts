@@ -79,6 +79,24 @@ describe('kit signing (Ed25519)', () => {
     expect(signer.verify(c, KIT, other.sign(c, KIT))).toBe(false);
   });
 
+  it('rejects a non-canonical spelling of a valid signature (the last base64url char carries 2 ignored padding bits)', () => {
+    const c = generateKitCode();
+    const sig = signer.sign(c, KIT);
+    expect(signer.verify(c, KIT, sig)).toBe(true);
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const base = alphabet.indexOf(sig[sig.length - 1]!) & 0b111100; // the 4 data bits, padding bits cleared
+    let aliases = 0;
+    for (let pad = 0; pad < 4; pad++) {
+      const variant = sig.slice(0, -1) + alphabet[base | pad];
+      if (variant === sig) continue;
+      // Same decoded bytes, different string: must not verify.
+      expect(Buffer.from(variant, 'base64url').equals(Buffer.from(sig, 'base64url'))).toBe(true);
+      expect(signer.verify(c, KIT, variant)).toBe(false);
+      aliases++;
+    }
+    expect(aliases).toBe(3);
+  });
+
   it('malformed payloads parse to null', () => {
     const c = generateKitCode();
     const sig = signer.sign(c, KIT);

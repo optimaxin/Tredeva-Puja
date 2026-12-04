@@ -1,7 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import { DbService } from '../db/db.module.js';
 import { REDIS_CLIENT } from '../redis/redis.module.js';
+import { ShutdownDrain } from './shutdown-drain.js';
 
 export const READINESS_TIMEOUT_MS = 1500;
 
@@ -15,6 +16,8 @@ export interface CheckResult {
 
 export interface ReadinessReport {
   status: 'ok' | 'unavailable';
+  /** True once shutdown started: the instance is leaving and a load balancer should stop sending traffic. */
+  draining?: true;
   checks: { database: CheckResult; redis: CheckResult };
 }
 
@@ -50,6 +53,7 @@ export class HealthService {
   constructor(
     private readonly dbService: DbService,
     @Inject(REDIS_CLIENT) private readonly redis: Redis | null,
+    @Optional() private readonly drain?: ShutdownDrain,
   ) {}
 
   /**
@@ -57,13 +61,18 @@ export class HealthService {
    * (APP_ENV=dev) is reported as "skipped" and counts as NOT ready.
    */
   async readiness(timeoutMs = READINESS_TIMEOUT_MS): Promise<ReadinessReport> {
+    const draining = this.drain?.draining === true;
     const sql = this.dbService.sql;
     const redis = this.redis;
     const [database, redisCheck] = await Promise.all([
       run(sql ? () => sql`select 1` : null, timeoutMs),
       run(redis ? () => redis.ping() : null, timeoutMs),
     ]);
-    const ok = database.status === 'up' && redisCheck.status === 'up';
-    return { status: ok ? 'ok' : 'unavailable', checks: { database, redis: redisCheck } };
+    const ok = !draining && database.status === 'up' && redisCheck.status === 'up';
+    return {
+      status: ok ? 'ok' : 'unavailable',
+      ...(draining ? { draining: true as const } : {}),
+      checks: { database, redis: redisCheck },
+    };
   }
 }

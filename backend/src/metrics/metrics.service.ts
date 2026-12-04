@@ -24,6 +24,14 @@ export class MetricsService {
   readonly invoicesGenerated: Counter;
   readonly creditNotesGenerated: Counter;
   readonly emailsSent: Counter<'topic'>;
+  /** Phase 10: open Socket.IO connections on this process. */
+  readonly socketsConnected: Gauge;
+  readonly socketConnectionsTotal: Counter;
+  /** Phase 10: job queue depth by BullMQ state (sampled on scrape). */
+  readonly queueDepth: Gauge<'state'>;
+  /** Phase 10: payment attempts by outcome (created = order made, captured, failed). Success rate = captured / (captured + failed). */
+  readonly paymentAttempts: Counter<'outcome'>;
+  private queueDepthSource: (() => Promise<Record<string, number>>) | null = null;
 
   constructor() {
     this.registry.setDefaultLabels({ app: 'tredeva-puja-api' });
@@ -90,6 +98,33 @@ export class MetricsService {
     this.emailsSent = counter('emails_sent_total', 'Transactional emails handed to the provider', [
       'topic',
     ]);
+    this.socketsConnected = new Gauge({
+      name: 'realtime_sockets_connected',
+      help: 'Open Socket.IO connections on this process',
+      registers: [this.registry],
+    });
+    this.socketConnectionsTotal = counter(
+      'realtime_socket_connections_total',
+      'Socket.IO connections accepted since process start',
+    );
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const self = this;
+    this.queueDepth = new Gauge({
+      name: 'queue_depth',
+      help: 'Jobs in the BullMQ queue by state (waiting, active, delayed, failed)',
+      labelNames: ['state'],
+      registers: [this.registry],
+      async collect() {
+        const counts = await self.sampleQueueDepth();
+        this.reset();
+        for (const [state, n] of Object.entries(counts)) this.set({ state }, n);
+      },
+    });
+    this.paymentAttempts = counter(
+      'payment_attempts_total',
+      'Payment attempts by outcome (created, captured, failed)',
+      ['outcome'],
+    );
     this.outboxLagSeconds = new Gauge({
       name: 'outbox_lag_seconds',
       help: 'Age of the oldest due outbox row this process handles (0 when none)',
@@ -100,6 +135,20 @@ export class MetricsService {
       help: 'Due, unprocessed outbox rows of the topics this process handles',
       registers: [this.registry],
     });
+  }
+
+  /** Registered once by the queue module; absent (dev InlineQueue) means no depth series. */
+  setQueueDepthSource(source: (() => Promise<Record<string, number>>) | null): void {
+    this.queueDepthSource = source;
+  }
+
+  async sampleQueueDepth(): Promise<Record<string, number>> {
+    if (!this.queueDepthSource) return {};
+    try {
+      return await this.queueDepthSource();
+    } catch {
+      return {}; // a Redis blip must not fail the scrape
+    }
   }
 
   render(): Promise<string> {

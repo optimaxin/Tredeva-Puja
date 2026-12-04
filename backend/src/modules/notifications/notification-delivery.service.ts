@@ -1,10 +1,13 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import type { NotificationChannel } from '../../db/schema/dispatch.js';
 import { PII_CRYPTO, PII_FIELDS, type PiiCrypto } from '../../common/crypto/pii-crypto.js';
 import { MetricsService } from '../../metrics/metrics.service.js';
 import type { JobContext } from '../../queue/job-queue.js';
 import { BOOKING_CLOCK, systemClock, type Clock } from '../bookings/clock.js';
 import { EMAIL_SENDER, type EmailSender } from '../bookings/email/email-sender.js';
+import type { UserRecord } from '../users/repositories/records.js';
 import { USERS_REPOSITORY, type UsersRepository } from '../users/repositories/users.repository.js';
+import { FIRST_CHANNELS } from './constants.js';
 import { PUSH_SENDER, type PushSender } from './push/push-sender.js';
 import {
   NOTIFICATIONS_REPOSITORY,
@@ -13,9 +16,10 @@ import {
   type NotificationsRepository,
 } from './repositories/notifications.repository.js';
 import { renderStored } from './templates.js';
+import { WhatsappChannel } from './whatsapp/whatsapp-channel.service.js';
 
 /** What a delivery attempt ended as; `retry` keeps the row queued for the job's next try. */
-type Outcome = { kind: 'sent' } | { kind: 'skipped' | 'failed'; reason: string } | { kind: 'retry'; reason: string };
+type Outcome = { kind: 'sent'; providerMessageId?: string } | { kind: 'skipped' | 'failed'; reason: string } | { kind: 'retry'; reason: string };
 
 /**
  * The `notify.deliver` job. Per queued delivery row: push (to every registered token; dead tokens are deleted) or
@@ -36,6 +40,8 @@ export class NotificationDeliveryService {
     @Inject(PUSH_SENDER) private readonly push: PushSender,
     private readonly metrics: MetricsService,
     @Optional() @Inject(BOOKING_CLOCK) clock?: Clock,
+    /** Phase 12b. Absent (or switched off) = no WhatsApp rows are ever queued, so nothing here runs. */
+    @Optional() private readonly whatsapp?: WhatsappChannel,
   ) {
     this.clock = clock ?? systemClock;
   }
@@ -59,9 +65,16 @@ export class NotificationDeliveryService {
     const user = await this.users.findById(n.userId);
     if (!user) return { kind: 'skipped', reason: 'no_user' };
     const msg = renderStored(n.template, n.data, user.locale);
+    if (d.channel === 'whatsapp') return this.sendWhatsapp(n, user);
     if (d.channel === 'push') return this.sendPush(n, msg);
     if (d.channel === 'email') return this.sendEmail(user.emailEnc, user.displayName, msg);
     return { kind: 'skipped', reason: 'inapp_is_the_row' };
+  }
+
+  private async sendWhatsapp(n: NotificationRecord, user: UserRecord): Promise<Outcome> {
+    if (!this.whatsapp) return { kind: 'skipped', reason: 'whatsapp_not_configured' };
+    const out = await this.whatsapp.send(user, n.template, n.data);
+    return out.kind === 'sent' ? { kind: 'sent', providerMessageId: out.messageId } : out;
   }
 
   private async sendPush(n: NotificationRecord, msg: { title: string; body: string }): Promise<Outcome> {
@@ -111,23 +124,41 @@ export class NotificationDeliveryService {
         await this.repo.noteDeliveryError(d.id, outcome.reason);
         return outcome.reason;
       }
-      await this.repo.settleDelivery(d.id, 'failed', outcome.reason.slice(0, 300), now);
-      return null;
+      const failed = await this.repo.settleDelivery(d.id, 'failed', outcome.reason.slice(0, 300), now);
+      // Out of retries on WhatsApp: the user still gets the message on their usual channel.
+      return failed ? this.fallback(n, d, finalAttempt) : null;
     }
     const error = outcome.kind === 'sent' ? null : outcome.reason.slice(0, 300);
-    const settled = await this.repo.settleDelivery(d.id, outcome.kind, error, now);
+    const settled = await this.repo.settleDelivery(
+      d.id,
+      outcome.kind,
+      error,
+      now,
+      outcome.kind === 'sent' ? outcome.providerMessageId : undefined,
+    );
     if (!settled) return null; // someone else finished it
-    if (outcome.kind !== 'sent' && d.channel === 'push' && n.priority === 'urgent') {
-      this.logger.log(`push ${outcome.kind} (${outcome.reason}): falling back to email`);
-      // The fallback email is its own queued row, run on the next pass of this same job.
-      await this.repo.addDelivery(n.id, { channel: 'email', status: 'queued' }, now);
-      const next = (await this.repo.listDeliveries(n.id)).filter(
-        (x) => x.channel === 'email' && x.status === 'queued',
-      );
-      for (const e of next) {
-        const r = await this.settle(n, e, await this.run(n, e), finalAttempt);
-        if (r) return r;
-      }
+    if (outcome.kind !== 'sent') {
+      this.logger.log(`${d.channel} ${outcome.kind} (${outcome.reason})`);
+      return this.fallback(n, d, finalAttempt);
+    }
+    return null;
+  }
+
+  /**
+   * A WhatsApp delivery that did not go out falls back to the priority's usual first channel (push for urgent, email
+   * otherwise); an urgent push that did not go out falls back to email. Each fallback is its own queued row, run now.
+   */
+  private async fallback(n: NotificationRecord, d: DeliveryRecord, finalAttempt: boolean): Promise<string | null> {
+    const channels: NotificationChannel[] =
+      d.channel === 'whatsapp'
+        ? FIRST_CHANNELS[n.priority]
+        : d.channel === 'push' && n.priority === 'urgent'
+          ? ['email']
+          : [];
+    for (const channel of channels) {
+      const row = await this.repo.addDelivery(n.id, { channel, status: 'queued' }, this.clock());
+      const r = await this.settle(n, row, await this.run(n, row), finalAttempt);
+      if (r) return r;
     }
     return null;
   }

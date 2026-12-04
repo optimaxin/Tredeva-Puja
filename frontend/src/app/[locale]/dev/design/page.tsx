@@ -107,7 +107,7 @@ export default async function DesignGalleryPage({
   if (!hasLocale(routing.locales, locale)) notFound();
   if (!isDesignGalleryEnabled()) notFound();
   setRequestLocale(locale);
-  const g = gallery[locale];
+  const g = gallery[locale === "hi" || locale === "mr" ? "hi" : "en"]; // dev gallery copy exists in en/hi only
   const s = g.sample;
 
   return (

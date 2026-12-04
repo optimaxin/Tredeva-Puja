@@ -17,9 +17,11 @@ import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { bookingRoom } from '../realtime/realtime-publisher.js';
 import { EtaService } from './eta.service.js';
 import { haversineM, type LatLng } from './geo-math.js';
-import type { PingPayload } from './ping.schema.js';
+import type { LocationBatch, LocationBatchResult, PingPayload } from './ping.schema.js';
 import {
   AGG_TTL_MS,
+  BATCH_MAX_AGE_MS,
+  lastTsKey,
   aggKey,
   etaLastKey,
   fenceKey,
@@ -115,6 +117,7 @@ export class TrackingService {
       return { ok: true, dropped: true };
     }
     await this.store(booking.id, p, now);
+    await this.kv.set(lastTsKey(booking.id), String(p.ts), AGG_TTL_MS);
     this.gateway.emitToRooms([bookingRoom(booking.id)], SERVER_EVENT.trackingLocation, {
       bookingId: booking.id,
       lat: p.lat,
@@ -123,6 +126,56 @@ export class TrackingService {
     });
     await this.afterPing(booking, { lat: p.lat, lng: p.lng });
     return { ok: true };
+  }
+
+  /**
+   * HTTP upload of buffered points (the pandit app with the screen off or no socket). Same access rules and the same
+   * storage/ETA/geofence path as `handlePing`, but tolerant of age (up to 30 min) and of being retried:
+   *  - points at or before the newest accepted point of this booking are `duplicates` (a replayed batch is a no-op, and a
+   *    live socket ping also moves the mark, so stale buffered points never rewind the map);
+   *  - points closer than 2 s to the previous kept point, in the future, or too old are `rejected`;
+   *  - only the newest accepted point is broadcast (the room does not need the backlog), but every kept point feeds the
+   *    distance aggregate.
+   */
+  async handleBatch(user: AuthUser, bookingId: string, batch: LocationBatch): Promise<LocationBatchResult> {
+    const found = await this.access.resolveParticipant(user, bookingId);
+    if (found?.party !== 'pandit') throw reject(HttpStatus.NOT_FOUND, 'BOOKING_NOT_FOUND', 'Booking not found');
+    const booking = found.booking;
+    if (!TRACKABLE.includes(booking.status)) {
+      throw reject(HttpStatus.CONFLICT, 'TRACKING_NOT_ACTIVE', 'Tracking is not active for this booking');
+    }
+    const now = this.clock().getTime();
+    const points = batch.points
+      .map((p) => ({ ...p, ts: Date.parse(p.recordedAt) }))
+      .sort((a, b) => a.ts - b.ts);
+    const mark = Number((await this.kv.get(lastTsKey(booking.id))) ?? 0);
+    let last = mark;
+    let accepted = 0;
+    let duplicates = 0;
+    let rejected = 0;
+    let newest: (typeof points)[number] | null = null;
+    for (const p of points) {
+      if (p.ts <= mark) duplicates += 1;
+      else if (p.ts - now > MAX_TS_SKEW_MS || now - p.ts > BATCH_MAX_AGE_MS) rejected += 1;
+      else if (p.ts - last < MIN_PING_INTERVAL_MS && last > 0) rejected += 1;
+      else {
+        await this.store(booking.id, { bookingId, lat: p.lat, lng: p.lng, accuracy: p.accuracy, ts: p.ts }, now);
+        last = p.ts;
+        accepted += 1;
+        newest = p;
+      }
+    }
+    if (newest) {
+      await this.kv.set(lastTsKey(booking.id), String(newest.ts), AGG_TTL_MS);
+      this.gateway.emitToRooms([bookingRoom(booking.id)], SERVER_EVENT.trackingLocation, {
+        bookingId: booking.id,
+        lat: newest.lat,
+        lng: newest.lng,
+        ts: new Date(newest.ts).toISOString(),
+      });
+      await this.afterPing(booking, { lat: newest.lat, lng: newest.lng });
+    }
+    return { accepted, duplicates, rejected };
   }
 
   private async store(bookingId: string, p: PingPayload, now: number): Promise<void> {
@@ -247,6 +300,7 @@ export class TrackingService {
       fenceKey(bookingId),
       staleKey(bookingId),
       pingGateKey(bookingId),
+      lastTsKey(bookingId),
     );
     await this.kv.geoRemove(TRACK_GEO_KEY, bookingId);
     await this.kv.srem(TRACK_ACTIVE_KEY, bookingId);

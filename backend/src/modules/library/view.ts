@@ -126,6 +126,7 @@ export function toAdminVideo(v: VideoView, job: TranscodeJobRecord | null, cfg: 
     durationSeconds: v.durationSeconds,
     posterKey: v.posterKey,
     posterUrl: posterUrl(cfg, v),
+    streamLinked: v.streamUid !== null,
     sourceSizeBytes: v.sourceSizeBytes,
     sourceContentType: v.sourceContentType,
     renditions: v.renditions,

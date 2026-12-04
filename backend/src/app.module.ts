@@ -24,6 +24,7 @@ import { DispatchModule } from './modules/dispatch/dispatch.module.js';
 import { LibraryModule } from './modules/library/library.module.js';
 import { LiveVideoModule } from './modules/live-video/live-video.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
+import { AccountModule } from './modules/account/account.module.js';
 import { PanditsModule } from './modules/pandits/pandits.module.js';
 import { PayoutsModule } from './modules/payouts/payouts.module.js';
 import { RealtimeModule } from './modules/realtime/realtime.module.js';
@@ -64,6 +65,7 @@ import { WorkersModule } from './workers/workers.module.js';
     HealthModule,
     MetaModule,
     UsersModule,
+    AccountModule,
     GeoModule,
     AdminModule,
     StaffModule,

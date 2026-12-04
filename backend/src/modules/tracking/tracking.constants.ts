@@ -25,6 +25,11 @@ export const etaFailKey = (bookingId: string) => `track:etafail:${bookingId}`;
 export const etaLastKey = (bookingId: string) => `track:etalast:${bookingId}`;
 export const fenceKey = (bookingId: string) => `track:fence:${bookingId}`;
 export const staleKey = (bookingId: string) => `track:stale:${bookingId}`;
+/** Offline batch uploads (Phase 11 pandit app): at most this many points per request, none older than the max age. */
+export const BATCH_MAX_POINTS = 60;
+export const BATCH_MAX_AGE_MS = 30 * 60_000;
+/** Newest accepted point time per booking: makes batch replays idempotent and drops points older than a live ping. */
+export const lastTsKey = (bookingId: string) => `track:lastts:${bookingId}`;
 export const pingGateKey = (bookingId: string) => `track:rl:${bookingId}`;
 
 export const STALE_SWEEP_JOB = 'tracking.stale-sweep';

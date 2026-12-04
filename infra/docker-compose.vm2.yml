@@ -1,0 +1,34 @@
+# Tredeva Puja - the SECOND VM (Phase 12a). Runs web + api (+ caddy), NOT redis: both VMs share the Redis on VM 1.
+#
+#   IMAGE_TAG=<sha> docker compose -f docker-compose.yml -f docker-compose.vm2.yml up -d --wait api web caddy
+#   (name the services: the base file's `redis` must not start here)
+#
+# Required in VM 2's .env, on top of the usual ones:
+#   REDIS_URL=redis://:<REDIS_PASSWORD>@<VM1_PRIVATE_IP>:6379   (private subnet only; never expose 6379 publicly)
+#   WORKERS_ENABLED=false                                         (VM 1 keeps the queue consumer)
+# The base file builds REDIS_URL from REDIS_PASSWORD for the in-stack redis; here it is replaced below.
+# UNVERIFIED: not run (no Docker in the authoring environment). See docs/runbooks/add-second-vm.md.
+
+services:
+  api:
+    environment:
+      REDIS_URL: ${REDIS_URL:?set REDIS_URL to VM 1's private Redis}
+      WORKERS_ENABLED: ${WORKERS_ENABLED:-false}
+      SHUTDOWN_DRAIN_MS: ${SHUTDOWN_DRAIN_MS:-10000}
+    depends_on: !reset null
+    stop_grace_period: 45s
+
+  web:
+    depends_on:
+      api:
+        condition: service_healthy
+
+  redis:
+    profiles: [never]   # defined in the base file; never started on VM 2
+
+  caddy:
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy

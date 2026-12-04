@@ -7,6 +7,7 @@ import { JOB_QUEUE, type JobQueue } from '../../queue/job-queue.js';
 import { BOOKING_CLOCK, systemClock, type Clock } from '../bookings/clock.js';
 import { USERS_REPOSITORY, type UsersRepository } from '../users/repositories/users.repository.js';
 import {
+  FIRST_CHANNELS,
   NOTIFY_DELIVER_ATTEMPTS,
   NOTIFY_DELIVER_BACKOFF_MS,
   NOTIFY_DELIVER_JOB,
@@ -20,6 +21,7 @@ import {
   type NotificationRecord,
   type NotificationsRepository,
 } from './repositories/notifications.repository.js';
+import { WhatsappChannel } from './whatsapp/whatsapp-channel.service.js';
 import { TEMPLATES, renderStored, type TemplateData, type TemplateName } from './templates.js';
 
 export interface NotifyOptions {
@@ -55,12 +57,6 @@ export const toNotificationView = (n: NotificationRecord, locale: Locale): Notif
   };
 };
 
-/** The first channel(s) a priority sends to. Urgent falls back to email in the delivery job. */
-const FIRST_CHANNELS: Record<NotificationPriority, NotificationChannel[]> = {
-  urgent: ['push'],
-  normal: ['email'],
-  low: [],
-};
 
 /**
  * THE way to message a user (docs/PHASE6_CONTRACT.md, decision 8): an in-app row always, then push / email by priority
@@ -78,6 +74,8 @@ export class NotificationsService {
     @Inject(JOB_QUEUE) private readonly queue: JobQueue,
     @Inject(REALTIME_PUBLISHER) private readonly realtime: RealtimePublisher,
     @Optional() @Inject(BOOKING_CLOCK) clock?: Clock,
+    /** Phase 12b. A user who opted in gets a mapped template on WhatsApp first, then the usual channel as fallback. */
+    @Optional() private readonly whatsapp?: WhatsappChannel,
   ) {
     this.clock = clock ?? systemClock;
   }
@@ -93,6 +91,8 @@ export class NotificationsService {
     if (!user) return null;
     const priority = opts.priority ?? TEMPLATES[template].priority;
     const now = this.clock();
+    const viaWhatsApp = (await this.whatsapp?.eligible(user, template, data)) ?? false;
+    const firstChannels: NotificationChannel[] = viaWhatsApp ? ['whatsapp'] : FIRST_CHANNELS[priority];
     const { notification, created } = await this.repo.insertNotification(
       {
         userId,
@@ -103,14 +103,14 @@ export class NotificationsService {
       },
       [
         { channel: 'inapp', status: 'sent' },
-        ...FIRST_CHANNELS[priority].map((channel) => ({ channel, status: 'queued' as const })),
+        ...firstChannels.map((channel) => ({ channel, status: 'queued' as const })),
       ],
       now,
     );
     if (created) {
       await this.realtime.emitToUser(userId, 'notification.new', toNotificationView(notification, user.locale));
     }
-    await this.enqueueDelivery(notification.id, priority);
+    await this.enqueueDelivery(notification.id, firstChannels.length > 0);
     return notification.id;
   }
 
@@ -130,8 +130,8 @@ export class NotificationsService {
     return sent;
   }
 
-  private async enqueueDelivery(notificationId: string, priority: NotificationPriority): Promise<void> {
-    if (FIRST_CHANNELS[priority].length === 0) return;
+  private async enqueueDelivery(notificationId: string, hasQueuedChannel: boolean): Promise<void> {
+    if (!hasQueuedChannel) return;
     try {
       await this.queue.add(
         NOTIFY_DELIVER_JOB,

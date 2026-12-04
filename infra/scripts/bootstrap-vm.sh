@@ -366,7 +366,7 @@ Next steps (manual):
   3. Copy infra/.env.example to ${DEPLOY_ROOT}/app/.env, fill in values, chmod 600.
   4. Confirm the OCI VCN security list allows ingress TCP 22, 80, 443.
   5. Trigger the GitHub deploy workflow.
-  Backups: not implemented yet - see infra/scripts/backup-placeholder.md (Phase 10).
+  Backups: see docs/runbooks/db-restore.md (nightly job runs from GitHub Actions: .github/workflows/backup.yml).
 EOF
 if [[ -f /var/run/reboot-required ]]; then
   warn "A reboot is pending (kernel update). Reboot during a quiet moment."

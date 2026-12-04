@@ -1,11 +1,12 @@
 import { z } from 'zod';
+import { PUSH_PLATFORMS } from '../../../db/schema/dispatch.js';
 import { NOTIFICATIONS_DEFAULT_LIMIT, NOTIFICATIONS_MAX_LIMIT } from '../constants.js';
 
 export const idParamSchema = z.uuid();
 
 export const pushTokenBodySchema = z.strictObject({
   token: z.string().trim().min(20).max(4096),
-  platform: z.literal('web'),
+  platform: z.enum(PUSH_PLATFORMS),
 });
 export type PushTokenBody = z.infer<typeof pushTokenBodySchema>;
 

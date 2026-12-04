@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseWhatsappTemplateMap } from '../modules/notifications/whatsapp/template-map.js';
 import { parseServiceAccount } from './service-account.js';
 
 const emptyToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
@@ -77,6 +78,12 @@ export const envSchema = z
     DATABASE_URL: urlWithProtocol(['postgres:', 'postgresql:'], 'Postgres connection string'),
     DB_POOL_MAX: z.coerce.number().int().min(1).max(100).default(20),
     DB_SSL: booleanString.optional(),
+    /**
+     * Phase 12 (docs/runbooks/db-compute-and-read-replica.md). Optional Postgres read replica for analytics reads only; never
+     * for read-your-writes paths or anything inside a transaction. Unset: `DbService.readClient` is the primary.
+     */
+    READ_REPLICA_URL: urlWithProtocol(['postgres:', 'postgresql:'], 'Postgres read replica connection string'),
+    READ_POOL_MAX: z.coerce.number().int().min(1).max(100).default(5),
 
     REDIS_URL: urlWithProtocol(['redis:', 'rediss:'], 'Redis connection string'),
 
@@ -234,6 +241,38 @@ export const envSchema = z
     BOOKING_PRICING_ALLOW_PLACEHOLDER: z.preprocess(emptyToUndefined, booleanString.optional()),
 
     /**
+     * Phase 11 mobile push. Expo push tokens (`ExponentPushToken[...]`) go through Expo's push service, which needs no
+     * credentials unless "enhanced security" is on for the project (then set EXPO_ACCESS_TOKEN). Off by default so dev
+     * never calls out. Raw FCM tokens always go through firebase-admin.
+     */
+    EXPO_PUSH_ENABLED: z.preprocess(emptyToUndefined, booleanString.default(false)),
+    EXPO_ACCESS_TOKEN: optionalString,
+    /**
+     * Phase 12b: WhatsApp Business Cloud API as a notification channel. OFF by default. When on, a user who opted in
+     * (PUT /me/whatsapp) gets the notification templates listed in WHATSAPP_TEMPLATES as Meta-approved template
+     * messages, with push / email as the fallback. Needs a Meta WhatsApp Business account (UNVERIFIED without one).
+     */
+    WHATSAPP_ENABLED: z.preprocess(emptyToUndefined, booleanString.default(false)),
+    /** Permanent system-user token of the WhatsApp Business account (secret). */
+    WHATSAPP_ACCESS_TOKEN: optionalString,
+    WHATSAPP_PHONE_NUMBER_ID: optionalString,
+    /** Meta app secret: HMAC key of the webhook's X-Hub-Signature-256 (secret). */
+    WHATSAPP_APP_SECRET: optionalString,
+    /** Any string you choose; enter the same in Meta's webhook setup (GET handshake). */
+    WHATSAPP_VERIFY_TOKEN: optionalString,
+    WHATSAPP_API_VERSION: z.preprocess(emptyToUndefined, z.string().regex(/^v\d+\.\d+$/).default('v21.0')),
+    /** JSON map of notification template -> approved WhatsApp template; see whatsapp/template-map.ts. */
+    WHATSAPP_TEMPLATES: optionalString,
+    /**
+     * Minimum supported mobile app version per platform (`x.y.z`), served by GET /meta so an old build can force an
+     * update after a breaking API change. Unset = no gate. Store URLs are shown on the update screen.
+     */
+    MIN_APP_VERSION_ANDROID: z.preprocess(emptyToUndefined, z.string().regex(/^\d+\.\d+\.\d+$/).optional()),
+    MIN_APP_VERSION_IOS: z.preprocess(emptyToUndefined, z.string().regex(/^\d+\.\d+\.\d+$/).optional()),
+    APP_STORE_URL_ANDROID: optionalString,
+    APP_STORE_URL_IOS: optionalString,
+
+    /**
      * Background jobs (docs/PHASE5_CONTRACT.md, decisions 8-10). true: this process also runs the queue worker and
      * the outbox drainer (the default, fine for one API replica). false: it only enqueues; run
      * `node dist/workers/main.js` (WORKERS_ENABLED=true) as a separate process to do the work.
@@ -251,6 +290,17 @@ export const envSchema = z
 
     /** Slice 6b realtime (docs/PHASE6_CONTRACT.md). All optional: defaults to CORS_ORIGINS / haversine ETA / no calls. */
     SOCKET_CORS_ORIGINS: csv,
+    /**
+     * Phase 12 socket split (docs/runbooks/socket-split.md). all (default): this process serves Socket.IO and emits.
+     * realtime: this process serves Socket.IO (route /socket.io to it). api: emit only, no socket server; the sockets live
+     * on `realtime` processes and emits cross over Redis, so it needs REDIS_URL.
+     */
+    SOCKET_ROLE: z.enum(['all', 'realtime', 'api']).default('all'),
+    /**
+     * Milliseconds to keep answering traffic after SIGTERM while /health/ready already reports 503 (draining), so a load
+     * balancer stops sending new requests before the listener closes. 0 = close at once (the single-VM default).
+     */
+    SHUTDOWN_DRAIN_MS: z.coerce.number().int().min(0).max(60_000).default(0),
     /** How often a booking's route ETA may be refreshed from AWS Routes (haversine runs on every ping). */
     TRACKING_ETA_REFRESH_SECONDS: z.coerce.number().int().min(30).max(900).default(150),
     /** LiveKit (in-app voice calls). Without all three, POST .../call/token answers 503 CALLS_NOT_CONFIGURED. */
@@ -303,6 +353,60 @@ export const envSchema = z
       z.string().min(32, 'must be at least 32 characters (openssl rand -base64 48)').optional(),
     ),
     /**
+     * Phase 12e: premium playback through Cloudflare Stream signed tokens (OFF unless LIBRARY_STREAM_ENABLED=true). Needs the
+     * customer code of the Stream subdomain, the signing key id and its private key (base64 of the PEM Cloudflare returns).
+     * A premium video is served from Stream only once an admin links a Stream uid to it; everything else keeps the R2 path.
+     * NOTE: signed URLs are access control, not DRM. Real DRM (Widevine/FairPlay) is a separate Stream feature.
+     */
+    LIBRARY_STREAM_ENABLED: z.preprocess(emptyToUndefined, booleanString.default(false)),
+    CF_STREAM_CUSTOMER_CODE: z.preprocess(
+      emptyToUndefined,
+      z.string().regex(/^[a-z0-9]{8,64}$/, 'the customer-<code> part of the Stream subdomain').optional(),
+    ),
+    CF_STREAM_KEY_ID: z.preprocess(
+      emptyToUndefined,
+      z.string().regex(/^[A-Za-z0-9_-]{8,128}$/, 'Stream signing key id').optional(),
+    ),
+    CF_STREAM_PRIVATE_KEY: z.preprocess(
+      emptyToUndefined,
+      z.string().regex(/^[A-Za-z0-9+/=]{200,6000}$/, 'must be base64 of the signing key PEM').optional(),
+    ),
+    /** Seconds a Stream token stays valid. Short on purpose: the player re-requests one before it expires. */
+    LIBRARY_STREAM_TOKEN_TTL_SECONDS: z.preprocess(
+      emptyToUndefined,
+      z.coerce.number().int().min(60).max(14_400).default(3600),
+    ),
+    /** Account id + API token, used only to lock a video to signed URLs and to your domains when it is linked. */
+    CF_STREAM_ACCOUNT_ID: z.preprocess(
+      emptyToUndefined,
+      z.string().regex(/^[a-f0-9]{32}$/, 'Cloudflare account id').optional(),
+    ),
+    CF_STREAM_API_TOKEN: optionalString,
+    /** Hostnames allowed to embed a Stream video (the video's `allowedOrigins`), e.g. tredevapuja.com,www.tredevapuja.com. */
+    CF_STREAM_ALLOWED_ORIGINS: csv,
+
+    /**
+     * Phase 12d: Exotel masked PSTN calls, an alternative to the LiveKit in-app call (OFF unless EXOTEL_ENABLED=true).
+     * EXOTEL_CALLER_ID is the ExoPhone both parties see. The status callback URL carries EXOTEL_WEBHOOK_TOKEN. UNVERIFIED
+     * against a real Exotel account.
+     */
+    EXOTEL_ENABLED: z.preprocess(emptyToUndefined, booleanString.default(false)),
+    EXOTEL_ACCOUNT_SID: optionalString,
+    EXOTEL_API_KEY: optionalString,
+    EXOTEL_API_TOKEN: optionalString,
+    /** API host, e.g. api.exotel.com (Singapore) or api.in.exotel.com (Mumbai). */
+    EXOTEL_SUBDOMAIN: z.preprocess(
+      emptyToUndefined,
+      z.string().regex(/^[a-z0-9.-]+\.exotel\.com$/, 'an exotel.com host').default('api.exotel.com'),
+    ),
+    EXOTEL_CALLER_ID: z.preprocess(emptyToUndefined, z.string().regex(/^\+?[0-9]{8,15}$/).optional()),
+    EXOTEL_WEBHOOK_TOKEN: z.preprocess(
+      emptyToUndefined,
+      z.string().min(24, 'at least 24 characters (openssl rand -hex 24)').max(200).optional(),
+    ),
+    /** Public https URL of POST /webhooks/exotel/call-status, WITHOUT the token (it is appended). */
+    EXOTEL_STATUS_CALLBACK_URL: urlWithProtocol(['https:'], 'Exotel status callback URL'),
+    /**
      * Phase 9e samagri kit QR (docs/PHASE9_CONTRACT.md). Base64-wrapped PEM (PKCS8 private, SPKI public, Ed25519); generate with
      * `npx tsx scripts/generate-kit-keypair.ts`. Both optional: without the private key issuing units answers 503
      * KIT_SIGNING_NOT_CONFIGURED; verification works with the public key alone (or derives it from the private key).
@@ -328,10 +432,37 @@ export const envSchema = z
 
     RATE_LIMIT_TTL_SECONDS: z.coerce.number().int().min(1).default(60),
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(120),
+    /** Per-IP per-minute cap on POST /auth/session (stricter than RATE_LIMIT_MAX). */
+    AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
+    /** Per-IP per-minute cap on payment-creating/verifying routes (POST /bookings/:id/pay, POST /payments/verify). Webhooks are exempt. */
+    PAYMENTS_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(20),
 
     METRICS_TOKEN: optionalString,
   })
   .superRefine((env, ctx) => {
+    if (env.WHATSAPP_ENABLED) {
+      for (const key of ['WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN'] as const) {
+        if (env[key] === undefined) {
+          ctx.addIssue({ code: 'custom', path: [key], message: 'required when WHATSAPP_ENABLED=true' });
+        }
+      }
+      try {
+        parseWhatsappTemplateMap(env.WHATSAPP_TEMPLATES);
+      } catch (e) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['WHATSAPP_TEMPLATES'],
+          message: e instanceof Error ? e.message : 'invalid',
+        });
+      }
+    }
+    if (env.SOCKET_ROLE === 'api' && env.REDIS_URL === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['REDIS_URL'],
+        message: 'required when SOCKET_ROLE=api (emits reach the realtime processes through Redis)',
+      });
+    }
     if (env.FIREBASE_AUTH_EMULATOR_HOST !== undefined) {
       if (env.APP_ENV !== 'dev' || env.NODE_ENV === 'production') {
         ctx.addIssue({
@@ -401,6 +532,35 @@ export const envSchema = z
         message:
           'recordings must live in a PRIVATE bucket: R2_RECORDINGS_BUCKET must not be the public catalog bucket (R2_BUCKET)',
       });
+    }
+    if (env.LIBRARY_STREAM_ENABLED) {
+      for (const key of ['CF_STREAM_CUSTOMER_CODE', 'CF_STREAM_KEY_ID', 'CF_STREAM_PRIVATE_KEY'] as const) {
+        if (env[key] === undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'required when LIBRARY_STREAM_ENABLED=true (Cloudflare Stream signed playback)',
+          });
+        }
+      }
+    }
+    if (env.EXOTEL_ENABLED) {
+      for (const key of [
+        'EXOTEL_ACCOUNT_SID',
+        'EXOTEL_API_KEY',
+        'EXOTEL_API_TOKEN',
+        'EXOTEL_CALLER_ID',
+        'EXOTEL_WEBHOOK_TOKEN',
+        'EXOTEL_STATUS_CALLBACK_URL',
+      ] as const) {
+        if (env[key] === undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'required when EXOTEL_ENABLED=true (masked calls)',
+          });
+        }
+      }
     }
     // Slice 8b: the library is all-or-nothing (in every APP_ENV).
     if (

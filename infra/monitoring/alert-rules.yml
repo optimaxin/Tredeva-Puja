@@ -1,0 +1,94 @@
+# Prometheus alert rules for Tredeva Puja (Phase 10). Load into Grafana Cloud (Alerting > Alert rules > Import)
+# or a self-hosted Prometheus `rule_files`. Metric names come from backend/src/metrics/metrics.service.ts.
+# UNVERIFIED against a live Prometheus: thresholds are from docs/EXECUTION_PLAN.md Phase 10, not tuned on real traffic.
+groups:
+  - name: tredeva-api
+    rules:
+      - alert: ApiHighErrorRate
+        expr: |
+          sum(rate(http_request_duration_seconds_count{app="tredeva-puja-api",status_code=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_request_duration_seconds_count{app="tredeva-puja-api"}[5m])), 1e-9) > 0.01
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "API 5xx rate above 1% for 5m"
+          runbook: docs/runbooks/README.md
+
+      - alert: ApiLatencyP95High
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{app="tredeva-puja-api"}[5m]))) > 0.3
+        for: 10m
+        labels: { severity: warn }
+        annotations:
+          summary: "API p95 latency above 300ms for 10m"
+
+      - alert: ApiInstanceDown
+        expr: up{job=~"tredeva.*api.*"} == 0
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "API instance {{ $labels.instance }} is not scrapeable (VM down or process crashed)"
+          runbook: docs/runbooks/vm-rebuild.md
+
+  - name: tredeva-payments
+    rules:
+      - alert: PaymentFailureRateHigh
+        # failed / (captured + failed); needs a minimum volume so one failure at 3am does not page.
+        expr: |
+          (
+            sum(increase(payment_attempts_total{outcome="failed"}[30m]))
+              / clamp_min(sum(increase(payment_attempts_total{outcome=~"failed|captured"}[30m])), 1e-9) > 0.05
+          ) and sum(increase(payment_attempts_total{outcome=~"failed|captured"}[30m])) >= 10
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: "More than 5% of payment attempts failed in the last 30m"
+          runbook: docs/runbooks/razorpay-outage.md
+
+      - alert: PaymentWebhookDeadLettered
+        expr: increase(payment_webhook_dead_lettered_total[15m]) > 0
+        labels: { severity: page }
+        annotations:
+          summary: "A Razorpay webhook ran out of retries (replay from the admin payments page)"
+
+      - alert: PaymentWebhookInvalidSignatures
+        expr: increase(payment_webhook_invalid_total[10m]) > 5
+        labels: { severity: warn }
+        annotations:
+          summary: "Webhooks with bad signatures: wrong secret after a rotation, or someone probing"
+
+      - alert: ReconciliationMismatch
+        expr: increase(reconciliation_mismatches_total[1h]) > 0
+        labels: { severity: page }
+        annotations:
+          summary: "Payment reconciliation found drift it could not repair"
+
+  - name: tredeva-queues
+    rules:
+      - alert: QueueBacklog
+        expr: sum(queue_depth{state="waiting"}) > 500
+        for: 10m
+        labels: { severity: warn }
+        annotations:
+          summary: "More than 500 jobs waiting for 10m (workers stuck or down)"
+          runbook: docs/runbooks/festival-surge.md
+
+      - alert: QueueFailedJobsGrowing
+        expr: queue_depth{state="failed"} > 50
+        for: 15m
+        labels: { severity: warn }
+        annotations:
+          summary: "Over 50 failed jobs retained in the queue"
+
+      - alert: OutboxLagHigh
+        expr: max(outbox_lag_seconds) > 300
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "Oldest due outbox row is over 5 minutes old (drainer stuck: bookings, refunds, notifications delayed)"
+
+      - alert: JobFailuresSpike
+        expr: sum(increase(queue_job_failures_total[15m])) > 20
+        labels: { severity: warn }
+        annotations:
+          summary: "More than 20 job failures in 15m"

@@ -41,8 +41,8 @@ describe("LanguageSwitcher", () => {
     expect(english).toHaveAttribute("href", "/en/pujas");
     expect(english).toHaveAttribute("aria-current", "true");
     expect(hindi).not.toHaveAttribute("aria-current");
-    expect(hindi).toHaveAccessibleName("हिन्दी");
-    expect(english).toHaveAccessibleName("English");
+    expect(hindi).toHaveAccessibleName("HI हिन्दी");
+    expect(english).toHaveAccessibleName("EN English");
   });
 
   it("flags Hindi as current on the Hindi page and uses translated labels", () => {

@@ -41,10 +41,17 @@ export const OFFER_REJECT_REASONS = ['busy', 'too_far', 'personal', 'other'] as 
 export type OfferRejectReason = (typeof OFFER_REJECT_REASONS)[number];
 export const NOTIFICATION_PRIORITIES = ['urgent', 'normal', 'low'] as const;
 export type NotificationPriority = (typeof NOTIFICATION_PRIORITIES)[number];
-export const NOTIFICATION_CHANNELS = ['inapp', 'push', 'email'] as const;
+export const NOTIFICATION_CHANNELS = ['inapp', 'push', 'email', 'whatsapp'] as const;
 export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 export const DELIVERY_STATUSES = ['queued', 'sent', 'failed', 'skipped'] as const;
 export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
+/** Phase 12b: the WhatsApp Cloud API's own status for a sent message (webhook), ranked sent < delivered < read. */
+export const PROVIDER_STATUSES = ['sent', 'delivered', 'read', 'failed'] as const;
+export type ProviderStatus = (typeof PROVIDER_STATUSES)[number];
+export const WHATSAPP_CONSENT_STATUSES = ['opted_in', 'opted_out'] as const;
+export type WhatsappConsentStatus = (typeof WHATSAPP_CONSENT_STATUSES)[number];
+export const WHATSAPP_CONSENT_SOURCES = ['app', 'whatsapp_reply', 'admin'] as const;
+export type WhatsappConsentSource = (typeof WHATSAPP_CONSENT_SOURCES)[number];
 
 const inList = (values: readonly string[]) => sql.raw(values.map((v) => `'${v}'`).join(', '));
 
@@ -194,9 +201,19 @@ export const notificationDeliveries = pgTable(
     status: text('status').$type<DeliveryStatus>().notNull().default('queued'),
     error: text('error'),
     attemptedAt: timestamp('attempted_at', { withTimezone: true }).notNull().defaultNow(),
+    providerMessageId: text('provider_message_id'),
+    providerStatus: text('provider_status').$type<ProviderStatus>(),
+    providerStatusAt: timestamp('provider_status_at', { withTimezone: true }),
   },
   (t) => [
     index('notification_deliveries_notification_idx').on(t.notificationId, t.channel),
+    index('notification_deliveries_provider_message_idx')
+      .on(t.providerMessageId)
+      .where(sql`${t.providerMessageId} is not null`),
+    check(
+      'notification_deliveries_provider_status_check',
+      sql`${t.providerStatus} is null or ${t.providerStatus} in (${inList(PROVIDER_STATUSES)})`,
+    ),
     check(
       'notification_deliveries_channel_check',
       sql`${t.channel} in (${inList(NOTIFICATION_CHANNELS)})`,
@@ -208,6 +225,9 @@ export const notificationDeliveries = pgTable(
   ],
 );
 
+export const PUSH_PLATFORMS = ['web', 'android', 'ios'] as const;
+export type PushPlatform = (typeof PUSH_PLATFORMS)[number];
+
 export const pushTokens = pgTable(
   'push_tokens',
   {
@@ -216,7 +236,7 @@ export const pushTokens = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     token: text('token').notNull(),
-    platform: text('platform').$type<'web'>().notNull().default('web'),
+    platform: text('platform').$type<PushPlatform>().notNull().default('web'),
     userAgent: text('user_agent'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
@@ -224,8 +244,57 @@ export const pushTokens = pgTable(
   (t) => [
     uniqueIndex('push_tokens_token_key').on(t.token),
     index('push_tokens_user_idx').on(t.userId),
-    check('push_tokens_platform_check', sql`${t.platform} in ('web')`),
+    check('push_tokens_platform_check', sql`${t.platform} in ('web', 'android', 'ios')`),
     check('push_tokens_token_check', sql`length(${t.token}) between 20 and 4096`),
+  ],
+);
+
+/** Current WhatsApp consent, one row per user. Nothing is sent without `opted_in`. */
+export const whatsappConsents = pgTable(
+  'whatsapp_consents',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: text('status').$type<WhatsappConsentStatus>().notNull(),
+    source: text('source').$type<WhatsappConsentSource>().notNull(),
+    changedAt: timestamp('changed_at', { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      'whatsapp_consents_status_check',
+      sql`${t.status} in (${inList(WHATSAPP_CONSENT_STATUSES)})`,
+    ),
+    check(
+      'whatsapp_consents_source_check',
+      sql`${t.source} in (${inList(WHATSAPP_CONSENT_SOURCES)})`,
+    ),
+  ],
+);
+
+/** Append-only history of every opt-in / opt-out. */
+export const whatsappConsentEvents = pgTable(
+  'whatsapp_consent_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: text('status').$type<WhatsappConsentStatus>().notNull(),
+    source: text('source').$type<WhatsappConsentSource>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('whatsapp_consent_events_user_idx').on(t.userId, t.createdAt.desc()),
+    check(
+      'whatsapp_consent_events_status_check',
+      sql`${t.status} in (${inList(WHATSAPP_CONSENT_STATUSES)})`,
+    ),
+    check(
+      'whatsapp_consent_events_source_check',
+      sql`${t.source} in (${inList(WHATSAPP_CONSENT_SOURCES)})`,
+    ),
   ],
 );
 
@@ -235,3 +304,4 @@ export type BookingOtpRow = typeof bookingOtps.$inferSelect;
 export type NotificationRow = typeof notifications.$inferSelect;
 export type NotificationDeliveryRow = typeof notificationDeliveries.$inferSelect;
 export type PushTokenRow = typeof pushTokens.$inferSelect;
+export type WhatsappConsentRow = typeof whatsappConsents.$inferSelect;

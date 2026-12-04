@@ -27,6 +27,7 @@
     "db:migrate": "drizzle-kit migrate",
     "prepare": "node scripts/prepare.mjs",
     "db:apply": "node scripts/migrate.mjs",
+    "security:rls": "node scripts/verify-rls.mjs",
     "db:seed:catalog": "node scripts/seed-catalog.mjs",
     "start:worker": "node dist/workers/main.js",
     "transcoder:start": "node dist/transcoder/main.js"

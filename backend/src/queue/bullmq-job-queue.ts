@@ -87,6 +87,10 @@ export class BullMqJobQueue implements JobQueue {
     });
   }
 
+  async depth(): Promise<Record<string, number>> {
+    return this.queue.getJobCounts('waiting', 'active', 'delayed', 'failed');
+  }
+
   async close(): Promise<void> {
     await this.worker?.close();
     await this.queue.close();

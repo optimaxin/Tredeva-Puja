@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { paymentsLimit } from '../../common/throttler/route-limits.js';
 import { NoStoreInterceptor } from '../../common/http/no-store.interceptor.js';
 import { Idempotent } from '../../common/idempotency/idempotent.decorator.js';
 import { ZodBody, ZodOk } from '../../common/validation/zod-openapi.js';
@@ -65,6 +66,7 @@ export class TempleBookingsController {
   }
 
   @Post('temple-bookings/:id/pay')
+  @Throttle({ default: { limit: paymentsLimit, ttl: 60_000 } })
   @HttpCode(200)
   @RequirePhoneVerified()
   @Idempotent({ required: true })

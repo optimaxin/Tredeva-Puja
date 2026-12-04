@@ -147,6 +147,13 @@ export interface LibraryRepository {
     actorId: string,
     audit: AuditBuilder<VideoView>,
   ): Promise<SaveResult<VideoView, 'not_found'>>;
+  /** Links (or, with null, unlinks) the Cloudflare Stream uid of a video. 409-style `taken` when another video has it. */
+  setStreamUidAudited(
+    id: string,
+    streamUid: string | null,
+    actorId: string,
+    audit: AuditBuilder<VideoView>,
+  ): Promise<SaveResult<VideoView, 'not_found' | 'uid_taken'>>;
   /** draft | uploading | failed | ready -> uploading, with the new (server generated) source key. */
   requestUploadAudited(
     id: string,

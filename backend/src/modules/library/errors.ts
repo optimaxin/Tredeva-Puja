@@ -62,3 +62,19 @@ export const validation = (message: string) =>
   err(HttpStatus.BAD_REQUEST, 'VALIDATION_ERROR', message);
 export const videoPublished = (what: string) =>
   err(HttpStatus.CONFLICT, 'VIDEO_PUBLISHED', `Unpublish the video before you ${what}`);
+export const streamNotAvailable = () =>
+  err(HttpStatus.NOT_FOUND, 'STREAM_NOT_AVAILABLE', 'This video is not served through a stream token');
+export const streamNotConfigured = () =>
+  err(
+    HttpStatus.SERVICE_UNAVAILABLE,
+    'STREAM_NOT_CONFIGURED',
+    'Cloudflare Stream is not configured (LIBRARY_STREAM_ENABLED, CF_STREAM_*; linking also needs CF_STREAM_ACCOUNT_ID and CF_STREAM_API_TOKEN)',
+  );
+export const streamLockFailed = () =>
+  err(
+    HttpStatus.BAD_GATEWAY,
+    'STREAM_LOCK_FAILED',
+    'Cloudflare Stream refused to lock the video to signed URLs; it was not linked',
+  );
+export const streamUidTaken = () =>
+  err(HttpStatus.CONFLICT, 'STREAM_UID_TAKEN', 'This Stream video is already linked to another video');

@@ -13,6 +13,7 @@ import {
 import type { Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { paymentsLimit } from '../../common/throttler/route-limits.js';
 import { Idempotent } from '../../common/idempotency/idempotent.decorator.js';
 import { NoStoreInterceptor } from '../../common/http/no-store.interceptor.js';
 import { ZodBody, ZodCreated, ZodOk } from '../../common/validation/zod-openapi.js';
@@ -194,6 +195,7 @@ export class BookingsController {
 
   @Post(':id/pay')
   @HttpCode(200)
+  @Throttle({ default: { limit: paymentsLimit, ttl: 60_000 } })
   @Idempotent({ required: true })
   @ApiOperation({
     summary:

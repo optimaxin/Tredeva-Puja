@@ -1,0 +1,14 @@
+{
+  "_comment": "Single source of truth for supported languages (read by src/i18n/locale-config.ts and scripts/check-i18n.mjs). Adding a language = add an entry here + messages/<code>.json (+ a font entry in src/i18n/fonts.ts if its script needs one) + a row in docs/i18n-review.md. Which languages are LIVE is decided by NEXT_PUBLIC_ENABLED_LOCALES (default \"en,hi\"), never by this file.",
+  "default": "en",
+  "defaultEnabled": "en,hi",
+  "locales": [
+    { "code": "en", "nativeName": "English", "intl": "en-IN", "ogLocale": "en_IN", "script": "Latin", "complete": true, "messageFallback": [], "contentFallback": ["en", "hi"] },
+    { "code": "hi", "nativeName": "हिन्दी", "intl": "hi-IN", "ogLocale": "hi_IN", "script": "Devanagari", "complete": true, "messageFallback": [], "contentFallback": ["hi", "en"] },
+    { "code": "mr", "nativeName": "मराठी", "intl": "mr-IN", "ogLocale": "mr_IN", "script": "Devanagari", "complete": false, "messageFallback": ["hi"], "contentFallback": ["hi", "en"] },
+    { "code": "gu", "nativeName": "ગુજરાતી", "intl": "gu-IN", "ogLocale": "gu_IN", "script": "Gujarati", "complete": false, "messageFallback": ["hi"], "contentFallback": ["en", "hi"] },
+    { "code": "bn", "nativeName": "বাংলা", "intl": "bn-IN", "ogLocale": "bn_IN", "script": "Bengali", "complete": false, "messageFallback": [], "contentFallback": ["en", "hi"] },
+    { "code": "ta", "nativeName": "தமிழ்", "intl": "ta-IN", "ogLocale": "ta_IN", "script": "Tamil", "complete": false, "messageFallback": [], "contentFallback": ["en", "hi"] },
+    { "code": "te", "nativeName": "తెలుగు", "intl": "te-IN", "ogLocale": "te_IN", "script": "Telugu", "complete": false, "messageFallback": [], "contentFallback": ["en", "hi"] }
+  ]
+}

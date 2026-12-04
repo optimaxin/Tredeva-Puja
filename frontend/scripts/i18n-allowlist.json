@@ -1,0 +1,19 @@
+{
+  "_comment": "Keys (regex) or exact English values that legitimately stay identical / Latin in hi: brand, acronyms, numerals, Sanskrit verse, native-script language names.",
+  "keys": [
+    "^meta\\.siteName$",
+    "phone\\.placeholder$",
+    "^home\\.showcase\\.verse\\.text$",
+    "bigValue$",
+    "^footer\\.copyright$",
+    "ratingMeta$",
+    "^account\\.profile\\.locale(En|Hi)$",
+    "fileMeta$",
+    "^adminTemples\\.onboarding\\.(bank\\.ifsc|linked\\.form\\.(businessTypes\\.(ngo|llp)|pan|gst))$",
+    "^adminTemples\\.offerings\\.form\\.slug$",
+    "slotTime$",
+    "^adminPayouts\\.payouts\\.utr$",
+    "^adminSamagri\\.kits\\.form\\.sku$"
+  ],
+  "values": []
+}

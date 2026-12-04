@@ -67,6 +67,8 @@ export const libraryVideos = pgTable(
     access: text('access').$type<VideoAccess>().notNull().default('premium'),
     durationSeconds: integer('duration_seconds'),
     posterKey: text('poster_key'),
+    /** Phase 12e: Cloudflare Stream video uid. When set (and Stream playback is on) a premium video is served from Stream. */
+    streamUid: text('stream_uid'),
     /** `library-src/<id>/source.<ext>` (server generated, private, never served). */
     sourceKey: text('source_key'),
     sourceContentType: text('source_content_type'),
@@ -81,6 +83,8 @@ export const libraryVideos = pgTable(
   },
   (t) => [
     uniqueIndex('library_videos_slug_key').on(t.slug),
+    uniqueIndex('library_videos_stream_uid_key').on(t.streamUid).where(sql`${t.streamUid} is not null`),
+    check('library_videos_stream_uid_check', sql`${t.streamUid} is null or ${t.streamUid} ~ '^[a-f0-9]{32}$'`),
     check('library_videos_slug_check', sql`${t.slug} ~ ${SLUG_RE}`),
     check('library_videos_status_check', sql`${t.status} in (${inList(VIDEO_STATUSES)})`),
     check(

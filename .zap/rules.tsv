@@ -1,0 +1,9 @@
+# ZAP baseline rule overrides: <rule id>	<IGNORE|WARN|FAIL>	(optional comment)
+# Default is WARN. Every IGNORE needs a reason and an owner; review quarterly.
+# 10098 Cross-Domain Misconfiguration: public catalog API is CORS-allowlisted by origin, not wildcard.
+10098	IGNORE	(public GET catalog; CORS is an origin allowlist)
+# CSP: 10038 missing CSP must fail once 10C enforces the policy
+10038	FAIL	(Content Security Policy header not set)
+10020	FAIL	(anti-clickjacking: frame-ancestors / X-Frame-Options)
+10021	FAIL	(X-Content-Type-Options)
+10035	FAIL	(HSTS)

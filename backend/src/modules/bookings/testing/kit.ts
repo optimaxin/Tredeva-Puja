@@ -129,6 +129,7 @@ export function createBookingsKit(opts: KitOptions = {}) {
     crypto,
     clock,
   );
+  const metrics = new MetricsService();
   const payments = new PaymentsService(
     repo,
     provider,
@@ -139,8 +140,8 @@ export function createBookingsKit(opts: KitOptions = {}) {
     identity.users,
     crypto,
     clock,
+    metrics,
   );
-  const metrics = new MetricsService();
   const inline = opts.queue ? null : new InlineQueue();
   const queue: JobQueue = opts.queue ?? inline!;
   /** Waits for in-process jobs (webhook processing, retries with zero delay) to finish. */

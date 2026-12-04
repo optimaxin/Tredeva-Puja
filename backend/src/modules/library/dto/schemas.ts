@@ -82,7 +82,21 @@ export const playbackSchema = z.object({
   expiresAt: z.string().nullable(),
   access: z.enum(VIDEO_ACCESS),
   startPositionMs: z.number().int(),
+  /** Who serves the stream. `stream` carries the separate token when the provider uses one (Cloudflare Stream). */
+  provider: z.enum(['r2', 'cloudflare-stream']),
+  stream: z.object({ token: z.string() }).nullable(),
 });
+export const streamTokenSchema = z.object({
+  provider: z.literal('cloudflare-stream'),
+  token: z.string(),
+  hlsUrl: z.string(),
+  expiresAt: z.string(),
+});
+export const linkStreamBodySchema = z.strictObject({
+  /** The Cloudflare Stream video uid (32 hex), or null to unlink. */
+  streamUid: z.string().regex(/^[a-f0-9]{32}$/, 'a Cloudflare Stream video uid').nullable(),
+});
+export type LinkStreamBody = z.infer<typeof linkStreamBodySchema>;
 export const progressViewSchema = z.object({
   positionMs: z.number().int(),
   durationMs: z.number().int(),
@@ -228,6 +242,8 @@ export const adminVideoSchema = z.object({
   durationSeconds: z.number().int().nullable(),
   posterKey: z.string().nullable(),
   posterUrl: z.string().nullable(),
+  /** True once a Cloudflare Stream uid is linked (the uid itself is never returned). */
+  streamLinked: z.boolean(),
   sourceSizeBytes: z.number().nullable(),
   sourceContentType: z.string().nullable(),
   renditions: z.array(

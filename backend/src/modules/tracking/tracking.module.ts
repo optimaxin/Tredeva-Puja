@@ -18,6 +18,7 @@ import { RealtimeDetailExtras } from './detail-extras.js';
 import { EtaService } from './eta.service.js';
 import { pingSchema } from './ping.schema.js';
 import { STALE_AFTER_MS, STALE_SWEEP_EVERY_MS, STALE_SWEEP_JOB } from './tracking.constants.js';
+import { PanditLocationsController } from './tracking.controller.js';
 import { TrackingService } from './tracking.service.js';
 import { TRACKING_SUMMARY_REPOSITORY } from './tracking-summary.repository.js';
 
@@ -25,6 +26,7 @@ import { TRACKING_SUMMARY_REPOSITORY } from './tracking-summary.repository.js';
 @Global()
 @Module({
   imports: [BookingsModule],
+  controllers: [PanditLocationsController],
   providers: [
     { provide: TRACKING_SUMMARY_REPOSITORY, useClass: DrizzleTrackingSummaryRepository },
     EtaService,

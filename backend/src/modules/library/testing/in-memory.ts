@@ -93,6 +93,7 @@ export class InMemoryLibraryRepository implements LibraryRepository {
       access: 'free',
       durationSeconds: null,
       posterKey: null,
+      streamUid: null,
       sourceKey: null,
       sourceContentType: null,
       sourceSizeBytes: null,
@@ -425,6 +426,25 @@ export class InMemoryLibraryRepository implements LibraryRepository {
       ok: true,
       value: structuredClone(rows).sort((a, b) => a.startMs - b.startMs),
     } as const;
+  }
+
+  async setStreamUidAudited(
+    id: string,
+    streamUid: string | null,
+    actorId: string,
+    audit: AuditBuilder<VideoView>,
+  ) {
+    const v = this.videos.get(id);
+    if (!v) return { ok: false, reason: 'not_found' } as const;
+    if (streamUid !== null && [...this.videos.values()].some((o) => o.id !== id && o.streamUid === streamUid)) {
+      return { ok: false, reason: 'uid_taken' } as const;
+    }
+    const before = this.view(v);
+    const next = { ...v, streamUid, updatedAt: this.now() };
+    const after = this.view(next);
+    this.audit(actorId, audit(before, after));
+    this.videos.set(id, next);
+    return { ok: true, value: after } as const;
   }
 
   async setPosterAudited(

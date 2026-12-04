@@ -1,15 +1,30 @@
 /**
  * Locale helpers: pure functions, no framework imports, so they are trivial to test.
  */
-export const locales = ["en", "hi"] as const;
-export type Locale = (typeof locales)[number];
-export const defaultLocale: Locale = "en";
+import {
+  ALL_LOCALE_CODES,
+  DEFAULT_LOCALE_CODE,
+  getLocaleConfig,
+  parseEnabledLocales,
+} from "./locale-config";
+
+/** Every language the codebase knows (types only). */
+export type Locale = "en" | "hi" | "mr" | "gu" | "bn" | "ta" | "te";
+export const allLocales = ALL_LOCALE_CODES as readonly Locale[];
+
+/**
+ * Languages that are LIVE: NEXT_PUBLIC_ENABLED_LOCALES (default "en,hi"). Unreviewed,
+ * model-drafted languages stay off until docs/i18n-review.md says they are signed off.
+ */
+export const locales = parseEnabledLocales(
+  process.env.NEXT_PUBLIC_ENABLED_LOCALES,
+) as readonly Locale[];
+export const defaultLocale = DEFAULT_LOCALE_CODE as Locale;
 
 /** Native-script names shown in the language switch (never translated). */
-export const localeNames: Record<Locale, string> = {
-  en: "English",
-  hi: "हिन्दी",
-};
+export const localeNames = Object.fromEntries(
+  allLocales.map((l) => [l, getLocaleConfig(l).nativeName]),
+) as Record<Locale, string>;
 
 export function isLocale(value: unknown): value is Locale {
   return typeof value === "string" && (locales as readonly string[]).includes(value);

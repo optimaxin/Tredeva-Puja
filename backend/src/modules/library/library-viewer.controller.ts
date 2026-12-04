@@ -30,6 +30,7 @@ import {
   progressBodySchema,
   progressViewSchema,
   slugSchema,
+  streamTokenSchema,
   type BookmarkBody,
   type ProgressBody,
 } from './dto/schemas.js';
@@ -67,6 +68,19 @@ export class LibraryViewerController {
   ) {
     const user = await this.optionalUser.resolve(req);
     return this.viewer.playback(slug, user);
+  }
+
+  @ApiBearerAuth()
+  @Post('videos/:slug/stream-token')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 30, ttl: MINUTE } })
+  @ApiOperation({
+    summary:
+      'A fresh short-lived Cloudflare Stream token for a premium video (entitlement checked per request). 401, 402 PREMIUM_REQUIRED, 404 STREAM_NOT_AVAILABLE when the video is not served from Stream.',
+  })
+  @ZodOk(streamTokenSchema)
+  streamToken(@CurrentUser() user: AuthUser, @Param('slug', slugPipe) slug: string) {
+    return this.viewer.streamToken(slug, user);
   }
 
   @ApiBearerAuth()

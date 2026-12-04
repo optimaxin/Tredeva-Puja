@@ -58,7 +58,7 @@ export class MeNotificationsController {
 
   @Post('push-tokens')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Register (or refresh) this browser for web push' })
+  @ApiOperation({ summary: 'Register (or refresh) this device for push (web, android or ios)' })
   @ZodBody(pushTokenBodySchema)
   async register(
     @CurrentUser() user: AuthUser,
@@ -71,6 +71,7 @@ export class MeNotificationsController {
       userAgent?.slice(0, 300) ?? null,
       this.clock(),
       MAX_PUSH_TOKENS_PER_USER,
+      body.platform,
     );
   }
 

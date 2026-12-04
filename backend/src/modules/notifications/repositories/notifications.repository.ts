@@ -2,6 +2,8 @@ import type {
   DeliveryStatus,
   NotificationChannel,
   NotificationPriority,
+  ProviderStatus,
+  PushPlatform,
 } from '../../../db/schema/dispatch.js';
 import type { Permission } from '../../../db/schema/permissions.js';
 
@@ -25,13 +27,17 @@ export interface DeliveryRecord {
   status: DeliveryStatus;
   error: string | null;
   attemptedAt: Date;
+  /** Phase 12b: the WhatsApp message id, and the provider's latest delivery status for it (webhook). */
+  providerMessageId: string | null;
+  providerStatus: ProviderStatus | null;
+  providerStatusAt: Date | null;
 }
 
 export interface PushTokenRecord {
   id: string;
   userId: string;
   token: string;
-  platform: 'web';
+  platform: PushPlatform;
   userAgent: string | null;
   createdAt: Date;
   lastSeenAt: Date;
@@ -78,6 +84,8 @@ export interface NotificationsRepository {
     status: Exclude<DeliveryStatus, 'queued'>,
     error: string | null,
     now: Date,
+    /** WhatsApp only: the Cloud API message id, so a later webhook status finds this row. */
+    providerMessageId?: string | null,
   ): Promise<DeliveryRecord | null>;
   /** Records the last error on a still-queued row (an email retry). */
   noteDeliveryError(id: string, error: string): Promise<void>;
@@ -98,6 +106,7 @@ export interface NotificationsRepository {
     userAgent: string | null,
     now: Date,
     maxPerUser: number,
+    platform?: PushPlatform,
   ): Promise<void>;
   /** Removes the token only when it belongs to the user. */
   deletePushToken(userId: string, token: string): Promise<void>;

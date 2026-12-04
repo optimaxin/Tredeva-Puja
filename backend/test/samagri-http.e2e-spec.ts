@@ -409,7 +409,10 @@ describe('Samagri (e2e over HTTP)', () => {
     }).expect(400);
     expect(bad.body.error.code).toBe('VALIDATION_ERROR');
 
-    const invalid = await scan(pandit.token, `${u1.payload.slice(0, -2)}AA`).expect(422);
+    // Flip a character in the middle of the signature: replacing the last characters can decode to the same bytes.
+    const at = u1.payload.length - 20;
+    const flip = u1.payload[at] === 'A' ? 'B' : 'A';
+    const invalid = await scan(pandit.token, `${u1.payload.slice(0, at)}${flip}${u1.payload.slice(at + 1)}`).expect(422);
     expect(invalid.body.error.code).toBe('KIT_INVALID');
 
     const ok = await scan(pandit.token, u1.payload).expect(200);

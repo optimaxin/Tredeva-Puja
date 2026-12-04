@@ -8,6 +8,12 @@ import type { LibraryConfig } from '../library-config.js';
 import { LibraryJobsService } from '../library-jobs.service.js';
 import { LibraryPublicService } from '../library-public.service.js';
 import { LibraryViewerService } from '../library-viewer.service.js';
+import {
+  CloudflareStreamProvider,
+  type StreamAdmin,
+  type StreamConfig,
+} from '../stream/cloudflare-stream.js';
+import { R2StreamProvider } from '../stream/stream-provider.js';
 import { InMemoryLibraryStorage } from '../storage/library-storage.js';
 import { InMemoryLibraryRepository } from './in-memory.js';
 
@@ -71,7 +77,25 @@ export class StubEntitlement implements EntitlementService {
   }
 }
 
-export function createLibraryKit(over: Partial<LibraryConfig> = {}) {
+/** Records lockVideo calls; `fail` makes the next one throw. */
+export class FakeStreamAdmin implements StreamAdmin {
+  readonly locked: string[] = [];
+  configured = true;
+  fail = false;
+  isConfigured(): boolean {
+    return this.configured;
+  }
+  lockVideo(uid: string): Promise<void> {
+    if (this.fail) return Promise.reject(new Error('boom'));
+    this.locked.push(uid);
+    return Promise.resolve();
+  }
+}
+
+export function createLibraryKit(
+  over: Partial<LibraryConfig> = {},
+  stream: { config?: StreamConfig } = {},
+) {
   const time = { now: new Date('2026-11-29T10:00:00.000Z') };
   const clock = () => new Date(time.now);
   const repo = new InMemoryLibraryRepository();
@@ -86,11 +110,15 @@ export function createLibraryKit(over: Partial<LibraryConfig> = {}) {
     maxSourceBytes: 4096 * 1024 * 1024,
     ...over,
   };
-  const admin = new LibraryAdminService(repo, storage, cfg, queue, clock);
+  const streamAdmin = new FakeStreamAdmin();
+  const admin = new LibraryAdminService(repo, storage, cfg, queue, clock, streamAdmin);
   const pub = new LibraryPublicService(repo, cfg);
-  const viewer = new LibraryViewerService(repo, cfg, entitlement, clock);
+  const providers = stream.config
+    ? [new CloudflareStreamProvider(stream.config), new R2StreamProvider(cfg)]
+    : undefined;
+  const viewer = new LibraryViewerService(repo, cfg, entitlement, clock, providers);
   const jobs = new LibraryJobsService(repo, storage, queue, clock);
-  return { repo, storage, queue, entitlement, cfg, admin, pub, viewer, jobs, time, clock };
+  return { repo, storage, queue, entitlement, cfg, admin, pub, viewer, jobs, time, clock, streamAdmin };
 }
 export type LibraryKit = ReturnType<typeof createLibraryKit>;
 

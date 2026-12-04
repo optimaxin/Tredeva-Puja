@@ -7,6 +7,17 @@ const rejectsWith = (p: Promise<unknown>, expected: string) =>
   expect(p).rejects.toSatisfy((e: unknown) => code(e) === expected);
 
 describe('PaymentsService (fake provider)', () => {
+  it('counts payment attempts: created once per order, captured once per capture', async () => {
+    const k = createBookingsKit();
+    const { u, detail } = await k.booked();
+    await k.payments.createOrder(u, detail.id);
+    await k.payments.createOrder(u, detail.id); // retry returns the open order: not a new attempt
+    await k.payments.fakeCapture(u, { bookingId: detail.id });
+    const out = await k.metrics.render();
+    expect(out).toMatch(/payment_attempts_total\{[^}]*outcome="created"[^}]*\} 1\b/);
+    expect(out).toMatch(/payment_attempts_total\{[^}]*outcome="captured"[^}]*\} 1\b/);
+  });
+
   it('creates one open order per booking and returns the same order on a retry', async () => {
     const k = createBookingsKit();
     const { u, detail } = await k.booked();

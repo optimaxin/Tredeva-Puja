@@ -25,6 +25,7 @@ import {
   LIBRARY_ADMIN_PATH,
 } from './modules/library/library-poster-upload.middleware.js';
 import { LIVEKIT_WEBHOOK_PATH } from './modules/live-video/livekit-webhook.js';
+import { WHATSAPP_WEBHOOK_PATH } from './modules/notifications/whatsapp/whatsapp-webhook.middleware.js';
 import { createTempleDocumentParser } from './modules/temples/document-upload.middleware.js';
 import {
   createDocumentUploadParser,
@@ -98,6 +99,8 @@ export async function configureApp(app: INestApplication, env: Env): Promise<voi
   express.use(RAZORPAY_WEBHOOK_PATH, createWebhookParser());
   // The LiveKit webhook signature covers the SHA-256 of the exact body bytes (slice 8a): raw Buffer for this one path too.
   express.use(LIVEKIT_WEBHOOK_PATH, createWebhookParser());
+  // The WhatsApp webhook's X-Hub-Signature-256 is an HMAC over the exact body bytes (Phase 12b): raw Buffer here too.
+  express.use(WHATSAPP_WEBHOOK_PATH, createWebhookParser());
 
   express.setGlobalPrefix(API_PREFIX, { exclude: UNPREFIXED_ROUTES });
   express.enableShutdownHooks();

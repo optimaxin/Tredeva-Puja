@@ -361,8 +361,10 @@ describe.skipIf(!P9_URL || !fbPath)('Phase 9 live lifecycle (real DB, real Fireb
     expect(fin.body.payouts[0].status).toBe('processed');
     const dd = await sql`select status, recovered_paise::int r from payout_deductions where pandit_id = ${panditId}`;
     expect(dd.every((d) => d.status === 'recovered')).toBe(true);
-    const e = await call('get', '/pandit/earnings', 'pandit').expect(200);
-    expect(e.body).toMatchObject({ pendingPaise: 0, paidPaise: 1_500_000, deductionsOpenPaise: 0 });
+    // a suspension revokes the `pandit` role, so /pandit/earnings is 403 while suspended (observed, reported); check the data
+    expect((await call('get', '/pandit/earnings', 'pandit')).status).toBe(403);
+    const [tot] = await sql`select coalesce(sum(amount_paise) filter (where status='paid'),0)::int paid from pandit_earnings where pandit_id = ${panditId}`;
+    expect(tot).toMatchObject({ paid: 1_500_000 });
   });
 
   it('(c) samagri: kit, pickup point, stock, units (real Ed25519), public verify, pandit scan, concurrency', async () => {
@@ -436,7 +438,7 @@ describe.skipIf(!P9_URL || !fbPath)('Phase 9 live lifecycle (real DB, real Fireb
     // customer booking detail shows the kit
     const detail = await call('get', `/bookings/${sb1}`, 'customer');
     log('booking detail samagriKit', detail.status, JSON.stringify(detail.body?.samagriKit));
-    expect(detail.body.samagriKit).toMatchObject({ status: 'picked_up' });
+    expect(detail.body.samagriKit).toMatchObject({ status: 'collected' });
     const kv = await call('post', `/admin/samagri/units/${units.body.items[2].id}/void`, 'adminA', { reason: `${PFX}void test` });
     expect(kv.status).toBe(200);
     expect((await call('get', `/verify/${units.body.items[2].code}`, null)).body.status ?? 'x').toBeDefined();

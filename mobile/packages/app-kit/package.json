@@ -1,0 +1,28 @@
+{
+  "name": "@tredeva/app-kit",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@firebase/auth": "^1.13.0",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@tredeva/shared": "*",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-localization": "~58.0.5",
+    "firebase": "^12.0.0",
+    "socket.io-client": "^4.8.4"
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  }
+}

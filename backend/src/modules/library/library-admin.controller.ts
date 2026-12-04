@@ -36,6 +36,7 @@ import {
   adminVideoListSchema,
   createVideoSchema,
   idParamSchema,
+  linkStreamBodySchema,
   markersBodySchema,
   posterResultSchema,
   previewSchema,
@@ -44,6 +45,7 @@ import {
   uploadUrlResultSchema,
   type AdminListQueryInput,
   type CreateVideoInput,
+  type LinkStreamBody,
   type MarkersBody,
   type UpdateVideoInput,
   type UploadUrlBody,
@@ -84,6 +86,24 @@ export class LibraryAdminController {
     @Audit() audit: AuditRecorder,
   ) {
     const v = await this.library.create(actor, body, audit.meta);
+    audit.markCommitted();
+    return v;
+  }
+
+  @Put(':id/stream')
+  @ApiOperation({
+    summary:
+      'Link (or, with null, unlink) a Cloudflare Stream video uid. Linking locks the Stream video to signed URLs and our domains first. 503 STREAM_NOT_CONFIGURED, 502 STREAM_LOCK_FAILED, 409 STREAM_UID_TAKEN.',
+  })
+  @ZodBody(linkStreamBodySchema)
+  @ZodOk(adminVideoDetailSchema)
+  async linkStream(
+    @CurrentUser() actor: AuthUser,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(linkStreamBodySchema)) body: LinkStreamBody,
+    @Audit() audit: AuditRecorder,
+  ) {
+    const v = await this.library.linkStream(actor, id, body.streamUid, audit.meta);
     audit.markCommitted();
     return v;
   }

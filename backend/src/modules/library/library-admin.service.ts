@@ -37,6 +37,9 @@ import {
   markersInvalid,
   publishRequirementsUnmet,
   slugTaken,
+  streamLockFailed,
+  streamNotConfigured,
+  streamUidTaken,
   unsupportedImageType,
   uploadNotFound,
   uploadTooLarge,
@@ -47,6 +50,7 @@ import {
 } from './errors.js';
 import { canPlay, LIBRARY_CONFIG, signedHlsUrl, type LibraryConfig } from './library-config.js';
 import { LIBRARY_CLOCK, type LibraryClock } from './library-viewer.service.js';
+import { STREAM_ADMIN, type StreamAdmin } from './stream/cloudflare-stream.js';
 import { validateMarkers } from './marker-rules.js';
 import { publishProblems } from './publish-rules.js';
 import {
@@ -104,6 +108,7 @@ const summary = (v: VideoView | null) =>
     festivalId: v.festivalId,
     durationSeconds: v.durationSeconds,
     posterKey: v.posterKey,
+    streamLinked: v.streamUid !== null,
     sourceKey: v.sourceKey,
     sourceSizeBytes: v.sourceSizeBytes,
   };
@@ -124,6 +129,7 @@ export class LibraryAdminService {
     @Inject(LIBRARY_CONFIG) private readonly cfg: LibraryConfig,
     @Inject(TRANSCODE_QUEUE) private readonly queue: JobQueue,
     @Optional() @Inject(LIBRARY_CLOCK) private readonly clock: LibraryClock = () => new Date(),
+    @Optional() @Inject(STREAM_ADMIN) private readonly streamAdmin?: StreamAdmin,
   ) {}
 
   private audit(
@@ -457,6 +463,35 @@ export class LibraryAdminService {
     if (video.posterKey && video.posterKey !== key) await this.storage.remove(video.posterKey);
     const withUrl = toAdminVideo(r.value, null, this.cfg);
     return { posterKey: key, posterUrl: withUrl.posterUrl };
+  }
+
+  // ===================================================================== cloudflare stream (phase 12e)
+  /**
+   * Links a Cloudflare Stream uid to a video (or unlinks with null). Linking first locks the Stream video to signed URLs
+   * and to our domains; if that is not possible the video is NOT linked, so a linked video is never publicly playable by uid.
+   * Playback only uses Stream when LIBRARY_STREAM_ENABLED is on, so linking in advance is safe.
+   */
+  async linkStream(actor: AuthUser, id: string, streamUid: string | null, meta: AuditMeta) {
+    if (streamUid !== null) {
+      if (!this.streamAdmin?.isConfigured()) throw streamNotConfigured();
+      try {
+        await this.streamAdmin.lockVideo(streamUid);
+      } catch (err) {
+        this.logger.warn(`stream lock failed for video ${id}: ${(err as Error).message}`);
+        throw streamLockFailed();
+      }
+    }
+    const r = await this.repo.setStreamUidAudited(
+      id,
+      streamUid,
+      actor.id,
+      this.audit(meta, streamUid ? 'library.video.stream.link' : 'library.video.stream.unlink', () => id),
+    );
+    if (!r.ok) {
+      if (r.reason === 'uid_taken') throw streamUidTaken();
+      throw videoNotFound();
+    }
+    return this.view(id);
   }
 
   // ===================================================================== publish

@@ -9,7 +9,7 @@ import { SubscriptionsModule } from '../subscriptions/subscriptions.module.js';
 import { IdentityDataModule } from '../users/identity-data.module.js';
 import { LibraryAdminController } from './library-admin.controller.js';
 import { LibraryAdminService } from './library-admin.service.js';
-import { LIBRARY_CONFIG, libraryConfigFromEnv } from './library-config.js';
+import { LIBRARY_CONFIG, libraryConfigFromEnv, type LibraryConfig } from './library-config.js';
 import { LibraryDataModule } from './library-data.module.js';
 import { LibraryJobsService } from './library-jobs.service.js';
 import { LibraryPublicController } from './library-public.controller.js';
@@ -24,6 +24,15 @@ import {
   type LibraryStorage,
 } from './storage/library-storage.js';
 import { R2LibraryStorage } from './storage/r2-library-storage.js';
+import {
+  CloudflareStreamAdmin,
+  CloudflareStreamProvider,
+  STREAM_ADMIN,
+  STREAM_CONFIG,
+  streamConfigFromEnv,
+  type StreamConfig,
+} from './stream/cloudflare-stream.js';
+import { R2StreamProvider, STREAM_PROVIDERS } from './stream/stream-provider.js';
 import { createTranscodeQueue, TRANSCODE_QUEUE } from './transcode-queue.js';
 
 export function createLibraryStorage(env: Env): LibraryStorage {
@@ -53,6 +62,21 @@ export function createLibraryStorage(env: Env): LibraryStorage {
   providers: [
     { provide: LIBRARY_CONFIG, inject: [ENV], useFactory: libraryConfigFromEnv },
     { provide: LIBRARY_STORAGE, inject: [ENV], useFactory: createLibraryStorage },
+    { provide: STREAM_CONFIG, inject: [ENV], useFactory: streamConfigFromEnv },
+    {
+      provide: STREAM_ADMIN,
+      inject: [STREAM_CONFIG],
+      useFactory: (cfg: StreamConfig) => new CloudflareStreamAdmin(cfg),
+    },
+    {
+      // Cloudflare Stream first (only premium videos with a linked uid, only when enabled), then the R2 path.
+      provide: STREAM_PROVIDERS,
+      inject: [STREAM_CONFIG, LIBRARY_CONFIG],
+      useFactory: (stream: StreamConfig, lib: LibraryConfig) => [
+        new CloudflareStreamProvider(stream),
+        new R2StreamProvider(lib),
+      ],
+    },
     { provide: TRANSCODE_QUEUE, inject: [ENV], useFactory: createTranscodeQueue },
     LibraryPublicService,
     LibraryViewerService,

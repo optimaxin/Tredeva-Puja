@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { PushPlatform } from '../../../db/schema/dispatch.js';
 import type { Permission } from '../../../db/schema/permissions.js';
 import type { InMemoryIdentityStore } from '../../users/testing/in-memory.js';
 import type {
@@ -42,6 +43,9 @@ export class InMemoryNotificationsRepository implements NotificationsRepository 
         status: d.status,
         error: null,
         attemptedAt: now,
+        providerMessageId: null,
+        providerStatus: null,
+        providerStatusAt: null,
       });
     }
     return { notification: structuredClone(row), created: true };
@@ -68,6 +72,9 @@ export class InMemoryNotificationsRepository implements NotificationsRepository 
       status: delivery.status,
       error: delivery.error ?? null,
       attemptedAt: now,
+      providerMessageId: null,
+      providerStatus: null,
+      providerStatusAt: null,
     };
     this.deliveries.push(row);
     return { ...row };
@@ -78,10 +85,12 @@ export class InMemoryNotificationsRepository implements NotificationsRepository 
     status: 'sent' | 'failed' | 'skipped',
     error: string | null,
     now: Date,
+    providerMessageId?: string | null,
   ) {
     const d = this.deliveries.find((x) => x.id === id);
     if (!d || d.status !== 'queued') return null;
     Object.assign(d, { status, error, attemptedAt: now });
+    if (providerMessageId) Object.assign(d, { providerMessageId, providerStatus: 'sent', providerStatusAt: now });
     return { ...d };
   }
 
@@ -134,15 +143,16 @@ export class InMemoryNotificationsRepository implements NotificationsRepository 
     userAgent: string | null,
     now: Date,
     maxPerUser: number,
+    platform: PushPlatform = 'web',
   ) {
     const existing = this.tokens.find((t) => t.token === token);
-    if (existing) Object.assign(existing, { userId, userAgent, lastSeenAt: now });
+    if (existing) Object.assign(existing, { userId, platform, userAgent, lastSeenAt: now });
     else {
       this.tokens.push({
         id: randomUUID(),
         userId,
         token,
-        platform: 'web',
+        platform,
         userAgent,
         createdAt: now,
         lastSeenAt: now,

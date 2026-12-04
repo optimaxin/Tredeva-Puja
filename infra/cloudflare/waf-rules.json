@@ -1,0 +1,72 @@
+{
+  "_comment": "Cloudflare WAF config for the API host (UNVERIFIED: not applied to a real zone). Replace api.example.com with APP_DOMAIN. Free plan allows 1 rate-limit rule with a 10s window; paid plans allow the 60s windows below, so the free-plan fallback is noted per rule.",
+  "managed_rulesets": [
+    { "name": "Cloudflare Managed Ruleset", "action": "block", "note": "Free plan: enabled by default. Start in 'log' for a week during soft launch, then 'block'." },
+    { "name": "OWASP Core Ruleset", "action": "managed_challenge", "paranoia_level": "PL2", "score_threshold": "Medium (40)", "note": "Pro plan or higher." }
+  ],
+  "custom_rules": [
+    {
+      "id": "block-metrics-public",
+      "description": "/metrics is for the scraper on the VM only",
+      "expression": "(http.host eq \"api.example.com\" and starts_with(http.request.uri.path, \"/metrics\"))",
+      "action": "block"
+    },
+    {
+      "id": "block-fake-payments-and-docs-in-prod",
+      "description": "Dev-only routes must never be reachable in production",
+      "expression": "(http.host eq \"api.example.com\" and (starts_with(http.request.uri.path, \"/api/v1/payments/fake\") or starts_with(http.request.uri.path, \"/api/v1/subscriptions/fake\") or starts_with(http.request.uri.path, \"/api/docs\")))",
+      "action": "block"
+    },
+    {
+      "id": "challenge-bad-bots-on-auth",
+      "description": "Likely automated clients hitting sign-in/payment routes get a managed challenge (Bot Fight Mode alternative on Free)",
+      "expression": "(http.host eq \"api.example.com\" and (starts_with(http.request.uri.path, \"/api/v1/auth/\") or starts_with(http.request.uri.path, \"/api/v1/payments/\")) and cf.client.bot and not cf.bot_management.verified_bot)",
+      "action": "managed_challenge",
+      "note": "cf.client.bot is Bot Management/Bot Fight Mode; on Free use the dashboard Bot Fight Mode toggle instead."
+    },
+    {
+      "id": "allow-razorpay-webhook",
+      "description": "Skip rate limit and bot rules for the signed Razorpay webhook (the app verifies the HMAC signature)",
+      "expression": "(http.host eq \"api.example.com\" and http.request.uri.path eq \"/api/v1/webhooks/razorpay\" and http.request.method eq \"POST\")",
+      "action": "skip",
+      "skip": ["rate_limiting", "bot_fight_mode", "managed_challenge_rules"],
+      "note": "Never skip the managed ruleset. Optional hardening: restrict to Razorpay's published webhook IPs."
+    }
+  ],
+  "rate_limiting_rules": [
+    {
+      "id": "rl-auth",
+      "description": "POST /auth/* : 10 requests / 60s per IP, then block 10 min (the app also caps /auth/session at AUTH_RATE_LIMIT_MAX per minute)",
+      "expression": "(http.host eq \"api.example.com\" and starts_with(http.request.uri.path, \"/api/v1/auth/\") and http.request.method eq \"POST\")",
+      "characteristics": ["ip.src"],
+      "period": 60,
+      "requests_per_period": 10,
+      "mitigation_timeout": 600,
+      "action": "block",
+      "free_plan_fallback": { "period": 10, "requests_per_period": 5, "mitigation_timeout": 10 }
+    },
+    {
+      "id": "rl-payments",
+      "description": "Payment create/verify: 20 requests / 60s per IP (webhook excluded). Mirrors PAYMENTS_RATE_LIMIT_MAX.",
+      "expression": "(http.host eq \"api.example.com\" and http.request.method eq \"POST\" and (starts_with(http.request.uri.path, \"/api/v1/payments/\") or http.request.uri.path matches \"^/api/v1/(bookings|temple-bookings|chadawa/quotes)/[^/]+/pay$\") and http.request.uri.path ne \"/api/v1/webhooks/razorpay\")",
+      "characteristics": ["ip.src"],
+      "period": 60,
+      "requests_per_period": 20,
+      "mitigation_timeout": 300,
+      "action": "block"
+    },
+    {
+      "id": "rl-api-global",
+      "description": "Backstop for everything else: 300 requests / 60s per IP (the app's own limit is RATE_LIMIT_MAX=120 per 60s per IP, so this only catches floods)",
+      "expression": "(http.host eq \"api.example.com\" and starts_with(http.request.uri.path, \"/api/v1/\"))",
+      "characteristics": ["ip.src"],
+      "period": 60,
+      "requests_per_period": 300,
+      "mitigation_timeout": 60,
+      "action": "managed_challenge"
+    }
+  ],
+  "bot_settings": { "bot_fight_mode": "on", "super_bot_fight_mode": "Pro+: definitely automated = block, likely automated = managed_challenge, verified bots = allow", "ai_scrapers": "block" },
+  "zone_settings": { "ssl": "strict", "min_tls_version": "1.2", "always_use_https": true, "hsts": "set by the app/Caddy already", "browser_integrity_check": true },
+  "origin_note": "Origin must only accept Cloudflare IPs (infra/scripts/refresh-cloudflare-ips.sh); set TRUST_PROXY accordingly so per-IP limits use CF-Connecting-IP and not Cloudflare's edge IP."
+}

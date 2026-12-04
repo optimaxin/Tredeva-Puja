@@ -18,18 +18,19 @@ import {
   bookmarkNotFound,
   libraryNotConfigured,
   premiumRequired,
+  streamNotAvailable,
   videoNotFound,
 } from './errors.js';
-import {
-  canPlay,
-  freeHlsUrl,
-  signedHlsUrl,
-  LIBRARY_CONFIG,
-  type LibraryConfig,
-} from './library-config.js';
+import { LIBRARY_CONFIG, type LibraryConfig } from './library-config.js';
 import { unauthenticated } from './optional-user.js';
 import { LIBRARY_REPOSITORY, type LibraryRepository } from './repositories/library.repository.js';
 import type { VideoView } from './repositories/records.js';
+import {
+  R2StreamProvider,
+  STREAM_PROVIDERS,
+  type StreamGrant,
+  type StreamProvider,
+} from './stream/stream-provider.js';
 import { toBookmarkView, toCard, toProgressView } from './view.js';
 
 export const LIBRARY_CLOCK = Symbol('LIBRARY_CLOCK');
@@ -45,13 +46,17 @@ export type LibraryClock = () => Date;
 export class LibraryViewerService {
   private readonly logger = new Logger(LibraryViewerService.name);
   private readonly entitlement: EntitlementService;
+  /** Tried in order; the first whose `canServe` is true plays the video (Cloudflare Stream first, then R2). */
+  private readonly providers: StreamProvider[];
 
   constructor(
     @Inject(LIBRARY_REPOSITORY) private readonly repo: LibraryRepository,
     @Inject(LIBRARY_CONFIG) private readonly cfg: LibraryConfig,
     @Optional() @Inject(ENTITLEMENT_SERVICE) entitlement?: EntitlementService,
     @Optional() @Inject(LIBRARY_CLOCK) private readonly clock: LibraryClock = () => new Date(),
+    @Optional() @Inject(STREAM_PROVIDERS) providers?: StreamProvider[],
   ) {
+    this.providers = providers ?? [new R2StreamProvider(cfg)];
     if (!entitlement) {
       this.logger.warn(
         'No ENTITLEMENT_SERVICE provided (slice 8c not wired): premium videos answer 402 PREMIUM_REQUIRED for everyone',
@@ -73,27 +78,52 @@ export class LibraryViewerService {
   }
 
   // ------------------------------------------------------------------ playback
+  /** The provider that serves this video. Throws 503 LIBRARY_NOT_CONFIGURED when none is configured for it. */
+  private pick(v: VideoView): StreamProvider {
+    const provider = this.providers.find((p) => p.canServe(v));
+    if (!provider) throw libraryNotConfigured();
+    return provider;
+  }
+
+  private grant(v: VideoView): StreamGrant {
+    return this.pick(v).grant({ video: v, nowMs: this.clock().getTime() });
+  }
+
   async playback(slug: string, user: AuthUser | null) {
     const v = await this.published(slug);
-    if (!canPlay(this.cfg)) throw libraryNotConfigured();
+    this.pick(v);
     if (v.access === 'premium' && !user) throw unauthenticated();
     if (user) await this.requireAccess(v, user);
+    const grant = this.grant(v);
     const progress = user ? await this.repo.getProgress(user.id, v.id) : null;
     const startPositionMs = progress && !progress.completed ? progress.positionMs : 0;
-    if (v.access === 'free') {
-      return {
-        hlsUrl: freeHlsUrl(this.cfg, v.id),
-        expiresAt: null,
-        access: v.access,
-        startPositionMs,
-      };
-    }
-    const signed = signedHlsUrl(this.cfg, v.id, this.clock().getTime());
     return {
-      hlsUrl: signed.url,
-      expiresAt: signed.expiresAt.toISOString(),
+      hlsUrl: grant.hlsUrl,
+      expiresAt: grant.expiresAt ? grant.expiresAt.toISOString() : null,
       access: v.access,
       startPositionMs,
+      provider: grant.provider,
+      stream: grant.token ? { token: grant.token } : null,
+    };
+  }
+
+  /**
+   * A fresh Stream token for a premium video served from Cloudflare Stream (the player calls this before the current
+   * one expires). Same checks as `playback`, per user, every time: 401 / 402 / 404, and 404 STREAM_NOT_AVAILABLE when
+   * the video is not served from Stream.
+   */
+  async streamToken(slug: string, user: AuthUser) {
+    const v = await this.published(slug);
+    await this.requireAccess(v, user);
+    const grant = this.providers.find((p) => p.id === 'cloudflare-stream' && p.canServe(v))
+      ? this.grant(v)
+      : null;
+    if (!grant || !grant.token || !grant.expiresAt) throw streamNotAvailable();
+    return {
+      provider: grant.provider,
+      token: grant.token,
+      hlsUrl: grant.hlsUrl,
+      expiresAt: grant.expiresAt.toISOString(),
     };
   }
 

@@ -1,6 +1,15 @@
-import { Global, Inject, Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
+import {
+  Global,
+  Inject,
+  Logger,
+  Module,
+  Optional,
+  type OnApplicationShutdown,
+  type OnModuleInit,
+} from '@nestjs/common';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.schema.js';
+import { MetricsService } from '../metrics/metrics.service.js';
 import { BullMqJobQueue } from './bullmq-job-queue.js';
 import { InlineQueue } from './inline-queue.js';
 import { JOB_QUEUE, type JobQueue } from './job-queue.js';
@@ -27,8 +36,16 @@ export function createJobQueue(env: Env): JobQueue {
   providers: [{ provide: JOB_QUEUE, inject: [ENV], useFactory: createJobQueue }],
   exports: [JOB_QUEUE],
 })
-export class QueueModule implements OnApplicationShutdown {
-  constructor(@Inject(JOB_QUEUE) private readonly queue: JobQueue) {}
+export class QueueModule implements OnModuleInit, OnApplicationShutdown {
+  constructor(
+    @Inject(JOB_QUEUE) private readonly queue: JobQueue,
+    @Optional() private readonly metrics?: MetricsService,
+  ) {}
+
+  onModuleInit(): void {
+    const q = this.queue;
+    if (this.metrics && q.depth) this.metrics.setQueueDepthSource(() => q.depth!());
+  }
 
   async onApplicationShutdown(): Promise<void> {
     await this.queue.close();

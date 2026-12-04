@@ -1,15 +1,22 @@
+import { getLocaleConfig } from "@/i18n/locale-config";
 import type { Locale } from "@/i18n/locales";
 import type { ModeInfo, PujaSummary } from "./types";
 
-/** Picks the English or Hindi text; falls back to the other language when one is missing. */
+/**
+ * Picks the English or Hindi text (the DB only stores those two). The order comes from the
+ * locale's `contentFallback` (locales.config.json): Hindi first for hi and mr, English first for
+ * the other regional languages. Falls back to the other language when one is missing.
+ */
 export function pickText(
   en: string | null | undefined,
   hi: string | null | undefined,
   locale: Locale | string,
 ): string {
-  const first = locale === "hi" ? hi : en;
-  const second = locale === "hi" ? en : hi;
-  return first?.trim() || second?.trim() || "";
+  for (const lang of getLocaleConfig(locale).contentFallback) {
+    const v = (lang === "hi" ? hi : en)?.trim();
+    if (v) return v;
+  }
+  return "";
 }
 
 export const pujaName = (
@@ -23,7 +30,7 @@ export const pujaShort = (p: PujaSummary, locale: Locale | string) =>
 /** "₹2,499" from paise. Whole rupees unless the amount has paise. */
 export function formatPaise(paise: number, locale: Locale | string): string {
   const rupees = paise / 100;
-  return new Intl.NumberFormat(locale === "hi" ? "hi-IN" : "en-IN", {
+  return new Intl.NumberFormat(getLocaleConfig(locale).intl, {
     style: "currency",
     currency: "INR",
     minimumFractionDigits: Number.isInteger(rupees) ? 0 : 2,

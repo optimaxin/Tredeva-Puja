@@ -7,6 +7,7 @@ import {
   pushTokens,
   type NotificationDeliveryRow,
   type NotificationRow,
+  type PushPlatform,
   type PushTokenRow,
 } from '../../../db/schema/dispatch.js';
 import type { Permission } from '../../../db/schema/permissions.js';
@@ -107,10 +108,16 @@ export class DrizzleNotificationsRepository implements NotificationsRepository {
     status: 'sent' | 'failed' | 'skipped',
     error: string | null,
     now: Date,
+    providerMessageId?: string | null,
   ): Promise<DeliveryRecord | null> {
     const [row] = await this.db
       .update(notificationDeliveries)
-      .set({ status, error, attemptedAt: now })
+      .set({
+        status,
+        error,
+        attemptedAt: now,
+        ...(providerMessageId ? { providerMessageId, providerStatus: 'sent' as const, providerStatusAt: now } : {}),
+      })
       .where(and(eq(notificationDeliveries.id, id), eq(notificationDeliveries.status, 'queued')))
       .returning();
     return row ? toDelivery(row) : null;
@@ -186,15 +193,16 @@ export class DrizzleNotificationsRepository implements NotificationsRepository {
     userAgent: string | null,
     now: Date,
     maxPerUser: number,
+    platform: PushPlatform = 'web',
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
       // A token belongs to the device's current user: signing in as someone else on the same browser moves it.
       await tx
         .insert(pushTokens)
-        .values({ userId, token, userAgent, createdAt: now, lastSeenAt: now })
+        .values({ userId, token, platform, userAgent, createdAt: now, lastSeenAt: now })
         .onConflictDoUpdate({
           target: pushTokens.token,
-          set: { userId, userAgent, lastSeenAt: now },
+          set: { userId, platform, userAgent, lastSeenAt: now },
         });
       const mine = await tx
         .select({ id: pushTokens.id })

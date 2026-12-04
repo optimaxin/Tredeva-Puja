@@ -38,6 +38,8 @@ export interface JobQueue {
   repeat(name: string, everyMs: number): Promise<void>;
   /** Begins consuming jobs (BullMQ: creates the Worker). A process that only enqueues never calls this. */
   start(): Promise<void>;
+  /** Current job counts by state, for the queue_depth metric. Optional: the in-process queue has none. */
+  depth?(): Promise<Record<string, number>>;
   close(): Promise<void>;
 }
 

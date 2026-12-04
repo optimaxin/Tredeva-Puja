@@ -31,6 +31,8 @@ export interface VideoRecord {
   access: VideoAccess;
   durationSeconds: number | null;
   posterKey: string | null;
+  /** Cloudflare Stream video uid (Phase 12e), null = served from R2 only. */
+  streamUid: string | null;
   sourceKey: string | null;
   sourceContentType: string | null;
   sourceSizeBytes: number | null;

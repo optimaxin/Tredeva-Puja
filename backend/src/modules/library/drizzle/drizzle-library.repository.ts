@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gt, ilike, inArray, lt, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, ilike, inArray, lt, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { PgDatabase } from 'drizzle-orm/pg-core';
 import type { PostgresJsQueryResultHKT } from 'drizzle-orm/postgres-js';
 import { DbService, type Database } from '../../../db/db.module.js';
@@ -100,6 +100,7 @@ const toRecord = (r: LibraryVideoRow): VideoRecord => ({
   access: r.access,
   durationSeconds: r.durationSeconds,
   posterKey: r.posterKey,
+  streamUid: r.streamUid,
   sourceKey: r.sourceKey,
   sourceContentType: r.sourceContentType,
   sourceSizeBytes: r.sourceSizeBytes,
@@ -633,6 +634,35 @@ export class DrizzleLibraryRepository implements LibraryRepository {
       if (!current) return { ok: false as const, reason: 'not_found' as const };
       const before = (await this.toViews(tx, [current]))[0]!;
       await tx.update(libraryVideos).set({ posterKey }).where(eq(libraryVideos.id, id));
+      const after = (await this.viewById(tx, id))!;
+      await this.insertAudit(tx, actorId, audit(before, after));
+      return { ok: true as const, value: after };
+    });
+  }
+
+  async setStreamUidAudited(
+    id: string,
+    streamUid: string | null,
+    actorId: string,
+    audit: AuditBuilder<VideoView>,
+  ): Promise<SaveResult<VideoView, 'not_found' | 'uid_taken'>> {
+    return this.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(libraryVideos)
+        .where(eq(libraryVideos.id, id))
+        .for('update');
+      if (!current) return { ok: false as const, reason: 'not_found' as const };
+      if (streamUid !== null) {
+        const [other] = await tx
+          .select({ id: libraryVideos.id })
+          .from(libraryVideos)
+          .where(and(eq(libraryVideos.streamUid, streamUid), ne(libraryVideos.id, id)))
+          .limit(1);
+        if (other) return { ok: false as const, reason: 'uid_taken' as const };
+      }
+      const before = (await this.toViews(tx, [current]))[0]!;
+      await tx.update(libraryVideos).set({ streamUid }).where(eq(libraryVideos.id, id));
       const after = (await this.viewById(tx, id))!;
       await this.insertAudit(tx, actorId, audit(before, after));
       return { ok: true as const, value: after };

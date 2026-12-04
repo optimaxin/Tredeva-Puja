@@ -79,6 +79,10 @@ export interface PlaybackAnswer {
   access: VideoAccess;
   /** Where to resume (0 for anonymous viewers and for a finished video). */
   startPositionMs: number;
+  /** Who serves the stream (Phase 12e). Absent from older API answers, which are always R2. */
+  provider?: "r2" | "cloudflare-stream";
+  /** The separate signed token when `provider` is Cloudflare Stream; `hlsUrl` already contains it. */
+  stream?: { token: string } | null;
 }
 
 /** 402 PREMIUM_REQUIRED `details.plans`. ASSUMED to match `PlanSummary` of GET /subscriptions/plans. */

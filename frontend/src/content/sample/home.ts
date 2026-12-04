@@ -304,8 +304,9 @@ const hi: HomeSample = {
   },
 };
 
-const SAMPLE: Record<Locale, HomeSample> = { en, hi };
+const SAMPLE: Partial<Record<Locale, HomeSample>> = { en, hi };
 
+/** Sample (dev/staging) content exists in English and Hindi only: Marathi reads Hindi, other languages English. */
 export function getHomeSample(locale: Locale): HomeSample {
-  return SAMPLE[locale];
+  return SAMPLE[locale] ?? (locale === "mr" ? hi : en);
 }

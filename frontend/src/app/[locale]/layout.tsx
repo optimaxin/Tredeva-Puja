@@ -13,6 +13,8 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { RealtimeProvider } from "@/components/realtime/realtime-provider";
+import { getLocaleConfig } from "@/i18n/locale-config";
+import { regionalFontClass } from "@/i18n/fonts";
 import { routing } from "@/i18n/routing";
 import { AuthProvider } from "@/lib/firebase";
 import { SessionProvider } from "@/lib/session";
@@ -81,7 +83,7 @@ export async function generateMetadata({
     openGraph: {
       siteName: SITE_NAME,
       type: "website",
-      locale: locale === "hi" ? "hi_IN" : "en_IN",
+      locale: getLocaleConfig(locale).ogLocale,
     },
   };
 }
@@ -101,7 +103,11 @@ export default async function LocaleLayout({
     tiro.variable,
     notoDeva.variable,
     jetbrains.variable,
-  ].join(" ");
+    // Only the active locale's regional script font (empty for en/hi/mr).
+    regionalFontClass(getLocaleConfig(locale).script),
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <html lang={locale} className={fontVars}>

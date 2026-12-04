@@ -14,6 +14,49 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   const t = useTranslations("common");
   const current = resolveLocale(useLocale());
   const pathname = usePathname(); // locale-free, e.g. "/pujas"
+  const options = getLocaleOptions(current);
+
+  // More than two live languages: a pill no longer fits, so use a no-JS dropdown of native names.
+  if (options.length > 2) {
+    const active = options.find((o) => o.active) ?? options[0]!;
+    return (
+      <details
+        data-testid="language-switch"
+        className={cn("group relative shrink-0", className)}
+      >
+        <summary
+          aria-label={`${t("switchLanguage")}: ${active.label}`}
+          className="flex h-11 cursor-pointer list-none items-center gap-2 rounded-pill border border-dark-border bg-dark-surface-elevated px-4 font-ui text-sm font-semibold text-on-dark [&::-webkit-details-marker]:hidden"
+        >
+          <span lang={active.locale}>{active.label}</span>
+          <span aria-hidden="true">▾</span>
+        </summary>
+        <ul
+          aria-label={t("switchLanguage")}
+          className="absolute end-0 top-12 z-[1100] min-w-44 overflow-hidden rounded-2xl border border-dark-border bg-dark-surface-elevated py-1 shadow-lg"
+        >
+          {options.map((option) => (
+            <li key={option.locale}>
+              <Link
+                href={pathname}
+                locale={option.locale}
+                hrefLang={option.locale}
+                lang={option.locale}
+                aria-current={option.active ? "true" : undefined}
+                data-testid={`language-${option.locale}`}
+                className={cn(
+                  "flex min-h-11 items-center px-4 font-ui text-sm font-semibold transition-colors duration-200",
+                  option.active ? "text-gold" : "text-on-dark hover:text-gold",
+                )}
+              >
+                {option.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </details>
+    );
+  }
 
   return (
     <div
@@ -25,14 +68,15 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         className,
       )}
     >
-      {getLocaleOptions(current).map((option) => (
+      {options.map((option) => (
         <Link
           key={option.locale}
           href={pathname}
           locale={option.locale}
           hrefLang={option.locale}
           lang={option.locale}
-          aria-label={option.label}
+          // WCAG 2.5.3: the accessible name must contain the visible text ("EN"), then the language name.
+          aria-label={`${option.locale.toUpperCase()} ${option.label}`}
           aria-current={option.active ? "true" : undefined}
           data-testid={`language-${option.locale}`}
           className={cn(

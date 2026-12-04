@@ -31,6 +31,8 @@ export const users = pgTable(
     /** Firebase tokensValidAfterTime when the temporary password was issued (null = unknown). */
     passwordBaselineAt: timestamp('password_baseline_at', { withTimezone: true }),
     locale: text('locale').$type<Locale>().notNull().default('en'),
+    /** Set when the account was anonymised (DELETE /me). The row stays: other tables reference it. */
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

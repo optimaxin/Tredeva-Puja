@@ -1,3 +1,4 @@
+import { MetricsService } from '../../../metrics/metrics.service.js';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PII_CRYPTO, PII_FIELDS, type PiiCrypto } from '../../../common/crypto/pii-crypto.js';
 import type { AuthUser } from '../../auth/auth.types.js';
@@ -79,6 +80,7 @@ export class PaymentsService {
     @Inject(USERS_REPOSITORY) private readonly users: UsersRepository,
     @Inject(PII_CRYPTO) private readonly crypto: PiiCrypto,
     @Optional() @Inject(BOOKING_CLOCK) clock?: Clock,
+    @Optional() private readonly metrics?: MetricsService,
   ) {
     this.clock = clock ?? systemClock;
   }
@@ -144,6 +146,7 @@ export class PaymentsService {
           amountPaise: order.amountPaise,
         })
       ).payment;
+      this.metrics?.paymentAttempts.inc({ outcome: 'created' });
     }
     return {
       orderId: payment.providerOrderId,
@@ -207,6 +210,7 @@ export class PaymentsService {
     const marked = await this.repo.markPaymentCaptured(paymentId, capture);
     if (!marked) throw invalidTransition('capture', found.status, 'payment_not_capturable');
     const payment = marked.payment;
+    this.metrics?.paymentAttempts.inc({ outcome: 'captured' });
     const booking = await this.repo.findById(payment.bookingId);
     if (!booking) throw bookingNotFound();
     return booking.status === 'payment_pending'

@@ -30,6 +30,8 @@ describe('playback authorisation (decision 9)', () => {
       expiresAt: null,
       access: 'free',
       startPositionMs: 0,
+      provider: 'r2',
+      stream: null,
     });
     expect((await k.viewer.playback('free', U1)).hlsUrl).toBe(anon.hlsUrl);
   });

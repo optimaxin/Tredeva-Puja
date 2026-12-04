@@ -256,6 +256,7 @@ export class PaymentWebhookProcessor {
       reason: str(p, 'error_description'),
     });
     // null = already captured: a late `failed` never undoes money received.
+    if (done) this.metrics.paymentAttempts.inc({ outcome: 'failed' });
     return done ? null : 'ignored_after_capture';
   }
 

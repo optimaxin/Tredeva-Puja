@@ -298,3 +298,18 @@ before launch.
 - E2E: `npm run e2e:install` once, then `npm run e2e`. It starts the dev server on
   port 3100 (or `npm run start` when `CI` is set). Set `PLAYWRIGHT_BASE_URL` to test an
   already running instance.
+
+## Launch-readiness checks (Phase 10)
+
+- **`npm run i18n:check`**: en/hi key parity, ICU placeholder parity, empty and untranslated strings. Also checks the partial regional catalogues (mr, gu, bn, ta, te): no extra keys, placeholders, own script, plural categories, and prints coverage.
+- **Languages:** `src/i18n/locales.config.json` lists every language; `NEXT_PUBLIC_ENABLED_LOCALES` (build time, default `en,hi`) decides which are live. Regional languages are AI-drafted and gated until `docs/i18n-review.md` says `Approved`.
+  Legitimate identical strings (brand, acronyms, numerals) live in `scripts/i18n-allowlist.json`.
+  Hindi copy is model-drafted and still needs a native-speaker review. **Add to CI.**
+- **`npm run e2e:a11y`**: axe-core WCAG 2.x A/AA scan of home, catalogue, puja detail, sign-in and kit
+  verify, in en and hi, light and dark. Run against a production build:
+  `npm run build && npm run start -- --port 3100`, then `PLAYWRIGHT_BASE_URL=http://localhost:3100 npm run e2e:a11y`
+  (set `NEXT_PUBLIC_SHOW_SAMPLE_CONTENT=true` at build time to scan the real puja page). **Add to CI.**
+- **`npm run check:contrast`**: design token contrast.
+- **CSP**: report-only by default. Build with `CSP_ENFORCE=true` to enforce (and `CSP_REPORT_URI` to collect
+  reports). `script-src`/`style-src` keep `'unsafe-inline'` because Next.js injects inline bootstrap scripts;
+  removing it needs per-request nonces, which makes every page dynamic. Builder: `src/lib/security/csp.ts`.
