@@ -92,7 +92,8 @@ export class WhatsappChannel {
       const { messageId } = await this.sender.sendTemplate({
         to: digits,
         template: entry.name,
-        language: entry.languages[user.locale],
+        // Templates are approved in en/hi only: a regional-language user gets the English one.
+        language: user.locale === 'hi' ? entry.languages.hi : entry.languages.en,
         params,
       });
       return { kind: 'sent', messageId };

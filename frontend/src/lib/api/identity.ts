@@ -28,7 +28,8 @@ export const ROLES = [
 ] as const;
 export type Role = (typeof ROLES)[number];
 
-export const API_LOCALES = ["en", "hi"] as const;
+/** What the API accepts for users.locale (backend LOCALES). Which of them the site offers is NEXT_PUBLIC_ENABLED_LOCALES. */
+export const API_LOCALES = ["en", "hi", "te", "ta", "bn", "mr", "gu"] as const;
 export type ApiLocale = (typeof API_LOCALES)[number];
 
 export interface Me {

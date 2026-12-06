@@ -1,7 +1,7 @@
 export type { components, paths } from "./schema";
 
 export type Role = "customer" | "pandit" | "admin" | "super_admin" | "staff" | "temple";
-export type ApiLocale = "en" | "hi";
+export type ApiLocale = "en" | "hi" | "te" | "ta" | "bn" | "mr" | "gu";
 
 /** The signed-in user, as returned by POST /auth/session and GET /me (mirrors frontend identity.ts `Me`). */
 export interface Me {

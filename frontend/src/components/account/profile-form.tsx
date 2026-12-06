@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePathname, useRouter } from "@/i18n/navigation";
+import { isLocale, localeNames } from "@/i18n/locales";
 import { identityApi, API_LOCALES, type ApiLocale } from "@/lib/api/identity";
 import { isApiLocale, validateDisplayName } from "@/lib/validation/profile";
 import { useSession } from "@/lib/session";
@@ -121,11 +122,17 @@ export function ProfileForm() {
                 value={languageValue}
                 onChange={(e) => setLanguage(e.target.value)}
               >
-                {API_LOCALES.map((l: ApiLocale) => (
-                  <option key={l} value={l}>
-                    {t(l === "en" ? "profile.localeEn" : "profile.localeHi")}
-                  </option>
-                ))}
+                {API_LOCALES.filter((l: ApiLocale) => isLocale(l) || l === me.locale).map(
+                  (l: ApiLocale) => (
+                    <option key={l} value={l}>
+                      {l === "en"
+                        ? t("profile.localeEn")
+                        : l === "hi"
+                          ? t("profile.localeHi")
+                          : localeNames[l]}
+                    </option>
+                  ),
+                )}
               </Select>
             )}
           </Field>

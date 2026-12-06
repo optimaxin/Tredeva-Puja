@@ -1221,6 +1221,8 @@
     "NETWORK_ERROR": "We couldn’t reach the server. Check your connection and try again.",
     "RATE_LIMITED": "Too many requests. Please wait a moment and try again.",
     "SERVER_ERROR": "Something went wrong on our side. Please try again.",
+    "WHATSAPP_UNAVAILABLE": "WhatsApp messages are not available right now.",
+    "WHATSAPP_NEEDS_VERIFIED_PHONE": "Verify your phone number first, then turn on WhatsApp messages.",
     "UNKNOWN": "Something went wrong. Please try again.",
     "PHONE_NOT_VERIFIED": "Please verify your phone number first.",
     "PHONE_TOKEN_MISSING": "We couldn’t confirm your phone number yet. Finish verifying your phone and try again.",
@@ -3990,6 +3992,13 @@
       "enable": "Turn on notifications",
       "enabling": "Turning on…",
       "denied": "Notifications are blocked for this site. You can turn them on in your browser’s site settings."
+    },
+    "whatsapp": {
+      "title": "WhatsApp messages",
+      "body": "Get booking confirmations and reminders on WhatsApp, on your verified phone number. You can turn this off at any time, or reply STOP to any message.",
+      "toggle": "Send me updates on WhatsApp",
+      "needsPhone": "Verify your phone number in your profile to turn this on.",
+      "saving": "Saving…"
     }
   },
   "live": {

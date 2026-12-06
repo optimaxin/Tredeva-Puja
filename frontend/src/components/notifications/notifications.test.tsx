@@ -21,6 +21,12 @@ vi.mock("@/lib/api/notifications", async (importOriginal) => ({
   },
 }));
 vi.mock("@/lib/push/register", () => ({ syncPushToken: vi.fn(async () => null) }));
+vi.mock("@/lib/api/whatsapp", () => ({
+  whatsappApi: {
+    get: vi.fn(async () => ({ available: false, hasVerifiedPhone: false, status: "none", changedAt: null })),
+    set: vi.fn(),
+  },
+}));
 
 import { NotificationsBell, notificationsPath } from "./notifications-bell";
 import { NotificationsList } from "./notifications-list";

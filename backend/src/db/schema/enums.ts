@@ -9,7 +9,8 @@ export const ROLES = [
 ] as const;
 export type Role = (typeof ROLES)[number];
 
-export const LOCALES = ['en', 'hi'] as const;
+/** en/hi are complete; te/ta/bn/mr/gu (Phase 12c) are stored so a user can pick them, copy falls back to English. */
+export const LOCALES = ['en', 'hi', 'te', 'ta', 'bn', 'mr', 'gu'] as const;
 export type Locale = (typeof LOCALES)[number];
 
 export const FAMILY_RELATIONS = [

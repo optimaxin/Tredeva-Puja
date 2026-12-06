@@ -47,4 +47,11 @@ describe('AccountDeletionService', () => {
     });
     expect(JSON.stringify(mem.store.audit[0])).not.toContain('Asha');
   });
+
+  it('erases the WhatsApp consent of the deleted user', async () => {
+    const { svc, repo, user } = setup();
+    repo.whatsappConsentUsers.add(user.id);
+    await svc.deleteAccount(user.id, CTX);
+    expect(repo.whatsappConsentUsers.has(user.id)).toBe(false);
+  });
 });

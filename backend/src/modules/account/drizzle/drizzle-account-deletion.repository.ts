@@ -3,7 +3,7 @@ import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import { DbService } from '../../../db/db.module.js';
 import { addresses } from '../../../db/schema/addresses.js';
 import { bookings, PANDIT_ACTIVE_STATUSES } from '../../../db/schema/bookings.js';
-import { notifications, pushTokens } from '../../../db/schema/dispatch.js';
+import { notifications, pushTokens, whatsappConsentEvents, whatsappConsents } from '../../../db/schema/dispatch.js';
 import { familyMembers } from '../../../db/schema/family-members.js';
 import {
   panditBlockedDates,
@@ -134,6 +134,9 @@ export class DrizzleAccountDeletionRepository implements AccountDeletionReposito
       await tx.delete(familyMembers).where(eq(familyMembers.userId, userId));
       await tx.delete(pushTokens).where(eq(pushTokens.userId, userId));
       await tx.delete(notifications).where(eq(notifications.userId, userId));
+      // The row is tombstoned, not deleted, so ON DELETE CASCADE never fires: erase WhatsApp consent explicitly.
+      await tx.delete(whatsappConsents).where(eq(whatsappConsents.userId, userId));
+      await tx.delete(whatsappConsentEvents).where(eq(whatsappConsentEvents.userId, userId));
       await tx.delete(userRoles).where(eq(userRoles.userId, userId));
 
       const storagePaths: string[] = [];

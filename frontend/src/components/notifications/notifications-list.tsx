@@ -16,7 +16,9 @@ import { formatDateTimeIst } from "@/lib/bookings/time";
 import { notificationHref } from "@/lib/notifications";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import type { WhatsappApi } from "@/lib/api/whatsapp";
 import { usePush } from "./use-push";
+import { WhatsappCard } from "./whatsapp-card";
 import { useNotificationList } from "./use-notifications";
 
 function PushCard({ api }: { api?: Pick<NotificationsApi, "registerPushToken"> }) {
@@ -108,9 +110,11 @@ function Row({
 export function NotificationsList({
   api,
   pushApi,
+  whatsappApi,
 }: {
   api?: Pick<NotificationsApi, "list" | "markRead" | "markAllRead">;
   pushApi?: Pick<NotificationsApi, "registerPushToken">;
+  whatsappApi?: Pick<WhatsappApi, "get" | "set">;
 }) {
   const t = useTranslations("notifications");
   const describe = useIdentityErrorMessage();
@@ -121,6 +125,7 @@ export function NotificationsList({
   return (
     <div className="flex flex-col gap-6">
       <PushCard api={pushApi} />
+      <WhatsappCard api={whatsappApi} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p role="status" aria-live="polite" className="type-body text-ctx-body">
           {list.loading ? t("loading") : t("unreadCount", { count: list.unread })}

@@ -18,6 +18,8 @@ export class InMemoryAccountDeletionRepository implements AccountDeletionReposit
   readonly documents = new Map<string, string[]>();
   readonly deletedAt = new Map<string, Date>();
   readonly pushTokenUsers = new Set<string>();
+  /** Users with a WhatsApp consent row; anonymise erases it. */
+  readonly whatsappConsentUsers = new Set<string>();
 
   constructor(private readonly store: InMemoryIdentityStore) {}
 
@@ -61,6 +63,7 @@ export class InMemoryAccountDeletionRepository implements AccountDeletionReposit
     this.store.addresses = this.store.addresses.filter((a) => a.userId !== userId);
     this.store.familyMembers = this.store.familyMembers.filter((f) => f.userId !== userId);
     this.pushTokenUsers.delete(userId);
+    this.whatsappConsentUsers.delete(userId);
     this.deletedAt.set(userId, now);
     return { firebaseUid, storagePaths: this.documents.get(userId) ?? [] };
   }

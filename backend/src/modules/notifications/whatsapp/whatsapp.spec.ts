@@ -29,7 +29,7 @@ const ASSIGNED = {
   panditFirstName: 'Ramesh',
 };
 
-function setup(opts: { enabled?: boolean; optIn?: boolean; verified?: boolean; locale?: 'en' | 'hi' } = {}) {
+function setup(opts: { enabled?: boolean; optIn?: boolean; verified?: boolean; locale?: 'en' | 'hi' | 'te' } = {}) {
   const k = createDispatchKit();
   const user = k.user();
   k.withEmail(user);
@@ -189,6 +189,14 @@ describe('routing and fallback', () => {
     const id = await t.notifications.notify(t.user.id, 'booking_completed', REF);
     await t.delivery.deliver(id!, notFinal);
     expect(t.sender.sent[0]).toMatchObject({ template: 'booking_done_v1', language: 'hi', params: ['TP-ABC123'] });
+  });
+
+  it('sends the English template to a regional-language user', async () => {
+    const t = setup({ locale: 'te' });
+    await t.ready();
+    const id = await t.notifications.notify(t.user.id, 'booking_completed', REF);
+    await t.delivery.deliver(id!, notFinal);
+    expect(t.sender.sent[0]).toMatchObject({ template: 'booking_done_v1', language: 'en_IN' });
   });
 
   it('sends once even if the job is delivered twice', async () => {
