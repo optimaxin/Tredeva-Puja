@@ -1,6 +1,6 @@
 # Tredeva mobile (Phase 11)
 
-Two Expo (React Native, TypeScript, expo-router, SDK 58) apps in one npm-workspaces monorepo. Contract and
+Three Expo (React Native, TypeScript, expo-router, SDK 58) apps in one npm-workspaces monorepo. Contract and
 slice plan: [`docs/PHASE11_CONTRACT.md`](../docs/PHASE11_CONTRACT.md).
 
 ```
@@ -9,6 +9,7 @@ mobile/
   packages/app-kit   React Native glue: theme/i18n/auth providers, Firebase init, shared foundation screens
   apps/customer      Tredeva Puja (customer app, English default)   -> slice 11a
   apps/pandit        Tredeva Pandit (Hindi default, large targets)  -> slice 11b
+  apps/temple        Tredeva Temple (temple portal users, English default) -> mirrors web /temple-portal
   scripts/           sync-messages.mjs, sync-api-schema.mjs
 ```
 
@@ -18,7 +19,7 @@ mobile/
 cd mobile
 npm install            # postinstall copies the web message catalogues and API schema
 cp apps/customer/.env.example apps/customer/.env   # fill the Firebase web app values
-npm run customer       # or: npm run pandit   (expo start)
+npm run customer       # or: npm run pandit / npm run temple   (expo start)
 ```
 
 - `EXPO_PUBLIC_API_URL` defaults to `http://localhost:4000`. A phone cannot reach your laptop's `localhost`:
@@ -50,3 +51,14 @@ npx expo export --platform android   # Metro/Hermes bundle smoke
 App icons/splash are the Expo template defaults; bundle id / package are `com.example.tredeva.*`
 (`IOS_BUNDLE_ID`, `ANDROID_PACKAGE`); EAS project ids and submit credentials are not set; fonts
 (Cormorant Garamond, DM Sans, Tiro Devanagari) are not loaded yet.
+
+## Temple app (`apps/temple`)
+
+Mirrors the web temple portal (`docs/TEMPLE_PORTAL_CONTRACT.md`): email + password sign-in for `temple_admin` accounts issued by
+an admin, forced first-login password change, dashboard with period comparison and breakdowns, chadawa and puja bookings with
+filters, slots (add / close / reopen / capacity / stream + recording links) and rosters, offerings and pujas (pause/resume,
+text edits), change requests (file / track / withdraw), settlements, CSV export through the system share sheet, role gating
+(viewer / manager / owner) and the suspended-temple read-only mode. Strings come from the web `templePortal.*` catalogue.
+Scheme `tredevatemple`, slug `tredeva-temple`, package `com.example.tredeva.temple` (`ANDROID_PACKAGE`), `EAS_PROJECT_ID` unset.
+`google-services.json` is supplied by the user (set `GOOGLE_SERVICES_JSON` to its path for builds). Not in the app: receipt PDF
+download (needs a file-system/sharing module that is not installed; use the website).

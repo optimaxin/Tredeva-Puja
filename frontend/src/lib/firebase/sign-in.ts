@@ -5,8 +5,9 @@
  * ./auth-errors) and throws a plain Error("auth-unavailable") when auth is not configured.
  */
 import type { Auth, ConfirmationResult, RecaptchaVerifier } from "firebase/auth";
-import { NOT_SIGNED_IN } from "./auth-errors";
+import { NOT_SIGNED_IN, PhoneOwnedError } from "./auth-errors";
 import { getFirebaseAuth } from "./client";
+import { getAuthEmulatorUrl, getFirebaseConfig } from "./config";
 
 const EMAIL_STORAGE_KEY = "tredeva.emailForSignIn";
 
@@ -121,7 +122,13 @@ export async function startPhoneLink(
   );
   return {
     confirm: async (code) => {
-      await confirmation.confirm(code);
+      try {
+        await confirmation.confirm(code);
+      } catch (error) {
+        const ownerIdToken = await signInToPhoneOwner(error);
+        if (ownerIdToken) throw new PhoneOwnedError(ownerIdToken);
+        throw error;
+      }
       try {
         await user.getIdToken(true);
       } catch {
@@ -130,6 +137,50 @@ export async function startPhoneLink(
     },
     dispose,
   };
+}
+
+/**
+ * When linking failed because the number is on another account, Firebase attaches the verified
+ * phone credential to the error. Sign in with it on a throw-away second Firebase app (so the
+ * current session is untouched) and return that account's ID token. Null when this is a
+ * different error or anything goes wrong: the caller then shows the plain "number in use" error.
+ */
+async function signInToPhoneOwner(error: unknown): Promise<string | null> {
+  const code =
+    error && typeof error === "object" && "code" in error
+      ? String((error as { code: unknown }).code)
+      : "";
+  if (code !== "auth/credential-already-in-use") return null;
+  const configured = getFirebaseConfig();
+  if (!configured.configured) return null;
+  const [{ deleteApp, initializeApp }, authSdk] = await Promise.all([
+    import("firebase/app"),
+    import("firebase/auth"),
+  ]);
+  const credential = authSdk.PhoneAuthProvider.credentialFromError(
+    error as Parameters<typeof authSdk.PhoneAuthProvider.credentialFromError>[0],
+  );
+  if (!credential) return null;
+  const app = initializeApp(configured.config, `phone-owner-${Date.now()}`);
+  try {
+    const second = authSdk.getAuth(app);
+    const emulatorUrl = getAuthEmulatorUrl();
+    if (emulatorUrl) authSdk.connectAuthEmulator(second, emulatorUrl);
+    const result = await authSdk.signInWithCredential(second, credential);
+    return await result.user.getIdToken();
+  } catch {
+    return null;
+  } finally {
+    await deleteApp(app).catch(() => undefined);
+  }
+}
+
+/** Signs in with a custom token minted by the API (the survivor of an account merge). */
+export async function signInWithCustomTokenValue(customToken: string): Promise<void> {
+  const auth = await requireAuth();
+  const { signInWithCustomToken } = await import("firebase/auth");
+  await signInWithCustomToken(auth, customToken);
+  await auth.currentUser?.getIdToken(true);
 }
 
 export async function signInWithGoogle(): Promise<void> {

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Switch, Text, View } from "react-native";
 import { isApiError, spacing } from "@tredeva/shared";
 import { useAuth, useTheme } from "@tredeva/app-kit";
-import { panditApi, type JobSummary } from "../../api";
+import { panditApi, type JobSummary, type PanditApplication } from "../../api";
+import { ApplicationOverview, NoProfileCard } from "../../components/application-status";
 import { OfferCard, formatWhen, pujaName } from "../../components/offer-card";
 import { Banner, BigButton, Body, Card, H2, Pill, Screen } from "../../components/ui";
 import { errorKey } from "../../lib/error-keys";
@@ -14,9 +15,10 @@ export default function Home() {
   const theme = useTheme();
   const router = useRouter();
   const { t, locale } = useStrings();
-  const { send } = useAuth();
+  const { send, me } = useAuth();
   const api = useMemo(() => panditApi(send), [send]);
   const { offers, showAlert, refresh: refreshOffers } = useOffers();
+  const [app, setApp] = useState<PanditApplication | null | undefined>(undefined);
   const [online, setOnline] = useState<boolean | null>(null);
   const [jobs, setJobs] = useState<JobSummary[]>([]);
   const [busy, setBusy] = useState(false);
@@ -26,6 +28,12 @@ export default function Home() {
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
+      // The application (status, onboarding) is optional: a pandit account without one sees the "apply" card.
+      const application = await api.getApplication().then(
+        (x) => x,
+        (e) => (isApiError(e) && e.code === "APPLICATION_NOT_FOUND" ? null : Promise.reject(e)),
+      );
+      setApp(application);
       const [a, j] = await Promise.all([api.availability(), api.jobs("today"), refreshOffers()]);
       setOnline(a.isOnline);
       setJobs(j.items);
@@ -61,17 +69,20 @@ export default function Home() {
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <View style={{ flex: 1, paddingRight: spacing.md }}>
             <Text style={{ color: online ? "#166534" : theme.textMuted, fontSize: 26, fontWeight: "700" }}>{online ? t("online") : t("offline")}</Text>
-            <Body muted>{t("onlineHint")}</Body>
+            <Body muted>{app !== undefined && app?.status !== "approved" ? t("notApprovedYet") : t("onlineHint")}</Body>
           </View>
           <Switch
             accessibilityLabel={online ? t("goOffline") : t("goOnline")}
             value={!!online}
-            disabled={busy || online === null}
+            disabled={busy || online === null || (app !== undefined && app?.status !== "approved")}
             onValueChange={(v) => void toggle(v)}
             style={{ transform: [{ scaleX: 1.4 }, { scaleY: 1.4 }] }}
           />
         </View>
       </Card>
+
+      {app === null ? <NoProfileCard /> : null}
+      {app && app.status !== "approved" ? <ApplicationOverview app={app} mustChangePassword={me?.mustChangePassword ?? false} /> : null}
 
       <H2>{t("offers")}</H2>
       {offers.length === 0 ? <Body muted>{t("noOffers")}</Body> : null}

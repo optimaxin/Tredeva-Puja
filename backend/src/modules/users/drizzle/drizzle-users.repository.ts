@@ -123,6 +123,15 @@ export class DrizzleUsersRepository implements UsersRepository {
     return row ?? null;
   }
 
+  async rekeyFirebaseUid(id: string, firebaseUid: string): Promise<UserRecord | null> {
+    const [row] = await this.db
+      .update(users)
+      .set({ firebaseUid })
+      .where(eq(users.id, id))
+      .returning(userColumns);
+    return row ?? null;
+  }
+
   async update(
     id: string,
     patch: { displayName?: string; locale?: Locale },

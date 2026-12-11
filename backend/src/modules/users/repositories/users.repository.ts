@@ -69,6 +69,8 @@ export interface UsersRepository {
     id: string,
     phone: { phoneEnc: string; phoneHash: string },
   ): Promise<UserRecord | null>;
+  /** Points the row at another Firebase uid (account merge). Null when the user is missing. */
+  rekeyFirebaseUid(id: string, firebaseUid: string): Promise<UserRecord | null>;
   update(id: string, patch: { displayName?: string; locale?: Locale }): Promise<UserRecord | null>;
   /** Clears `must_change_password` (the user replaced the temporary password). Null when the user is missing. */
   clearMustChangePassword(id: string): Promise<UserRecord | null>;

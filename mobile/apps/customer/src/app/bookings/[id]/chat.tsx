@@ -1,8 +1,7 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, View } from "react-native";
-import { useTheme } from "@tredeva/app-kit";
-import { spacing } from "@tredeva/shared";
+import { space as spacing, useDesign } from "../../../lib/design";
 import { Body, Button, ErrorState, Field, Loading, Screen } from "../../../components/ui";
 import { errorMessage, useT } from "../../../hooks/use-customer";
 import { useBooking } from "../../../hooks/use-booking";
@@ -20,7 +19,7 @@ export default function ChatScreen() {
 }
 
 function Chat({ booking }: { booking: BookingDetail }) {
-  const theme = useTheme();
+  const { c } = useDesign();
   const { t } = useT();
   const chat = useChat(booking.id, booking.chatOpen);
   const [text, setText] = useState("");
@@ -46,11 +45,11 @@ function Chat({ booking }: { booking: BookingDetail }) {
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
           ListEmptyComponent={!chat.loading ? <Body muted>{t("live.chat.empty")}</Body> : undefined}
           renderItem={({ item }) => (
-            <View style={{ alignSelf: item.mine ? "flex-end" : "flex-start", maxWidth: "80%", backgroundColor: item.mine ? theme.primary : theme.surface, borderColor: theme.border, borderWidth: item.mine ? 0 : 1, borderRadius: 16, padding: spacing.md }}>
-              <Body small style={{ color: item.mine ? theme.onPrimary : theme.text }}>
+            <View style={{ alignSelf: item.mine ? "flex-end" : "flex-start", maxWidth: "80%", backgroundColor: item.mine ? c.action : c.card, borderColor: c.line, borderWidth: item.mine ? 0 : 1, borderRadius: 16, padding: spacing.md }}>
+              <Body small style={{ color: item.mine ? c.onAction : c.text }}>
                 {item.purged || item.body === null ? t("live.chat.removed") : item.body}
               </Body>
-              {item.masked ? <Body small style={{ color: item.mine ? theme.onPrimary : theme.textMuted, fontSize: 11 }}>{t("live.chat.maskedNote")}</Body> : null}
+              {item.masked ? <Body small style={{ color: item.mine ? c.onAction : c.textMuted, fontSize: 11 }}>{t("live.chat.maskedNote")}</Body> : null}
             </View>
           )}
         />

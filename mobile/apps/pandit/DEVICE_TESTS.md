@@ -68,3 +68,17 @@ Repeat the above, plus:
 - [ ] Hindi copy reviewed by a native speaker (src/lib/strings-data.ts is model-drafted).
 - [ ] Replace the generated placeholder bell (assets/sounds/offer.wav, built by scripts/make-offer-sound.mjs) with a licensed recording if wanted.
 - [ ] Replace template icon/splash; real bundle ids.
+
+## Web-parity additions (portal screens)
+
+Device checks for the screens ported from the web pandit portal (none were run on a device; logic is unit-tested in `src/lib/portal`):
+
+- Chat (job > Chat): messages arrive live; with the socket off (airplane mode on the server side) they arrive within 8 s by polling; sending a phone number shows the contact notice on your copy and a masked copy on the customer's; a closed chat is read-only.
+- Call / live video: both open the website (`EXPO_PUBLIC_WEB_URL`); no in-app LiveKit module is installed. Check the link opens `/<locale>/pandit/jobs/<id>` and `/live`.
+- Offers: an offer created while the app is open rings within a second (socket `offer.new`), not only on the 15 s poll; "Decline" sends the optional note (<= 200 chars).
+- Availability: add up to 3 windows a day, overlapping/zero-length windows are rejected with the web messages; blocked dates reject past and duplicate days; both save and reload identically.
+- Bank: wrong IFSC / account number lengths are rejected; saved account shows "ending in NNNN" and its verification status; leaving the number blank keeps it only while holder and IFSC are unchanged.
+- Training: Open video leaves the app; "I've watched" unlocks the quiz; failing shows the score and allows a retake; policies must be acknowledged.
+- Application (More > Application): documents are captured with the camera (JPEG up to 5 MB); PDFs must be uploaded on the website.
+- Notifications: tapping a row marks it read and opens the job; "Mark all as read" clears the badge on More.
+- Password: More > Change password asks for the current password, needs >= 10 chars with a letter and a digit.

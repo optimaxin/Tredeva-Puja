@@ -7,9 +7,9 @@ import { ThemeProvider } from "./theme";
 
 const config = readAppConfig();
 
-/** Theme + i18n + auth/API for an app. Pandit: Hindi default; customer: English default. */
-export function AppProviders({ app, children }: { app: AppKind; children: ReactNode }) {
-  const defaultLocale: Locale = app === "pandit" ? "hi" : "en";
+/** Theme + i18n + auth/API for an app. Pandit: Hindi default; customer: English default unless the app passes `defaultLocale` (the customer app is Hindi-first). */
+export function AppProviders({ app, children, defaultLocale: override }: { app: AppKind; children: ReactNode; defaultLocale?: Locale }) {
+  const defaultLocale: Locale = override ?? (app === "pandit" ? "hi" : "en");
   return (
     <ThemeProvider>
       <I18nProvider defaultLocale={defaultLocale}>

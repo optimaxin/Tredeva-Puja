@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Patch, Post, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Patch, Post, UseInterceptors } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { NoStoreInterceptor } from '../../common/http/no-store.interceptor.js';
@@ -12,6 +12,7 @@ import {
   type MeResponse,
   type UpdateMeInput,
 } from './dto/schemas.js';
+import { AccountMergeService } from './account-merge.service.js';
 import { UsersService } from './users.service.js';
 
 @ApiTags('me')
@@ -19,7 +20,10 @@ import { UsersService } from './users.service.js';
 @UseInterceptors(NoStoreInterceptor)
 @Controller('me')
 export class MeController {
-  constructor(private readonly users: UsersService) {}
+  constructor(
+    private readonly users: UsersService,
+    private readonly merge: AccountMergeService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'The signed-in user (404 USER_NOT_FOUND before POST /auth/session)' })
@@ -60,5 +64,30 @@ export class MeController {
     @CurrentToken() token: VerifiedToken,
   ): Promise<MeResponse> {
     return this.users.verifyPhone(user.id, token);
+  }
+
+  /**
+   * The phone the user just verified already belongs to another Firebase account (e.g. created on
+   * another Tredeva platform). The client signed in to that account with the SMS code and sends its
+   * ID token here; this account is folded into it and a custom token for the survivor is returned.
+   */
+  @Post('phone/merge')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({
+    summary: 'Merge this account into the account that owns the verified phone',
+    description:
+      '409 ACCOUNT_MERGE_CONFLICT when the owning account already has a profile on this platform.',
+  })
+  mergePhoneAccount(
+    @CurrentUser() user: AuthUser,
+    @CurrentToken() token: VerifiedToken,
+    @Body() body: { ownerIdToken?: unknown },
+  ): Promise<{ customToken: string }> {
+    const ownerIdToken = typeof body?.ownerIdToken === 'string' ? body.ownerIdToken : '';
+    if (!ownerIdToken || ownerIdToken.length > 4096) {
+      throw new BadRequestException({ code: 'VALIDATION_FAILED', message: 'ownerIdToken is required' });
+    }
+    return this.merge.mergeIntoPhoneOwner(user, token, ownerIdToken);
   }
 }

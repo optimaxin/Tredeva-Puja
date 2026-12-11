@@ -10,7 +10,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspace @tredeva/shared",
     "customer": "npm run start --workspace @tredeva/customer",
-    "pandit": "npm run start --workspace @tredeva/pandit"
+    "pandit": "npm run start --workspace @tredeva/pandit",
+    "temple": "npm run start --workspace @tredeva/temple"
   },
   "devDependencies": {
     "typescript": "~6.0.3"

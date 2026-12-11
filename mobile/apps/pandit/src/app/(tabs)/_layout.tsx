@@ -29,7 +29,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="index" options={{ title: t("tabHome"), tabBarIcon: icon("🏠"), tabBarBadge: offers.length > 0 ? offers.length : undefined }} />
         <Tabs.Screen name="jobs" options={{ title: t("tabJobs"), tabBarIcon: icon("🪔") }} />
         <Tabs.Screen name="earnings" options={{ title: t("tabEarnings"), tabBarIcon: icon("₹") }} />
-        <Tabs.Screen name="account" options={{ title: t("tabAccount"), tabBarIcon: icon("👤") }} />
+        <Tabs.Screen name="account" options={{ title: t("tabMore"), tabBarIcon: icon("👤") }} />
       </Tabs>
     </>
   );

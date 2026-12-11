@@ -40,6 +40,8 @@ export interface VerifiedToken {
    * 'anonymous', ... Used so email+password can log an existing user in but never create one.
    */
   signInProvider?: string;
+  /** Unix seconds of the user's last real sign-in (`auth_time`), used to demand a fresh login. */
+  authTime?: number;
 }
 
 export interface AuthenticatedRequest extends Request {

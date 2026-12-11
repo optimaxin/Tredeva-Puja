@@ -4,11 +4,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { radii, spacing, touchTargetLarge } from "@tredeva/shared";
 import { useAuth, useI18n, useTheme } from "@tredeva/app-kit";
 import { Banner, BigButton, H1 } from "../components/ui";
+import { useCat } from "../hooks/use-cat";
+import { mapAuthError } from "../lib/portal/auth-errors";
 import { useStrings } from "../strings";
 
 export default function SignIn() {
   const theme = useTheme();
   const { t } = useStrings();
+  const { c } = useCat();
   const { locale, setLocale } = useI18n();
   const { signInWithEmail, unconfigured } = useAuth();
   const [email, setEmail] = useState("");
@@ -23,8 +26,8 @@ export default function SignIn() {
       await signInWithEmail(email, password);
       // The Gate in the root layout moves on once the session is exchanged.
     } catch (e) {
-      const code = (e as { code?: string }).code ?? "";
-      setError(code.includes("network") ? t("errNetwork") : code.includes("too-many") ? t("errRateLimited") : t("signInHint"));
+      // Same Firebase-code -> message mapping as the web sign-in (auth.errors.*).
+      setError(c(`auth.errors.${mapAuthError(e)}`));
     } finally {
       setBusy(false);
     }

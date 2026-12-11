@@ -53,6 +53,7 @@ export function toVerifiedToken(decoded: DecodedIdToken): VerifiedToken {
     picture: typeof decoded.picture === 'string' ? decoded.picture : undefined,
     roleClaims: Array.isArray(roles) ? roles.filter((r): r is string => typeof r === 'string') : [],
     signInProvider: typeof provider === 'string' ? provider : undefined,
+    authTime: typeof decoded.auth_time === 'number' ? decoded.auth_time : undefined,
   };
 }
 
@@ -182,5 +183,62 @@ export class FirebaseAdminService implements TokenVerifier, ClaimsWriter {
       // only leaves a stale UI hint. Log and move on.
       this.logger.error({ err, firebaseUid }, 'Failed to mirror role claims to Firebase');
     }
+  }
+
+  /**
+   * Folds the Firebase user `absorbedUid` into `survivorUid` and returns a custom token for the
+   * survivor. The survivor keeps its uid (so every other platform on this Firebase project keeps
+   * working); the absorbed user's sign-in methods (Google / Apple, email, name, photo) move onto it
+   * and the absorbed user is deleted. Needs a real Admin SDK (service account or emulator).
+   * Best effort rollback: if linking fails after the delete, the absorbed user is re-created.
+   */
+  async absorbUser(survivorUid: string, absorbedUid: string): Promise<string> {
+    const auth = this.adminAuth();
+    if (!auth) throw new TokenVerificationError('not_configured');
+    const [survivor, absorbed] = await Promise.all([
+      auth.getUser(survivorUid),
+      auth.getUser(absorbedUid),
+    ]);
+    const federated = absorbed.providerData.filter(
+      (p) => p.providerId !== 'phone' && p.providerId !== 'password',
+    );
+    await auth.deleteUser(absorbedUid);
+    try {
+      await auth.updateUser(survivorUid, {
+        ...(!survivor.email && absorbed.email
+          ? { email: absorbed.email, emailVerified: absorbed.emailVerified }
+          : {}),
+        ...(!survivor.displayName && absorbed.displayName
+          ? { displayName: absorbed.displayName }
+          : {}),
+        ...(!survivor.photoURL && absorbed.photoURL ? { photoURL: absorbed.photoURL } : {}),
+      });
+      // providerToLink accepts one provider per call.
+      for (const p of federated) {
+        await auth.updateUser(survivorUid, {
+          providerToLink: { providerId: p.providerId, uid: p.uid },
+        });
+      }
+    } catch (err) {
+      this.logger.error({ err, survivorUid, absorbedUid }, 'Account merge failed; restoring user');
+      try {
+        await auth.createUser({
+          uid: absorbedUid,
+          email: absorbed.email,
+          emailVerified: absorbed.emailVerified,
+          displayName: absorbed.displayName,
+          photoURL: absorbed.photoURL,
+        });
+        for (const p of federated) {
+          await auth.updateUser(absorbedUid, {
+            providerToLink: { providerId: p.providerId, uid: p.uid },
+          });
+        }
+      } catch (restoreErr) {
+        this.logger.error({ restoreErr, absorbedUid }, 'Could not restore absorbed user');
+      }
+      throw err;
+    }
+    return auth.createCustomToken(survivorUid);
   }
 }

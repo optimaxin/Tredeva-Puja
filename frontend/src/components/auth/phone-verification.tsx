@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import type { Me } from "@/lib/api/identity";
 import { maskPhone, normalizePhone } from "@/lib/auth/phone";
-import { mapAuthError } from "@/lib/firebase/auth-errors";
+import { mapAuthError, PhoneOwnedError } from "@/lib/firebase/auth-errors";
 import { startPhoneLink, type PhoneChallenge } from "@/lib/firebase/sign-in";
 import { useSession } from "@/lib/session";
 import { useCountdown } from "./use-countdown";
@@ -49,7 +49,7 @@ export function PhoneVerification({
   const tp = useTranslations("auth.signInPage.phone");
   const describe = useIdentityErrorMessage();
   const locale = useLocale();
-  const { verifyPhone } = useSession();
+  const { verifyPhone, mergePhoneAccount } = useSession();
   const headingId = useId();
 
   const [step, setStep] = useState<"phone" | "code">("phone");
@@ -156,6 +156,18 @@ export function PhoneVerification({
     try {
       await current.confirm(digits);
     } catch (cause) {
+      if (cause instanceof PhoneOwnedError) {
+        // The number is already on another Tredeva account (e.g. made on another platform): the
+        // SMS code just proved it is theirs, so fold this account into that one automatically.
+        setBusy("save");
+        try {
+          onVerified(await mergePhoneAccount(cause.ownerIdToken));
+        } catch (mergeCause) {
+          setError(describe(mergeCause));
+          setBusy(null);
+        }
+        return;
+      }
       setError(t(`errors.${mapAuthError(cause, "link")}`));
       setBusy(null);
       codeInput.current?.focus();

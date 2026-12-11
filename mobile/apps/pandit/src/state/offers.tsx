@@ -2,7 +2,7 @@ import * as Notifications from "expo-notifications";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
 import { isApiError } from "@tredeva/shared";
-import { useAuth } from "@tredeva/app-kit";
+import { useAuth, useRealtimeClient } from "@tredeva/app-kit";
 import { panditApi, type JobDetail, type Offer, type RejectReason } from "../api";
 import { alertOffer, liveOffers, unseenOffers } from "../lib/offers";
 import { startOfferAlert, stopOfferAlert } from "../native/alert";
@@ -18,7 +18,7 @@ interface OffersValue {
   /** Re-opens the alert for a listed offer (no sound). */
   showAlert: (offer: Offer) => void;
   accept: (offer: Offer) => Promise<JobDetail>;
-  decline: (offer: Offer, reason: RejectReason) => Promise<void>;
+  decline: (offer: Offer, reason: RejectReason, note?: string) => Promise<void>;
   error: string | null;
 }
 
@@ -26,7 +26,7 @@ const Ctx = createContext<OffersValue | null>(null);
 
 /**
  * Live offers for the signed-in pandit. Source of truth is GET /pandit/jobs/offers, fetched every 15 s while the app
- * is open and immediately when a push arrives (a socket subscription is a later improvement). Each new offer fires the
+ * is open and immediately when a push arrives (plus the socket `offer.new` / `offer.expired` events for instant delivery). Each new offer fires the
  * alarm + full-screen alert exactly once; the offer's own expiry keeps it from ringing after it is gone.
  */
 export function OffersProvider({ children }: { children: ReactNode }) {
@@ -37,6 +37,18 @@ export function OffersProvider({ children }: { children: ReactNode }) {
   const [alerting, setAlerting] = useState<Offer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const seen = useRef(new Set<string>());
+  const client = useRealtimeClient();
+
+  /** Applies a live offer (socket `offer.new`): same dedupe + alert path as a polled one. */
+  const announce = useCallback((incoming: Offer[]) => {
+    const live = liveOffers(incoming, Date.now());
+    const fresh = unseenOffers(live, seen.current);
+    if (fresh.length > 0) {
+      for (const o of fresh) seen.current.add(o.id);
+      setAlerting(alertOffer(live.filter((o) => fresh.some((f) => f.id === o.id))));
+      void startOfferAlert();
+    }
+  }, []);
 
   const refresh = useCallback(async () => {
     if (!enabled) return;
@@ -78,6 +90,29 @@ export function OffersProvider({ children }: { children: ReactNode }) {
     };
   }, [enabled, refresh]);
 
+  // Socket: an offer reaches the phone the moment it is created (the 15 s poll and pushes stay as fallbacks).
+  useEffect(() => {
+    if (!enabled) return;
+    const offNew = client.on("offer.new", (o: unknown) => {
+      const offer = o as Offer;
+      if (offer.status !== "offered") return;
+      setOffers((cur) => liveOffers([...cur.filter((x) => x.id !== offer.id), offer], Date.now()));
+      announce([offer]);
+    });
+    const offExpired = client.on("offer.expired", (e: unknown) => {
+      const { offerId } = e as { offerId: string };
+      setOffers((cur) => cur.filter((x) => x.id !== offerId));
+      setAlerting((cur) => {
+        if (cur?.id === offerId) stopOfferAlert();
+        return cur?.id === offerId ? null : cur;
+      });
+    });
+    return () => {
+      offNew();
+      offExpired();
+    };
+  }, [client, enabled, announce]);
+
   // The alert offer may expire while on screen: close it then.
   useEffect(() => {
     if (!alerting) return;
@@ -114,10 +149,10 @@ export function OffersProvider({ children }: { children: ReactNode }) {
   );
 
   const decline = useCallback(
-    async (offer: Offer, reason: RejectReason) => {
+    async (offer: Offer, reason: RejectReason, note?: string) => {
       stopOfferAlert();
       try {
-        await api.reject(offer.id, reason);
+        await api.reject(offer.id, reason, note);
       } finally {
         setAlerting(null);
         void refresh();

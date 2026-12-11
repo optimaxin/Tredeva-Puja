@@ -70,6 +70,19 @@ const MAP: Record<string, AuthErrorKey> = {
 /** Where the error came from: "link" = linking a phone to the signed-in account. */
 export type AuthErrorContext = "signIn" | "link";
 
+/**
+ * Thrown by startPhoneLink's confirm() when the number is already on another Firebase account
+ * (typically one created on another Tredeva platform that shares this Firebase project). Carries
+ * an ID token from signing in to that account with the same SMS code, which proves ownership and
+ * lets the API merge the signed-in account into it.
+ */
+export class PhoneOwnedError extends Error {
+  constructor(readonly ownerIdToken: string) {
+    super("auth-phone-owned-by-another-account");
+    this.name = "PhoneOwnedError";
+  }
+}
+
 /** Message of the Error startPhoneLink throws when nobody is signed in (see sign-in.ts). */
 export const NOT_SIGNED_IN = "auth-not-signed-in";
 

@@ -3,9 +3,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Linking, Platform, Text, TextInput, View } from "react-native";
 import { isApiError, radii, spacing, touchTargetLarge } from "@tredeva/shared";
 import { useAuth, useTheme } from "@tredeva/app-kit";
+import { useCat, webLink } from "../../hooks/use-cat";
+import { useBookingRoom, useRealtimeEvent } from "../../hooks/use-realtime";
+import { attemptsLeftFromDetails, formatLock, retryAfterFromDetails } from "../../lib/portal/errors";
+import { jobWebPath, liveWebPath, showsLiveCard } from "../../lib/portal/live";
 import { panditApi, type JobDetail } from "../../api";
 import { formatWhen, pujaName } from "../../components/offer-card";
-import { Banner, BigButton, Card, H2, Loading, Pill, Row, Screen } from "../../components/ui";
+import { Banner, BigButton, Body, Card, H2, Loading, Pill, Row, Screen } from "../../components/ui";
 import { errorKey } from "../../lib/error-keys";
 import { applyOptimistic, isOtpValid, nextAction, otpErrorKey, sanitizeOtp, type JobAction } from "../../lib/job-flow";
 import { isQueueable } from "../../lib/action-outbox";
@@ -23,6 +27,7 @@ export default function JobScreen() {
   const theme = useTheme();
   const router = useRouter();
   const { t, locale } = useStrings();
+  const { c } = useCat();
   const { send } = useAuth();
   const api = useMemo(() => panditApi(send), [send]);
   const [job, setJob] = useState<JobDetail | null>(null);
@@ -33,6 +38,9 @@ export default function JobScreen() {
   const [otp, setOtp] = useState("");
   const [perm, setPerm] = useState<TrackingPermission | null>(null);
   const [pending, setPending] = useState(0);
+  const [lockLeft, setLockLeft] = useState<number | null>(null);
+  const [attempts, setAttempts] = useState<number | null>(null);
+  const [ringing, setRinging] = useState(false);
 
   const labels = useMemo(() => ({ app: t("appName"), body: t("trackingOn") }), [t]);
 
@@ -77,6 +85,32 @@ export default function JobScreen() {
     void load();
   }, [load]);
 
+  // Live: the room carries status changes (customer cancel, admin reassign) and an incoming call ring.
+  useBookingRoom(bookingId);
+  useRealtimeEvent("booking.status", (e) => {
+    if (e.bookingId === bookingId) void load();
+  });
+  useRealtimeEvent("call.incoming", (e) => {
+    if (e.bookingId === bookingId && e.from === "customer") setRinging(true);
+  });
+
+  // OTP lock countdown (server tells the seconds; ticks locally, then asks the server again).
+  useEffect(() => {
+    if (lockLeft === null || lockLeft <= 0) return;
+    const id = setInterval(() => setLockLeft((v) => (v === null ? null : Math.max(0, v - 1))), 1000);
+    return () => clearInterval(id);
+  }, [lockLeft !== null && lockLeft > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function openWeb(path: string) {
+    const url = webLink(locale, path);
+    if (!url) return Alert.alert(t("webNotConfigured"));
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert(t("openFailed"));
+    }
+  }
+
   async function perform(action: Exclude<JobAction, "start">) {
     if (!job) return;
     setBusy(action);
@@ -113,6 +147,8 @@ export default function JobScreen() {
       await syncTracking(next);
     } catch (e) {
       const code = isApiError(e) ? e.code : undefined;
+      setAttempts(attemptsLeftFromDetails(code, isApiError(e) ? e.details : undefined));
+      setLockLeft(retryAfterFromDetails(code, isApiError(e) ? e.details : undefined));
       if (code === "OTP_INVALID" || code === "OTP_LOCKED") {
         setError(otpErrorKey(code, null));
         void api.job(job.bookingId).then(setJob).catch(() => undefined); // refresh attemptsLeft / locked
@@ -168,19 +204,21 @@ export default function JobScreen() {
       <Text style={{ color: theme.text, fontSize: 28, fontWeight: "700" }}>{pujaName(job.puja, locale)}</Text>
       <View style={{ flexDirection: "row", gap: spacing.sm, marginVertical: spacing.sm }}>
         <Pill>{job.code}</Pill>
-        <Pill tone={job.status === "completed" ? "ok" : "info"}>{job.status.replace(/_/g, " ")}</Pill>
+        <Pill tone={job.status === "completed" ? "ok" : "info"}>{c(`booking.status.${job.status}`) === `booking.status.${job.status}` ? job.status.replace(/_/g, " ") : c(`booking.status.${job.status}`)}</Pill>
       </View>
 
       {queued ? <Banner tone="info">{t("queuedWillSend")}</Banner> : null}
       {error ? <Banner tone="error">{t(error as StringKey)}</Banner> : null}
-      {error === "otpInvalid" && job.otp ? <Banner tone="error">{t("otpAttemptsLeft", { n: job.otp.attemptsLeft })}</Banner> : null}
+      {error === "otpInvalid" && (attempts ?? job.otp?.attemptsLeft) !== undefined && (attempts ?? job.otp?.attemptsLeft) !== null ? (
+        <Banner tone="error">{t("otpAttemptsLeft", { n: attempts ?? job.otp?.attemptsLeft ?? 0 })}</Banner>
+      ) : null}
 
       {action === "start" ? (
         <Card>
           <Text style={{ color: theme.text, fontSize: 20, fontWeight: "700", marginBottom: spacing.sm }}>{t("otpTitle")}</Text>
           <Text style={{ color: theme.textMuted, fontSize: 16, marginBottom: spacing.md }}>{t("otpHint")}</Text>
           {otpLocked ? (
-            <Banner tone="error">{t("otpLocked")}</Banner>
+            <Banner tone="error">{lockLeft !== null && lockLeft > 0 ? c("jobs.otp.locked", { time: formatLock(lockLeft) }) : t("otpLocked")}</Banner>
           ) : (
             <>
               <TextInput
@@ -206,11 +244,40 @@ export default function JobScreen() {
         />
       ) : null}
 
-      {job.mode === "offline" && job.status !== "completed" ? (
-        <>
-          <BigButton variant="secondary" label={t("navigate")} onPress={() => void openMaps()} />
-          <BigButton variant="secondary" label={t("kitScan")} onPress={() => router.push({ pathname: "/kit-scan/[bookingId]", params: { bookingId: job.bookingId } })} />
-        </>
+      {job.mode === "offline" && job.status !== "completed" ? <BigButton variant="secondary" label={t("navigate")} onPress={() => void openMaps()} /> : null}
+
+      {job.status === "pandit_assigned" || job.status === "pandit_en_route" ? (
+        <Card>
+          <Text style={{ color: theme.text, fontSize: 20, fontWeight: "700", marginBottom: spacing.sm }}>{c("jobs.detail.kit.title")}</Text>
+          <Text style={{ color: theme.textMuted, fontSize: 16, marginBottom: spacing.md }}>{c("jobs.detail.kit.body")}</Text>
+          <BigButton variant="secondary" label={c("jobs.detail.kit.cta")} onPress={() => router.push({ pathname: "/kit-scan/[bookingId]", params: { bookingId: job.bookingId } })} />
+        </Card>
+      ) : null}
+
+      {job.chatOpen ? (
+        <BigButton
+          variant="secondary"
+          label={c("live.chat.title", { name: job.customerFirstName })}
+          onPress={() => router.push({ pathname: "/chat/[bookingId]", params: { bookingId: job.bookingId, name: job.customerFirstName } } as never)}
+        />
+      ) : null}
+
+      {job.callAvailable ? (
+        <Card>
+          <Text style={{ color: theme.text, fontSize: 20, fontWeight: "700", marginBottom: spacing.sm }}>{c("live.call.title")}</Text>
+          {ringing ? <Banner tone="info">{c("live.call.incoming", { name: job.customerFirstName })}</Banner> : null}
+          <Text style={{ color: theme.textMuted, fontSize: 16, marginBottom: spacing.md }}>{c("live.call.hint", { name: job.customerFirstName })}</Text>
+          <Text style={{ color: theme.textMuted, fontSize: 15, marginBottom: spacing.md }}>{t("callWebHint")}</Text>
+          <BigButton label={ringing ? c("live.call.answer") : c("live.call.start", { name: job.customerFirstName })} onPress={() => void openWeb(jobWebPath(job.bookingId))} />
+        </Card>
+      ) : null}
+
+      {showsLiveCard({ mode: job.mode, status: job.status }) ? (
+        <Card>
+          <Text style={{ color: theme.text, fontSize: 20, fontWeight: "700", marginBottom: spacing.sm }}>{c("liveVideo.card.title")}</Text>
+          <Text style={{ color: theme.textMuted, fontSize: 15, marginBottom: spacing.md }}>{t("liveWebHint")}</Text>
+          <BigButton label={c("liveVideo.card.open")} onPress={() => void openWeb(liveWebPath(job.bookingId))} />
+        </Card>
       ) : null}
 
       {sharing ? (
@@ -225,12 +292,14 @@ export default function JobScreen() {
       <Card>
         <Row label={t("when")} value={formatWhen(job.scheduledFor, locale)} />
         <Row label={t("duration")} value={`${job.durationMinutes} ${t("minutes")}`} />
+        <Row label={c("jobs.detail.mode")} value={c(`jobs.detail.modes.${job.mode}`)} />
         <Row label={t("customer")} value={job.customerFirstName} />
-        <Row label={t("address")} value={addr ? [addr.line1, addr.line2, addr.landmark, addr.city, addr.pincode].filter(Boolean).join(", ") : null} />
+        <Row label={t("address")} value={addr ? `${addr.line1}${addr.line2 ? `, ${addr.line2}` : ""}${addr.landmark ? ` (${addr.landmark})` : ""}, ${addr.city}, ${addr.state} ${addr.pincode}` : job.city} />
         <Row label={t("sankalp")} value={job.sankalpName} />
         <Row label={t("gotra")} value={job.gotra} />
-        <Row label={t("language")} value={job.language} />
+        <Row label={t("language")} value={c(`jobs.detail.languages.${job.language}`) === `jobs.detail.languages.${job.language}` ? job.language : c(`jobs.detail.languages.${job.language}`)} />
         <Row label={t("notes")} value={job.notes} />
+        <Body muted>{c("jobs.detail.noPhone")}</Body>
       </Card>
     </Screen>
   );

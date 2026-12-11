@@ -99,6 +99,12 @@ describe("auth exchange", () => {
     expect(canUseApp(meFixture({ roles: ["customer", "pandit"] }), "pandit")).toBe(true);
     expect(canUseApp(null, "customer")).toBe(false);
   });
+
+  it("gates the temple app on the temple_admin role", () => {
+    expect(canUseApp(meFixture(), "temple")).toBe(false);
+    expect(canUseApp(meFixture({ roles: ["customer", "pandit"] }), "temple")).toBe(false);
+    expect(canUseApp(meFixture({ roles: ["temple_admin"] }), "temple")).toBe(true);
+  });
 });
 
 describe("i18n", () => {

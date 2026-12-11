@@ -168,6 +168,13 @@ export class InMemoryUsersRepository implements UsersRepository {
     return Promise.resolve({ ...user });
   }
 
+  rekeyFirebaseUid(id: string, firebaseUid: string): Promise<UserRecord | null> {
+    const user = this.store.users.find((u) => u.id === id);
+    if (!user) return Promise.resolve(null);
+    user.firebaseUid = firebaseUid;
+    return Promise.resolve({ ...user });
+  }
+
   update(id: string, patch: { displayName?: string; locale?: Locale }): Promise<UserRecord | null> {
     const user = this.store.users.find((u) => u.id === id);
     if (!user) return Promise.resolve(null);

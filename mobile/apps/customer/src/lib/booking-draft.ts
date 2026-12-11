@@ -12,6 +12,8 @@ export interface BookingDraft {
   addressId: string | null;
   date: string | null;
   slotStartsAt: string | null;
+  /** Who the puja is for (saved family member); picking one fills sankalpName and gotra. */
+  familyMemberId: string | null;
   sankalpName: string;
   gotra: string;
   language: BookingLanguage;
@@ -19,7 +21,7 @@ export interface BookingDraft {
 }
 
 export const emptyDraft = (language: BookingLanguage = "hi"): BookingDraft => ({
-  mode: null, tier: "standard", addressId: null, date: null, slotStartsAt: null,
+  mode: null, tier: "standard", addressId: null, date: null, slotStartsAt: null, familyMemberId: null,
   sankalpName: "", gotra: "", language, notes: "",
 });
 
@@ -87,5 +89,5 @@ const trimmed = (v: string) => v.trim() || undefined;
 export function createInputFor(draft: BookingDraft, pujaTypeId: string): CreateBookingInput | null {
   const quote = quoteInputFor(draft, pujaTypeId);
   if (!quote) return null;
-  return { ...quote, sankalpName: trimmed(draft.sankalpName), gotra: trimmed(draft.gotra), language: draft.language, notes: trimmed(draft.notes) };
+  return { ...quote, familyMemberId: draft.familyMemberId ?? undefined, sankalpName: trimmed(draft.sankalpName), gotra: trimmed(draft.gotra), language: draft.language, notes: trimmed(draft.notes) };
 }

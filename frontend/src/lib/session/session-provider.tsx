@@ -20,6 +20,7 @@ import {
 } from "@/lib/api/identity";
 import type { SessionStatus } from "@/lib/auth/route-gate";
 import { useAuth } from "@/lib/firebase";
+import { signInWithCustomTokenValue } from "@/lib/firebase/sign-in";
 import { effectivePermissions, type Permission } from "@/lib/permissions";
 
 export interface SessionContextValue {
@@ -48,6 +49,12 @@ export interface SessionContextValue {
    * before surfacing the error (the token can lag behind the link).
    */
   verifyPhone: () => Promise<Me>;
+  /**
+   * The phone just verified belongs to another Firebase account: merges this account into it
+   * (POST /me/phone/merge), signs in as the survivor and records the phone. Resolves to the
+   * verified `me`.
+   */
+  mergePhoneAccount: (ownerIdToken: string) => Promise<Me>;
   /** True from the moment sign-out starts until someone signs in again (lets route gates stay quiet while the app navigates away). */
   signingOut: boolean;
   /** Signs out of Firebase and clears `me`. */
@@ -209,6 +216,15 @@ export function SessionProvider({
     return me;
   }, [api, getIdToken, setMe]);
 
+  const mergePhoneAccount = useCallback(
+    async (ownerIdToken: string): Promise<Me> => {
+      const { customToken } = await api.mergePhoneAccount(ownerIdToken);
+      await signInWithCustomTokenValue(customToken);
+      return verifyPhone();
+    },
+    [api, verifyPhone],
+  );
+
   const signOut = useCallback(async () => {
     setSigningOut(true);
     setLoaded(null);
@@ -229,6 +245,7 @@ export function SessionProvider({
       establishSession,
       setMe,
       verifyPhone,
+      mergePhoneAccount,
       signingOut: signingOut && !uid,
       signOut,
     }),
@@ -239,6 +256,7 @@ export function SessionProvider({
       establishSession,
       setMe,
       verifyPhone,
+      mergePhoneAccount,
       signingOut,
       uid,
       signOut,

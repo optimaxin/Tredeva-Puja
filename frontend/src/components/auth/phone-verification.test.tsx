@@ -9,10 +9,11 @@ const h = vi.hoisted(() => ({
   confirm: vi.fn(),
   dispose: vi.fn(),
   verifyPhone: vi.fn(),
+  mergePhoneAccount: vi.fn(),
 }));
 
 vi.mock("@/lib/firebase/sign-in", () => ({ startPhoneLink: h.startPhoneLink }));
-vi.mock("@/lib/session", () => ({ useSession: () => ({ verifyPhone: h.verifyPhone }) }));
+vi.mock("@/lib/session", () => ({ useSession: () => ({ verifyPhone: h.verifyPhone, mergePhoneAccount: h.mergePhoneAccount }) }));
 
 import { PhoneVerification } from "./phone-verification";
 
@@ -289,5 +290,35 @@ describe("PhoneVerification", () => {
     await screen.findByLabelText(/6-digit code/i);
     unmount();
     expect(h.dispose).toHaveBeenCalled();
+  });
+});
+
+describe("PhoneVerification: number already on another account", () => {
+  it("merges automatically, then reports the verified me", async () => {
+    const { PhoneOwnedError } = await import("@/lib/firebase/auth-errors");
+    h.confirm.mockRejectedValue(new PhoneOwnedError("owner-token"));
+    h.mergePhoneAccount.mockResolvedValue(verifiedMe);
+    const onVerified = vi.fn();
+    const user = userEvent.setup();
+    renderWithIntl(<PhoneVerification onVerified={onVerified} />);
+    await sendCode(user);
+    await user.type(await screen.findByLabelText(/6-digit code/i), "123456");
+    await user.click(screen.getByRole("button", { name: "Verify number" }));
+    await waitFor(() => expect(onVerified).toHaveBeenCalledWith(verifiedMe));
+    expect(h.mergePhoneAccount).toHaveBeenCalledWith("owner-token");
+  });
+
+  it("shows the API's message when the merge is refused", async () => {
+    const { PhoneOwnedError } = await import("@/lib/firebase/auth-errors");
+    h.confirm.mockRejectedValue(new PhoneOwnedError("owner-token"));
+    h.mergePhoneAccount.mockRejectedValue(
+      new IdentityApiError({ status: 409, code: "ACCOUNT_MERGE_CONFLICT", message: "x" }),
+    );
+    const user = userEvent.setup();
+    renderWithIntl(<PhoneVerification onVerified={vi.fn()} />);
+    await sendCode(user);
+    await user.type(await screen.findByLabelText(/6-digit code/i), "123456");
+    await user.click(screen.getByRole("button", { name: "Verify number" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/sign in with that account/i);
   });
 });

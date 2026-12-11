@@ -184,6 +184,10 @@ export const API_ERROR_CODES = [
   "PHONE_NOT_VERIFIED",
   /** 400 from POST /me/phone/verify: the ID token carries no OTP-backed phone yet. */
   "PHONE_TOKEN_MISSING",
+  "MERGE_TOKEN_INVALID",
+  "MERGE_SAME_ACCOUNT",
+  "ACCOUNT_MERGE_CONFLICT",
+  "ACCOUNT_MERGE_FAILED",
   // Phase 3 (docs/PHASE3_CONTRACT.md)
   "APPLICATION_NOT_FOUND",
   "APPLICATION_INCOMPLETE",
@@ -608,6 +612,14 @@ export function createIdentityApi(options: IdentityApiOptions = {}) {
      * the ID token. Idempotent. 400 PHONE_TOKEN_MISSING when the token has no OTP-backed phone.
      */
     verifyPhone: () => send<Me>("POST", "/me/phone/verify"),
+    /**
+     * POST /me/phone/merge: the verified phone belongs to another Firebase account; folds this
+     * account into it. `ownerIdToken` is that account's fresh ID token. Returns a custom token to
+     * sign in as the surviving account. 409 ACCOUNT_MERGE_CONFLICT when that account already has
+     * a profile on this platform.
+     */
+    mergePhoneAccount: (ownerIdToken: string) =>
+      send<{ customToken: string }>("POST", "/me/phone/merge", { ownerIdToken }),
     /**
      * POST /me/password-changed: call right after the Firebase password was changed to clear the
      * "must change password" flag. Returns the updated Me.

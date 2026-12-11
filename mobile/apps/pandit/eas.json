@@ -16,9 +16,11 @@
         "EXPO_PUBLIC_FIREBASE_APP_ID": "1:928221802836:web:9a521480281f67fc6fd8c1",
         "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "928221802836",
         "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "tredev-53985.firebasestorage.app",
-        "ANDROID_PACKAGE": "com.tredeva.pandit",
-        "IOS_BUNDLE_ID": "com.tredeva.pandit",
-        "EXPO_PUBLIC_API_URL": "https://REPLACE-WITH-STAGING-API-URL"
+        "ANDROID_PACKAGE": "com.tredevapuja.pandit",
+        "IOS_BUNDLE_ID": "com.tredevapuja.pandit",
+        "GOOGLE_SERVICES_JSON": "./google-services.json",
+        "EAS_PROJECT_ID": "a6fb228a-74fe-4683-85fa-6f1f7131596f",
+        "EXPO_PUBLIC_API_URL": "https://tredeva-puja.onrender.com"
       },
       "android": {
         "buildType": "apk"
@@ -35,9 +37,11 @@
         "EXPO_PUBLIC_FIREBASE_APP_ID": "1:928221802836:web:9a521480281f67fc6fd8c1",
         "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "928221802836",
         "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "tredev-53985.firebasestorage.app",
-        "ANDROID_PACKAGE": "com.tredeva.pandit",
-        "IOS_BUNDLE_ID": "com.tredeva.pandit",
-        "EXPO_PUBLIC_API_URL": "https://REPLACE-WITH-STAGING-API-URL"
+        "ANDROID_PACKAGE": "com.tredevapuja.pandit",
+        "IOS_BUNDLE_ID": "com.tredevapuja.pandit",
+        "GOOGLE_SERVICES_JSON": "./google-services.json",
+        "EAS_PROJECT_ID": "a6fb228a-74fe-4683-85fa-6f1f7131596f",
+        "EXPO_PUBLIC_API_URL": "https://tredeva-puja.onrender.com"
       },
       "android": {
         "buildType": "apk"

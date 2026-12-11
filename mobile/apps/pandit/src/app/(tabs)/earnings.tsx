@@ -7,22 +7,17 @@ import { formatWhen } from "../../components/offer-card";
 import { Banner, BigButton, Body, Card, H2, Loading, Pill, Screen } from "../../components/ui";
 import { errorKey } from "../../lib/error-keys";
 import { formatPaise } from "../../lib/money";
+import { useCat } from "../../hooks/use-cat";
+import { payoutTone, earningDateField, earningTitle, earningTone } from "../../lib/portal/earnings";
 import { useStrings, type StringKey } from "../../strings";
 
-const STATUS_KEY: Record<string, StringKey> = {
-  held: "statusHeld",
-  payable: "statusPayable",
-  batched: "statusBatched",
-  paid: "statusPaid",
-  failed: "statusFailed",
-  cancelled: "statusCancelled",
-  processed: "statusProcessed",
-  pending: "statusPending",
-};
+/** Catalogue label, or the raw status when the catalogue has none (the translator returns the key for a miss). */
+const labelOr = (label: string, key: string, fallback: string) => (label === key ? fallback : label);
 
 export default function EarningsScreen() {
   const theme = useTheme();
   const { t, locale } = useStrings();
+  const { c } = useCat();
   const { send } = useAuth();
   const api = useMemo(() => panditApi(send), [send]);
   const [summary, setSummary] = useState<Earnings | null>(null);
@@ -92,7 +87,7 @@ export default function EarningsScreen() {
               <Body muted>{formatWhen(p.createdAt, locale)}</Body>
               {p.deductedPaise > 0 ? <Body muted>− {formatPaise(p.deductedPaise, locale)} ({t("deductions")})</Body> : null}
               <View style={{ marginTop: spacing.sm, flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
-                <Pill tone={p.status === "processed" ? "ok" : p.status === "failed" ? "error" : "warn"}>{t(STATUS_KEY[p.status] ?? "statusPending")}</Pill>
+                <Pill tone={payoutTone(p.status)}>{labelOr(c(`panditEarnings.payoutStatus.${p.status}`), `panditEarnings.payoutStatus.${p.status}`, p.status)}</Pill>
                 {p.utr ? <Pill>{t("utr")}: {p.utr}</Pill> : null}
               </View>
             </Card>
@@ -103,12 +98,19 @@ export default function EarningsScreen() {
           {items.map((e) => (
             <Card key={e.id}>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text style={{ color: theme.text, fontSize: 18, fontWeight: "600", flex: 1 }}>{e.pujaName ?? e.bookingCode ?? e.kind}</Text>
+                <Text style={{ color: theme.text, fontSize: 18, fontWeight: "600", flex: 1 }}>
+                  {(() => {
+                    const title = earningTitle(e);
+                    return title === "bonus" ? c("panditEarnings.bonus") : title === "earning" ? c("panditEarnings.earning") : title;
+                  })()}
+                </Text>
                 <Text style={{ color: theme.text, fontSize: 18, fontWeight: "700" }}>{formatPaise(e.amountPaise, locale)}</Text>
               </View>
-              <Body muted>{formatWhen(e.createdAt, locale)}</Body>
+              <Body muted>
+                {e.status === "held" ? c("panditEarnings.payableFrom", { date: formatWhen(e.payableAt, locale) }) : formatWhen(e[earningDateField(e.status)], locale)}
+              </Body>
               <View style={{ marginTop: spacing.sm }}>
-                <Pill tone={e.status === "paid" ? "ok" : e.status === "failed" || e.status === "cancelled" ? "error" : "warn"}>{t(STATUS_KEY[e.status] ?? "statusPending")}</Pill>
+                <Pill tone={earningTone(e.status)}>{labelOr(c(`panditEarnings.status.${e.status}`), `panditEarnings.status.${e.status}`, e.status)}</Pill>
               </View>
             </Card>
           ))}

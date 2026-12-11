@@ -1,10 +1,10 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Modal, Text, View } from "react-native";
+import { Modal, Text, TextInput, View } from "react-native";
 import { isApiError } from "@tredeva/shared";
-import { spacing } from "@tredeva/shared";
+import { radii, spacing } from "@tredeva/shared";
 import { useTheme } from "@tredeva/app-kit";
-import type { Offer, RejectReason } from "../api";
+import { REJECT_NOTE_MAX, type Offer, type RejectReason } from "../api";
 import { errorKey } from "../lib/error-keys";
 import { useOffers } from "../state/offers";
 import { useStrings, type StringKey } from "../strings";
@@ -35,13 +35,14 @@ function OfferAlertModal({
 }: {
   offer: Offer;
   accept: (o: Offer) => Promise<{ bookingId: string }>;
-  decline: (o: Offer, r: RejectReason) => Promise<void>;
+  decline: (o: Offer, r: RejectReason, note?: string) => Promise<void>;
   dismiss: () => void;
 }) {
   const theme = useTheme();
   const router = useRouter();
   const { t } = useStrings();
   const [asking, setAsking] = useState(false);
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,8 +71,17 @@ function OfferAlertModal({
         {asking ? (
           <View>
             <Text style={{ color: theme.text, fontSize: 20, fontWeight: "700", marginBottom: spacing.md }}>{t("declineWhy")}</Text>
+            <TextInput
+              accessibilityLabel={t("declineNote")}
+              placeholder={t("declineNote")}
+              placeholderTextColor={theme.textMuted}
+              value={note}
+              onChangeText={(v) => setNote(v.slice(0, REJECT_NOTE_MAX))}
+              maxLength={REJECT_NOTE_MAX}
+              style={{ minHeight: 56, fontSize: 17, color: theme.text, borderColor: theme.border, borderWidth: 1, borderRadius: radii.md, paddingHorizontal: spacing.lg, marginBottom: spacing.md, backgroundColor: theme.surface }}
+            />
             {REASONS.map((r) => (
-              <BigButton key={r.reason} variant="secondary" label={t(r.key)} busy={busy} onPress={() => void run(() => decline(offer, r.reason))} />
+              <BigButton key={r.reason} variant="secondary" label={t(r.key)} busy={busy} onPress={() => void run(() => decline(offer, r.reason, note))} />
             ))}
             <BigButton variant="secondary" label={t("cancel")} onPress={() => setAsking(false)} />
           </View>

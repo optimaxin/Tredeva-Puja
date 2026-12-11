@@ -1,4 +1,6 @@
 import { enc, query, type CallOptions, type Sender } from "@tredeva/shared";
+import { createDiscoverApi } from "./api-discover";
+import { createAccountApi } from "./api-account";
 import type {
   Address, AddressInput, BookingDetail, BookingPage, BookingStatus, CancelPreview, ChatMessage, ChatPage,
   CreateBookingInput, GeocodeResult, NotificationPage, PayOrder, PujaDetail, PujaHit, PujaListPage, Quote,
@@ -10,6 +12,10 @@ const key = (idempotencyKey: string): CallOptions => ({ idempotencyKey });
 /** Every customer endpoint the app calls, over the shared sender (Bearer, envelope, 401 retry). */
 export function createCustomerApi(send: Sender) {
   return {
+    /** Discovery, temples/chadava, library, premium, kit verification (src/lib/api-discover.ts). */
+    discover: createDiscoverApi(send),
+    /** Account: addresses CRUD, family, reviews, rewards, subscription, offerings, temple bookings, live info (src/lib/api-account.ts). */
+    account: createAccountApi(send),
     catalog: {
       categories: () => send<{ items: TaxonomySummary[] }>("GET", "/catalog/categories").then((r) => r.items),
       pujas: (p: { category?: string; mode?: BookingMode; cursor?: string | null; limit?: number } = {}) =>

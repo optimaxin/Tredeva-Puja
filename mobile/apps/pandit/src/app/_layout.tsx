@@ -1,8 +1,9 @@
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { AppProviders, useAuth, useTheme } from "@tredeva/app-kit";
+import { AppProviders, RealtimeProvider, useAuth, useTheme } from "@tredeva/app-kit";
 import { OfferAlertHost } from "../components/offer-alert";
+import { PushRouter } from "../components/push-router";
 import { OffersProvider } from "../state/offers";
 import { configureNotifications } from "../native/push";
 // Registers the background location task at module load (the OS may start the app headless to deliver locations).
@@ -54,6 +55,7 @@ function Shell() {
         <Stack.Screen name="kit-scan/[bookingId]" options={{ title: "", presentation: "modal" }} />
       </Stack>
       <Gate />
+      <PushRouter />
       <OfferAlertHost />
     </>
   );
@@ -62,9 +64,11 @@ function Shell() {
 export default function RootLayout() {
   return (
     <AppProviders app="pandit">
-      <OffersProvider>
-        <Shell />
-      </OffersProvider>
+      <RealtimeProvider>
+        <OffersProvider>
+          <Shell />
+        </OffersProvider>
+      </RealtimeProvider>
     </AppProviders>
   );
 }
