@@ -150,7 +150,12 @@ async function signInToPhoneOwner(error: unknown): Promise<string | null> {
     error && typeof error === "object" && "code" in error
       ? String((error as { code: unknown }).code)
       : "";
-  if (code !== "auth/credential-already-in-use") return null;
+  if (
+    code !== "auth/credential-already-in-use" &&
+    code !== "auth/account-exists-with-different-credential"
+  ) {
+    return null;
+  }
   const configured = getFirebaseConfig();
   if (!configured.configured) return null;
   const [{ deleteApp, initializeApp }, authSdk] = await Promise.all([
@@ -160,7 +165,10 @@ async function signInToPhoneOwner(error: unknown): Promise<string | null> {
   const credential = authSdk.PhoneAuthProvider.credentialFromError(
     error as Parameters<typeof authSdk.PhoneAuthProvider.credentialFromError>[0],
   );
-  if (!credential) return null;
+  if (!credential) {
+    console.warn("[tredeva] phone merge: no credential on the error", code);
+    return null;
+  }
   const app = initializeApp(configured.config, `phone-owner-${Date.now()}`);
   try {
     const second = authSdk.getAuth(app);
@@ -168,7 +176,8 @@ async function signInToPhoneOwner(error: unknown): Promise<string | null> {
     if (emulatorUrl) authSdk.connectAuthEmulator(second, emulatorUrl);
     const result = await authSdk.signInWithCredential(second, credential);
     return await result.user.getIdToken();
-  } catch {
+  } catch (signInError) {
+    console.warn("[tredeva] phone merge: could not sign in to the number's owner", signInError);
     return null;
   } finally {
     await deleteApp(app).catch(() => undefined);
