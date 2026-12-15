@@ -4,14 +4,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { ErrorNotice, useIdentityErrorMessage } from "@/components/account/feedback";
 import { SparklesIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import {
   bookingsApi as defaultApi,
   type BookingsApi,
   type Slot,
   type SlotsResponse,
 } from "@/lib/api/bookings";
-import { bpsToPercent, groupByMonth } from "@/lib/bookings/calendar";
+import { groupByMonth } from "@/lib/bookings/calendar";
 import type { BookablePuja } from "@/lib/bookings/bookable";
 import type { BookingDraft } from "@/lib/bookings/stepper";
 import {
@@ -99,17 +98,31 @@ export function StepSlot({
     return [...groups.values()];
   }, [slots]);
   const regular = slots.filter((s) => !s.muhurat);
+  const first = slots[0];
+  const minutes = first
+    ? Math.round(
+        (new Date(first.endsAt).getTime() - new Date(first.startsAt).getTime()) / 60_000,
+      )
+    : 0;
+  const lengthText =
+    minutes <= 0
+      ? ""
+      : minutes < 60
+        ? t("lengthMinutes", { m: minutes })
+        : minutes % 60 === 0
+          ? t("lengthHours", { h: minutes / 60 })
+          : t("lengthBoth", { h: Math.floor(minutes / 60), m: minutes % 60 });
 
   const slotButton = (slot: Slot) => {
-    const time = formatTimeIst(slot.startsAt, locale);
+    // The slot is as long as the puja: show the whole range (4:00 pm – 6:00 pm for a 2-hour puja).
+    const time = `${formatTimeIst(slot.startsAt, locale)} – ${formatTimeIst(slot.endsAt, locale)}`;
     const selected = draft.slotStartsAt === slot.startsAt;
     const m = slot.muhurat;
-    const percent = m ? bpsToPercent(m.premiumBps) : "";
     const mName = m ? (locale === "hi" && m.nameHi) || m.nameEn : "";
     const label = !slot.available
       ? t("slotUnavailable", { time })
       : m
-        ? t("muhuratSlotLabel", { time, name: mName, percent })
+        ? t("muhuratSlotLabel", { time, name: mName })
         : time;
     return (
       <li key={slot.startsAt}>
@@ -133,11 +146,6 @@ export function StepSlot({
           )}
         >
           {time}
-          {m ? (
-            <span className="text-[0.7rem] leading-none font-semibold" aria-hidden="true">
-              {t("muhuratBadge", { percent })}
-            </span>
-          ) : null}
         </button>
       </li>
     );
@@ -211,6 +219,11 @@ export function StepSlot({
       {date ? (
         <div className="flex flex-col gap-4" aria-busy={loading}>
           <h3 className="type-h3 text-ctx-heading">{t("slotsLabel")}</h3>
+          {lengthText ? (
+            <p className="type-body-sm text-ctx-muted" data-testid="slot-length">
+              {t("lengthNote", { length: lengthText })}
+            </p>
+          ) : null}
           {loading ? (
             <p role="status" className="type-body text-ctx-muted">
               {t("loading")}
@@ -234,7 +247,6 @@ export function StepSlot({
           ) : null}
 
           {muhurats.map(({ muhurat, slots: group }) => {
-            const percent = bpsToPercent(muhurat.premiumBps);
             const name = (locale === "hi" && muhurat.nameHi) || muhurat.nameEn;
             return (
               <section
@@ -248,12 +260,9 @@ export function StepSlot({
                   <h4 className="type-label text-ctx-heading">
                     {t("muhuratTitle", { name })}
                   </h4>
-                  <Badge variant="gold">{t("muhuratBadge", { percent })}</Badge>
                 </div>
-                <p className="mt-1 mb-3 type-body-sm text-ctx-body">
-                  {t("muhuratNote", { percent })}
-                </p>
-                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+                <p className="mt-1 mb-3 type-body-sm text-ctx-body">{t("muhuratNote")}</p>
+                <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
                   {group.map(slotButton)}
                 </ul>
               </section>
@@ -265,7 +274,7 @@ export function StepSlot({
               {muhurats.length > 0 ? (
                 <h4 className="type-label text-ctx-muted">{t("regularTitle")}</h4>
               ) : null}
-              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
                 {regular.map(slotButton)}
               </ul>
             </div>

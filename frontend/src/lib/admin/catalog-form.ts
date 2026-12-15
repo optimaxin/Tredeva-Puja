@@ -105,11 +105,14 @@ export interface PujaForm {
   aliases: string[];
 }
 
-const emptyMode = (duration: number): ModeForm => ({
+const emptyMode = (): ModeForm => ({
   enabled: false,
-  duration: String(duration),
+  duration: "",
   price: "",
 });
+
+/** Quick picks for the duration field, in minutes. Any value from 15 to 1440 can still be typed. */
+export const DURATION_PRESETS = [30, 60, 90, 120, 180, 240] as const;
 
 export function emptyPujaForm(): PujaForm {
   return {
@@ -125,7 +128,8 @@ export function emptyPujaForm(): PujaForm {
     benefitsEn: [],
     benefitsHi: [],
     faqs: [],
-    modes: { offline: emptyMode(120), online: emptyMode(60) },
+    // No default duration: the admin must choose how long the puja is (it sets the length of every booking slot).
+    modes: { offline: emptyMode(), online: emptyMode() },
     aliases: [],
   };
 }

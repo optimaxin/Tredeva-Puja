@@ -2816,14 +2816,16 @@
           "online": "Live video"
         },
         "offered": "{mode} is available",
-        "duration": "Duration (minutes)",
-        "durationHint": "Between 15 and 1440.",
+        "duration": "How long is this puja? (minutes)",
+        "durationHint": "Required. Customers see time slots of exactly this length: 60 gives 1-hour slots, 120 gives 2-hour slots. Between 15 and 1440.",
         "price": "Base price (₹)",
         "priceHint": "In rupees, for example 2499 or 2499.50. Empty means no price yet.",
         "errors": {
           "duration": "Enter a whole number of minutes between 15 and 1440.",
           "price": "Enter a price in rupees, up to 2 decimals and not above ₹1,00,000."
-        }
+        },
+        "durationPresets": "Common durations",
+        "preset": "{hours} hr"
       },
       "image": {
         "label": "Picture",
@@ -3838,10 +3840,13 @@
         "timezone": "Times are in India Standard Time.",
         "datesLead": "Showing today and the next 30 days.",
         "muhuratTitle": "Shubh Muhurat: {name}",
-        "muhuratNote": "An auspicious time, so demand is high. Prices for these times are {percent}% higher.",
-        "muhuratBadge": "+{percent}%",
-        "muhuratSlotLabel": "{time}, Shubh Muhurat {name}, price {percent}% higher",
-        "regularTitle": "Other times"
+        "muhuratNote": "An auspicious time, so demand is high. The price for these times is higher.",
+        "muhuratSlotLabel": "{time}, Shubh Muhurat {name}",
+        "regularTitle": "Other times",
+        "lengthNote": "Each time slot is for a {length} puja.",
+        "lengthHours": "{h} hr",
+        "lengthMinutes": "{m} min",
+        "lengthBoth": "{h} hr {m} min"
       },
       "details": {
         "title": "Who is the puja for?",

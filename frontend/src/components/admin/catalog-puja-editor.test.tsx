@@ -109,6 +109,8 @@ describe("PujaEditor: edit", () => {
     const { user, props } = setup(puja());
 
     await user.click(screen.getByRole("checkbox", { name: "Live video is available" }));
+    // the duration is asked for explicitly: pick the 1 hr quick option for the live-video mode
+    await user.click(screen.getAllByRole("button", { name: "1 hr" })[1]!);
     await user.type(screen.getAllByLabelText(/Base price/)[1]!, "1,499");
     await user.type(
       screen.getByLabelText("Add a search spelling"),
@@ -148,7 +150,7 @@ describe("PujaEditor: edit", () => {
     await user.click(
       screen.getByRole("checkbox", { name: "Pandit visits is available" }),
     );
-    const duration = screen.getAllByLabelText(/Duration/)[0]!;
+    const duration = screen.getAllByLabelText(/How long is this puja/)[0]!;
     await user.clear(duration);
     await user.type(duration, "5");
     await user.type(screen.getAllByLabelText(/Base price/)[0]!, "12.345");

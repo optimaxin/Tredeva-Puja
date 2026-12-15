@@ -124,12 +124,23 @@ describe("puja form", () => {
     });
   });
 
-  it("an enabled mode with no price is valid and unpriced", () => {
+  it("an enabled mode must have a duration: there is no default", () => {
     const form = emptyPujaForm();
     form.slug = "a";
     form.nameEn = "A";
     form.nameHi = "अ";
     form.modes.offline.enabled = true;
+    expect(form.modes.offline.duration).toBe("");
+    expect(validatePujaForm(form).modes.offline).toBe("duration");
+  });
+
+  it("an enabled mode with a duration but no price is valid and unpriced", () => {
+    const form = emptyPujaForm();
+    form.slug = "a";
+    form.nameEn = "A";
+    form.nameHi = "अ";
+    form.modes.offline.enabled = true;
+    form.modes.offline.duration = "120";
     expect(hasPujaErrors(validatePujaForm(form))).toBe(false);
     expect(formToModes(form)).toEqual([
       { mode: "offline", durationMinutes: 120, basePricePaise: null },

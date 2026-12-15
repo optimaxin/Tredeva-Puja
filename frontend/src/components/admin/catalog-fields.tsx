@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import type { Faq, ImageResult, PujaMode } from "@/lib/api/admin-catalog";
 import { isIdentityApiError } from "@/lib/api/identity";
+import { Pill } from "@/components/ui/badge";
 import {
   checkImage,
+  DURATION_PRESETS,
   IMAGE_TYPES,
   MAX_ALIAS_LENGTH,
   MAX_ALIASES,
@@ -292,6 +294,7 @@ export function ModesEditor({
               label={t("duration")}
               hint={t("durationHint")}
               error={error === "duration" ? t("errors.duration") : undefined}
+              required={m.enabled}
             >
               {(p) => (
                 <Input
@@ -303,6 +306,23 @@ export function ModesEditor({
                 />
               )}
             </Field>
+            <div
+              role="group"
+              aria-label={t("durationPresets")}
+              className="-mt-2 flex flex-wrap gap-2"
+            >
+              {DURATION_PRESETS.map((minutes) => (
+                <Pill
+                  key={minutes}
+                  disabled={!m.enabled}
+                  selected={m.duration.trim() === String(minutes)}
+                  onClick={() => onChange(mode, { ...m, duration: String(minutes) })}
+                  className="min-h-9 px-3"
+                >
+                  {t("preset", { hours: minutes / 60 })}
+                </Pill>
+              ))}
+            </div>
             <Field
               label={t("price")}
               hint={t("priceHint")}

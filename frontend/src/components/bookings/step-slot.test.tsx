@@ -23,7 +23,7 @@ const MUHURAT = {
 };
 const slot = (startsAt: string, over = {}) => ({
   startsAt,
-  endsAt: startsAt,
+  endsAt: new Date(new Date(startsAt).getTime() + 60 * 60_000).toISOString(),
   available: true,
   muhurat: null,
   ...over,
@@ -57,7 +57,7 @@ describe("StepSlot calendar", () => {
 });
 
 describe("StepSlot Shubh Muhurat", () => {
-  it("sets muhurat times apart in a highlighted, named group with the +6% price", async () => {
+  it("sets muhurat times apart in a highlighted, named group, with no percentage shown", async () => {
     setup([
       slot("2026-12-16T04:30:00.000Z"), // 10:00 am
       slot("2026-12-16T06:10:00.000Z", { muhurat: MUHURAT }), // 11:40 am
@@ -65,16 +65,19 @@ describe("StepSlot Shubh Muhurat", () => {
     ]);
     const group = await screen.findByTestId("muhurat-group");
     expect(within(group).getByText("Shubh Muhurat: Abhijit Muhurat")).toBeVisible();
-    expect(within(group).getByText(/Prices for these times are 6% higher/)).toBeVisible();
+    expect(within(group).getByText(/The price for these times is higher/)).toBeVisible();
+    // the percentage is an admin matter: customers never see it
+    expect(within(group).queryByText(/%/)).toBeNull();
+    expect(screen.queryByText(/\+\s?6/)).toBeNull();
     const inGroup = within(group).getAllByRole("button");
     expect(inGroup).toHaveLength(2);
     expect(inGroup[0]).toHaveAccessibleName(
-      "11:40 am, Shubh Muhurat Abhijit Muhurat, price 6% higher",
+      "11:40 am – 12:40 pm, Shubh Muhurat Abhijit Muhurat",
     );
     expect(inGroup[0]).toHaveAttribute("data-muhurat", "true");
-    // the regular time stays outside the group, under its own heading, with no premium mark
+    // the regular time stays outside the group, under its own heading
     expect(screen.getByRole("heading", { name: "Other times" })).toBeVisible();
-    const regular = screen.getByRole("button", { name: "10:00 am" });
+    const regular = screen.getByRole("button", { name: "10:00 am – 11:00 am" });
     expect(group).not.toContainElement(regular);
     expect(regular).not.toHaveAttribute("data-muhurat");
   });
@@ -83,14 +86,14 @@ describe("StepSlot Shubh Muhurat", () => {
     const user = userEvent.setup();
     const { onChange } = setup([slot("2026-12-16T06:10:00.000Z", { muhurat: MUHURAT })]);
     await user.click(
-      await screen.findByRole("button", { name: /11:40 am, Shubh Muhurat/ }),
+      await screen.findByRole("button", { name: /11:40 am – 12:40 pm, Shubh Muhurat/ }),
     );
     expect(onChange).toHaveBeenCalledWith({ slotStartsAt: "2026-12-16T06:10:00.000Z" });
   });
 
   it("shows no muhurat group and no 'Other times' heading when there is none", async () => {
     setup([slot("2026-12-16T04:30:00.000Z")]);
-    await screen.findByRole("button", { name: "10:00 am" });
+    await screen.findByRole("button", { name: "10:00 am – 11:00 am" });
     expect(screen.queryByTestId("muhurat-group")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Other times" })).toBeNull();
   });
@@ -98,7 +101,28 @@ describe("StepSlot Shubh Muhurat", () => {
   it("an unavailable muhurat time is disabled", async () => {
     setup([slot("2026-12-16T06:10:00.000Z", { muhurat: MUHURAT, available: false })]);
     expect(
-      await screen.findByRole("button", { name: "11:40 am, not available" }),
+      await screen.findByRole("button", { name: "11:40 am – 12:40 pm, not available" }),
     ).toBeDisabled();
+  });
+});
+
+describe("StepSlot slot length follows the puja duration", () => {
+  it("shows one-hour ranges for a 1-hour puja", async () => {
+    setup([slot("2026-12-16T04:30:00.000Z")]);
+    expect(await screen.findByTestId("slot-length")).toHaveTextContent(
+      "Each time slot is for a 1 hr puja.",
+    );
+    expect(screen.getByRole("button", { name: "10:00 am – 11:00 am" })).toBeVisible();
+  });
+
+  it("shows two-hour ranges for a 2-hour puja", async () => {
+    setup([slot("2026-12-16T04:30:00.000Z", { endsAt: "2026-12-16T06:30:00.000Z" })]);
+    expect(await screen.findByTestId("slot-length")).toHaveTextContent("a 2 hr puja");
+    expect(screen.getByRole("button", { name: "10:00 am – 12:00 pm" })).toBeVisible();
+  });
+
+  it("words a 90-minute puja as 1 hr 30 min", async () => {
+    setup([slot("2026-12-16T04:30:00.000Z", { endsAt: "2026-12-16T06:00:00.000Z" })]);
+    expect(await screen.findByTestId("slot-length")).toHaveTextContent("1 hr 30 min");
   });
 });
