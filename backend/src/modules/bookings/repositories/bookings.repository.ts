@@ -1,7 +1,7 @@
 import type { BookingMode, BookingStatus } from '../../../db/schema/bookings.js';
 import type { PricingConfigData, RefundPolicyData } from '../pricing/config.js';
 import type { PricingConfigSnapshot, Quote } from '../pricing/price-quote.js';
-import type { CityBandInput, FestivalSurgeInput } from '../pricing/config.js';
+import type { CityBandInput, FestivalSurgeInput, ShubhMuhuratInput } from '../pricing/config.js';
 import type {
   AdminBookingListQuery,
   BookingEventRecord,
@@ -11,6 +11,7 @@ import type {
   BookingRecord,
   CityBandRecord,
   FestivalSurgeRecord,
+  ShubhMuhuratRecord,
   CreditNoteDraft,
   CreditNoteIssueContext,
   CreditNoteRecord,
@@ -472,6 +473,24 @@ export interface BookingsRepository {
     actorId: string,
     audit: AuditBuilder<FestivalSurgeRecord>,
   ): Promise<CrudResult<FestivalSurgeRecord, 'not_found'>>;
+
+  listShubhMuhurats(pujaTypeId?: string): Promise<ShubhMuhuratRecord[]>;
+  createShubhMuhuratAudited(
+    input: ShubhMuhuratInput,
+    actorId: string,
+    audit: AuditBuilder<ShubhMuhuratRecord>,
+  ): Promise<CrudResult<ShubhMuhuratRecord, 'bad_reference'>>;
+  updateShubhMuhuratAudited(
+    id: string,
+    patch: Partial<Omit<ShubhMuhuratInput, 'pujaTypeId'>> & { active?: boolean },
+    actorId: string,
+    audit: AuditBuilder<ShubhMuhuratRecord>,
+  ): Promise<CrudResult<ShubhMuhuratRecord, 'not_found'>>;
+  deleteShubhMuhuratAudited(
+    id: string,
+    actorId: string,
+    audit: AuditBuilder<ShubhMuhuratRecord>,
+  ): Promise<CrudResult<ShubhMuhuratRecord, 'not_found'>>;
 }
 
 export type { BookingMode, BookingStatus };

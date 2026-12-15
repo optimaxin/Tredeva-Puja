@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   and,
+  gt,
   asc,
   desc,
   eq,
@@ -31,6 +32,7 @@ import {
   creditNoteCounters,
   creditNotes,
   festivalSurges,
+  shubhMuhurats,
   invoiceCounters,
   invoices,
   outbox,
@@ -63,6 +65,7 @@ import {
   refundPolicyDataSchema,
   type CityBandInput,
   type FestivalSurgeInput,
+  type ShubhMuhuratInput,
   type PricingConfigData,
   type RefundPolicyData,
 } from '../pricing/config.js';
@@ -105,6 +108,7 @@ import type {
   CreditNoteIssueContext,
   CreditNoteRecord,
   FestivalSurgeRecord,
+  ShubhMuhuratRecord,
   HoldingBooking,
   InvoiceDraft,
   InvoiceRecord,
@@ -362,6 +366,17 @@ const toSurge = (r: typeof festivalSurges.$inferSelect): FestivalSurgeRecord => 
   multiplierBps: r.multiplierBps,
   pujaTypeId: r.pujaTypeId,
   categoryId: r.categoryId,
+  active: r.active,
+});
+
+const toMuhurat = (r: typeof shubhMuhurats.$inferSelect): ShubhMuhuratRecord => ({
+  id: r.id,
+  pujaTypeId: r.pujaTypeId,
+  nameEn: r.nameEn,
+  nameHi: r.nameHi,
+  startsAt: r.startsAt.toISOString(),
+  endsAt: r.endsAt.toISOString(),
+  premiumBps: r.premiumBps,
   active: r.active,
 });
 
@@ -1632,10 +1647,15 @@ export class DrizzleBookingsRepository implements BookingsRepository {
   }
 
   private async activePricingOn(db: Q): Promise<PricingConfigSnapshot> {
-    const [record, bands, surges] = await Promise.all([
+    const [record, bands, surges, muhurats] = await Promise.all([
       this.activePricingRecordOn(db),
       db.select().from(cityBands).where(eq(cityBands.active, true)),
       db.select().from(festivalSurges).where(eq(festivalSurges.active, true)),
+      // Only muhurats that have not ended yet: past ones can never match a bookable slot.
+      db
+        .select()
+        .from(shubhMuhurats)
+        .where(and(eq(shubhMuhurats.active, true), gt(shubhMuhurats.endsAt, sql`now()`))),
     ]);
     return {
       version: record.version,
@@ -1643,6 +1663,7 @@ export class DrizzleBookingsRepository implements BookingsRepository {
       data: record.data,
       cityBands: bands.map(toBand),
       festivalSurges: surges.map(toSurge),
+      shubhMuhurats: muhurats.map(toMuhurat),
     };
   }
 
@@ -1876,6 +1897,89 @@ export class DrizzleBookingsRepository implements BookingsRepository {
       const [row] = await tx.delete(festivalSurges).where(eq(festivalSurges.id, id)).returning();
       if (!row) return { ok: false as const, reason: 'not_found' as const };
       const before = toSurge(row);
+      await this.insertAudit(tx, actorId, audit(before, null));
+      return { ok: true as const, value: before };
+    });
+  }
+
+  // ----------------------------------------------------------------- Shubh Muhurat
+  async listShubhMuhurats(pujaTypeId?: string) {
+    const rows = await this.db
+      .select()
+      .from(shubhMuhurats)
+      .where(pujaTypeId ? eq(shubhMuhurats.pujaTypeId, pujaTypeId) : undefined)
+      .orderBy(asc(shubhMuhurats.startsAt), asc(shubhMuhurats.id));
+    return rows.map(toMuhurat);
+  }
+
+  async createShubhMuhuratAudited(
+    input: ShubhMuhuratInput,
+    actorId: string,
+    audit: AuditBuilder<ShubhMuhuratRecord>,
+  ): Promise<CrudResult<ShubhMuhuratRecord, 'bad_reference'>> {
+    try {
+      return await this.db.transaction(async (tx) => {
+        const [row] = await tx
+          .insert(shubhMuhurats)
+          .values({
+            ...input,
+            startsAt: new Date(input.startsAt),
+            endsAt: new Date(input.endsAt),
+          })
+          .returning();
+        if (!row) throw new Error('shubh muhurat insert returned no row');
+        const after = toMuhurat(row);
+        await this.insertAudit(tx, actorId, audit(null, after));
+        return { ok: true as const, value: after };
+      });
+    } catch (err) {
+      if (isForeignKeyViolation(err)) return { ok: false, reason: 'bad_reference' };
+      throw err;
+    }
+  }
+
+  async updateShubhMuhuratAudited(
+    id: string,
+    patch: Partial<Omit<ShubhMuhuratInput, 'pujaTypeId'>> & { active?: boolean },
+    actorId: string,
+    audit: AuditBuilder<ShubhMuhuratRecord>,
+  ): Promise<CrudResult<ShubhMuhuratRecord, 'not_found'>> {
+    return this.db.transaction(async (tx) => {
+      const [before] = await tx
+        .select()
+        .from(shubhMuhurats)
+        .where(eq(shubhMuhurats.id, id))
+        .for('update');
+      if (!before) return { ok: false as const, reason: 'not_found' as const };
+      const { startsAt, endsAt, ...rest } = strip(patch);
+      const set = {
+        ...rest,
+        ...(startsAt ? { startsAt: new Date(startsAt) } : {}),
+        ...(endsAt ? { endsAt: new Date(endsAt) } : {}),
+      };
+      const [row] =
+        Object.keys(set).length > 0
+          ? await tx
+              .update(shubhMuhurats)
+              .set({ ...set, updatedAt: new Date() })
+              .where(eq(shubhMuhurats.id, id))
+              .returning()
+          : [before];
+      const after = toMuhurat(row!);
+      await this.insertAudit(tx, actorId, audit(toMuhurat(before), after));
+      return { ok: true as const, value: after };
+    });
+  }
+
+  async deleteShubhMuhuratAudited(
+    id: string,
+    actorId: string,
+    audit: AuditBuilder<ShubhMuhuratRecord>,
+  ): Promise<CrudResult<ShubhMuhuratRecord, 'not_found'>> {
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx.delete(shubhMuhurats).where(eq(shubhMuhurats.id, id)).returning();
+      if (!row) return { ok: false as const, reason: 'not_found' as const };
+      const before = toMuhurat(row);
       await this.insertAudit(tx, actorId, audit(before, null));
       return { ok: true as const, value: before };
     });

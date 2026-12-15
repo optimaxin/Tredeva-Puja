@@ -24,9 +24,15 @@ import { useLocale } from "next-intl";
 import { formatDateTimeIst } from "@/lib/bookings/time";
 import { cn } from "@/lib/utils";
 import { ConfigEditor } from "./config-editor";
-import { CityBandsPanel, FestivalSurgesPanel } from "./pricing-tables";
+import { CityBandsPanel, FestivalSurgesPanel, ShubhMuhuratPanel } from "./pricing-tables";
 
-const TABS = ["config", "refundPolicy", "cityBands", "festivalSurges"] as const;
+const TABS = [
+  "config",
+  "refundPolicy",
+  "cityBands",
+  "festivalSurges",
+  "shubhMuhurat",
+] as const;
 type Tab = (typeof TABS)[number];
 
 /** Shown on every tab while an active config row is still a seeded placeholder. */
@@ -256,7 +262,7 @@ function ConfigTab({
   );
 }
 
-/** /admin/pricing: pricing config, refund policy, city bands, festival surges (`pricing.manage`). */
+/** /admin/pricing: pricing config, refund policy, city bands, festival surges, Shubh Muhurat (`pricing.manage`). */
 export function PricingAdmin() {
   const t = useTranslations("admin.pricing");
   const baseId = useId();
@@ -327,6 +333,7 @@ export function PricingAdmin() {
         ) : null}
         {tab === "cityBands" ? <CityBandsPanel /> : null}
         {tab === "festivalSurges" ? <FestivalSurgesPanel /> : null}
+        {tab === "shubhMuhurat" ? <ShubhMuhuratPanel /> : null}
       </div>
     </div>
   );

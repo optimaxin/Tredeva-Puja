@@ -10,6 +10,7 @@ import { BOOKINGS_DEFAULT_LIMIT, BOOKINGS_MAX_LIMIT } from '../constants.js';
 import {
   cityBandInputSchema,
   festivalSurgeInputSchema,
+  shubhMuhuratInputSchema,
   pricingConfigDataSchema,
   refundPolicyDataSchema,
 } from '../pricing/config.js';
@@ -121,7 +122,7 @@ export type VerifyPaymentBody = z.infer<typeof verifyPaymentSchema>;
 
 // ----------------------------------------------------------------------------- customer: responses
 export const quoteLineSchema = z.object({
-  code: z.enum(['base', 'tier', 'urgency', 'time_of_day', 'festival', 'city_band']),
+  code: z.enum(['base', 'tier', 'urgency', 'time_of_day', 'festival', 'muhurat', 'city_band']),
   labelEn: z.string(),
   labelHi: z.string(),
   amountPaise: z.number().int(),
@@ -139,9 +140,24 @@ export const quoteSchema = z.object({
   expiresAt: z.string(),
 });
 
+export const slotMuhuratSchema = z.object({
+  id: z.uuid(),
+  nameEn: z.string(),
+  nameHi: z.string().nullable(),
+  /** Price increase in basis points (600 = +6 %). */
+  premiumBps: z.number().int(),
+});
 export const slotsResponseSchema = z.object({
   date: z.string(),
-  slots: z.array(z.object({ startsAt: z.string(), endsAt: z.string(), available: z.boolean() })),
+  slots: z.array(
+    z.object({
+      startsAt: z.string(),
+      endsAt: z.string(),
+      available: z.boolean(),
+      /** Set when the slot starts inside a Shubh Muhurat window of this puja. */
+      muhurat: slotMuhuratSchema.nullable(),
+    }),
+  ),
 });
 
 export const bookingSummarySchema = z.object({
@@ -249,7 +265,12 @@ export const bookingDetailSchema = bookingSummarySchema.extend({
       nameEn: z.string(),
       nameHi: z.string(),
       items: z.array(
-        z.object({ nameEn: z.string(), nameHi: z.string(), qty: z.number().int(), unit: z.string() }),
+        z.object({
+          nameEn: z.string(),
+          nameHi: z.string(),
+          qty: z.number().int(),
+          unit: z.string(),
+        }),
       ),
       status: z.enum(['pending', 'collected']),
     })
@@ -425,6 +446,32 @@ export const updateFestivalSurgeSchema = z
   })
   .refine((p) => Object.keys(p).length > 0, 'nothing to change');
 export type UpdateFestivalSurgeBody = z.infer<typeof updateFestivalSurgeSchema>;
+
+// ----------------------------------------------------------------------------- admin: Shubh Muhurat
+export const shubhMuhuratSchema = z.object({
+  id: z.uuid(),
+  pujaTypeId: z.uuid(),
+  nameEn: z.string(),
+  nameHi: z.string().nullable(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  premiumBps: z.number().int(),
+  active: z.boolean(),
+});
+export const shubhMuhuratListSchema = z.object({ items: z.array(shubhMuhuratSchema) });
+export const shubhMuhuratQuerySchema = z.strictObject({ pujaTypeId: z.uuid().optional() });
+export const createShubhMuhuratSchema = shubhMuhuratInputSchema;
+export const updateShubhMuhuratSchema = z
+  .strictObject({
+    nameEn: z.string().trim().min(1).max(120).optional(),
+    nameHi: z.string().trim().min(1).max(120).nullable().optional(),
+    startsAt: z.iso.datetime({ offset: true }).optional(),
+    endsAt: z.iso.datetime({ offset: true }).optional(),
+    premiumBps: z.number().int().min(0).max(3000).optional(),
+    active: z.boolean().optional(),
+  })
+  .refine((p) => Object.keys(p).length > 0, 'nothing to change');
+export type UpdateShubhMuhuratBody = z.infer<typeof updateShubhMuhuratSchema>;
 
 // ----------------------------------------------------------------------------- admin: payment webhooks (5b)
 export const WEBHOOK_STATUSES = ['pending', 'failed', 'dead'] as const;

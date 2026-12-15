@@ -82,6 +82,8 @@ export const cityBandExists = () =>
   err(HttpStatus.CONFLICT, 'CITY_BAND_EXISTS', 'An active band already uses this match');
 export const surgeNotFound = () =>
   err(HttpStatus.NOT_FOUND, 'FESTIVAL_SURGE_NOT_FOUND', 'Festival surge not found');
+export const muhuratNotFound = () =>
+  err(HttpStatus.NOT_FOUND, 'SHUBH_MUHURAT_NOT_FOUND', 'Shubh Muhurat not found');
 export const badReference = (what: string) =>
   err(HttpStatus.BAD_REQUEST, 'BAD_REFERENCE', `Unknown ${what}`);
 export const validationError = (message: string, details?: unknown) =>

@@ -1,5 +1,12 @@
 import { PUJA_ID, NOW, pricingInput, snapshot } from '../testing/fixtures.js';
-import { divRound, mulBps, priceQuote, selectCityBand, type CityBandRule } from './price-quote.js';
+import {
+  divRound,
+  mulBps,
+  priceQuote,
+  selectCityBand,
+  type CityBandRule,
+  type ShubhMuhuratRule,
+} from './price-quote.js';
 
 const at = (iso: string) => new Date(iso);
 const codes = (q: ReturnType<typeof priceQuote>) => q.lines.map((l) => l.code);
@@ -402,5 +409,74 @@ describe('priceQuote properties (200 generated inputs)', () => {
       const b = priceQuote({ ...input, basePricePaise: input.basePricePaise + 1 }, cfg).totalPaise;
       expect(b).toBeGreaterThanOrEqual(a);
     }
+  });
+});
+
+describe('Shubh Muhurat (+6 % high-demand price)', () => {
+  const muhurat = (over: Partial<ShubhMuhuratRule> = {}): ShubhMuhuratRule => ({
+    id: 'm1',
+    pujaTypeId: PUJA_ID,
+    nameEn: 'Abhijit Muhurat',
+    nameHi: 'अभिजित मुहूर्त',
+    startsAt: '2026-12-06T04:00:00.000Z',
+    endsAt: '2026-12-06T05:00:00.000Z', // scheduledFor (04:30Z) is inside
+    premiumBps: 600,
+    ...over,
+  });
+
+  it('adds exactly 6 % to the price of a slot inside the window', () => {
+    const plain = priceQuote(pricingInput(), snapshot());
+    const q = priceQuote(pricingInput(), snapshot({ shubhMuhurats: [muhurat()] }));
+    expect(amount(q, 'muhurat')).toBe(6_000); // 6 % of 100000
+    expect(q.totalPaise).toBe(plain.totalPaise + 6_000);
+    expect(q.lines.find((l) => l.code === 'muhurat')?.meta).toMatchObject({
+      muhuratId: 'm1',
+      premiumBps: 600,
+    });
+  });
+
+  it('applies on subtotal + festival, before the city band', () => {
+    const surge = {
+      id: 's1',
+      name: 'Diwali',
+      startsOn: '2026-12-06',
+      endsOn: '2026-12-06',
+      multiplierBps: 12_000,
+      pujaTypeId: null,
+      categoryId: null,
+    };
+    const q = priceQuote(
+      pricingInput(),
+      snapshot({ festivalSurges: [surge], shubhMuhurats: [muhurat()] }),
+    );
+    expect(amount(q, 'festival')).toBe(20_000);
+    expect(amount(q, 'muhurat')).toBe(7_200); // 6 % of 120000
+    expect(codes(q).indexOf('muhurat')).toBeGreaterThan(codes(q).indexOf('festival'));
+  });
+
+  it('does not apply to another puja, outside the window, or at the exclusive end', () => {
+    const inputs = [
+      snapshot({ shubhMuhurats: [muhurat({ pujaTypeId: 'other' })] }),
+      snapshot({
+        shubhMuhurats: [
+          muhurat({ startsAt: '2026-12-06T05:00:00.000Z', endsAt: '2026-12-06T06:00:00.000Z' }),
+        ],
+      }),
+      snapshot({
+        shubhMuhurats: [
+          muhurat({ startsAt: '2026-12-06T03:00:00.000Z', endsAt: '2026-12-06T04:30:00.000Z' }),
+        ],
+      }),
+    ];
+    for (const cfg of inputs)
+      expect(codes(priceQuote(pricingInput(), cfg))).not.toContain('muhurat');
+  });
+
+  it('honours a custom premium', () => {
+    const q = priceQuote(
+      pricingInput(),
+      snapshot({ shubhMuhurats: [muhurat({ premiumBps: 1000 })] }),
+    );
+    expect(amount(q, 'muhurat')).toBe(10_000);
   });
 });

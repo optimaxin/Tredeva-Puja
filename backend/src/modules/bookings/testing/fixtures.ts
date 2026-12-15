@@ -40,6 +40,7 @@ export const snapshot = (over: Partial<PricingConfigSnapshot> = {}): PricingConf
   data: placeholderPricingData(),
   cityBands: [{ matchType: 'default', matchValue: '*', band: 'B', multiplierBps: 10_000 }],
   festivalSurges: [],
+  shubhMuhurats: [],
   ...over,
 });
 

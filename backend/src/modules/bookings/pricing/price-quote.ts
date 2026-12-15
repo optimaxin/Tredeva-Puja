@@ -14,7 +14,8 @@ import { normaliseCity, windowHours, type PricingConfigData } from './config.js'
  * All amounts are integer paise, percentages are basis points (10000 = 100 %). Rounding is half-up to the nearest
  * paisa, ONCE per line, never accumulated. Order (part of the contract, covered by golden tests):
  *   base; tier, urgency, time of day (each on the BASE, not compounded); subtotal = sum so far;
- *   festival = subtotal x (highest surge - 1); city band = (subtotal + festival) x (band - 1); total = sum of lines.
+ *   festival = subtotal x (highest surge - 1); Shubh Muhurat = (subtotal + festival) x premium (default +6 %);
+ *   city band = (subtotal + festival + muhurat) x (band - 1); total = sum of lines.
  * Online bookings skip tier and city band. GST is inclusive: taxable = round(total x 10000 / (10000 + gstBps)).
  */
 
@@ -54,6 +55,35 @@ export interface FestivalSurgeRule {
   categoryId: string | null;
 }
 
+/** An admin-defined auspicious window for one puja; a slot starting inside it is priced `premiumBps` higher. */
+export interface ShubhMuhuratRule {
+  id: string;
+  pujaTypeId: string;
+  nameEn: string;
+  nameHi: string | null;
+  /** ISO instants; the window is [startsAt, endsAt). */
+  startsAt: string;
+  endsAt: string;
+  premiumBps: number;
+}
+
+/** The active muhurat of `pujaTypeId` that contains `at`, or null. Shared by the quote and the slot list. */
+export function findMuhurat(
+  muhurats: readonly ShubhMuhuratRule[],
+  pujaTypeId: string,
+  at: Date,
+): ShubhMuhuratRule | null {
+  const t = at.getTime();
+  return (
+    muhurats.find(
+      (m) =>
+        m.pujaTypeId === pujaTypeId &&
+        new Date(m.startsAt).getTime() <= t &&
+        t < new Date(m.endsAt).getTime(),
+    ) ?? null
+  );
+}
+
 export interface PricingConfigSnapshot {
   version: number;
   isPlaceholder: boolean;
@@ -62,9 +92,12 @@ export interface PricingConfigSnapshot {
   cityBands: CityBandRule[];
   /** Active rows only. */
   festivalSurges: FestivalSurgeRule[];
+  /** Active rows only. */
+  shubhMuhurats: ShubhMuhuratRule[];
 }
 
-export type QuoteLineCode = 'base' | 'tier' | 'urgency' | 'time_of_day' | 'festival' | 'city_band';
+export type QuoteLineCode =
+  'base' | 'tier' | 'urgency' | 'time_of_day' | 'festival' | 'muhurat' | 'city_band';
 
 export interface QuoteLine {
   code: QuoteLineCode;
@@ -101,6 +134,7 @@ const LABELS: Record<QuoteLineCode, { en: string; hi: string }> = {
   urgency: { en: 'Short-notice booking', hi: 'अल्प सूचना बुकिंग' },
   time_of_day: { en: 'Early-morning / late-night slot', hi: 'प्रातः / रात्रि का समय' },
   festival: { en: 'Festival-season surcharge', hi: 'पर्व-काल अधिभार' },
+  muhurat: { en: 'Shubh Muhurat (high demand)', hi: 'शुभ मुहूर्त (अधिक माँग)' },
   city_band: { en: 'City adjustment', hi: 'शहर के अनुसार समायोजन' },
 };
 
@@ -213,11 +247,23 @@ export function priceQuote(input: PricingInput, config: PricingConfigSnapshot): 
     });
   }
 
-  // 7. city band (offline only), applied to subtotal + festival
+  // 6b. Shubh Muhurat: the slot starts inside an admin-defined auspicious window of this puja (high demand).
+  // Applied to subtotal + festival so the customer pays exactly premiumBps (default 6 %) more than without it.
+  const muhurat = findMuhurat(config.shubhMuhurats, input.pujaTypeId, input.scheduledFor);
+  const muhuratAmount = muhurat ? mulBps(subtotal + festival, muhurat.premiumBps) : 0;
+  if (muhurat) {
+    push('muhurat', muhuratAmount, {
+      muhuratId: muhurat.id,
+      name: muhurat.nameEn,
+      premiumBps: muhurat.premiumBps,
+    });
+  }
+
+  // 7. city band (offline only), applied to subtotal + festival + muhurat
   if (offline) {
     const { rule, matchedBy } = selectCityBand(config.cityBands, input.cityKey);
     if (matchedBy === 'default' || matchedBy === 'built_in') flags.push('city_band_default');
-    push('city_band', mulBps(subtotal + festival, rule.multiplierBps - BPS), {
+    push('city_band', mulBps(subtotal + festival + muhuratAmount, rule.multiplierBps - BPS), {
       band: rule.band,
       multiplierBps: rule.multiplierBps,
       matchedBy,

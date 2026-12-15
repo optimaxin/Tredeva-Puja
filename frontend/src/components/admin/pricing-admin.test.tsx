@@ -19,8 +19,11 @@ const api = vi.hoisted(() => ({
     saveRefundPolicy: vi.fn(),
     cityBands: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
     festivalSurges: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
+    shubhMuhurats: { list: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
   },
+  pujas: vi.fn(),
 }));
+vi.mock("@/lib/api/catalog-lookup", () => ({ catalogLookupApi: { pujas: api.pujas } }));
 vi.mock("@/lib/api/admin-bookings", async (importOriginal) => ({
   ...(await importOriginal<typeof AdminModule>()),
   adminBookingsApi: api,
@@ -99,6 +102,8 @@ beforeEach(() => {
   api.pricing.getRefundPolicy.mockResolvedValue(policy({ isPlaceholder: false }));
   api.pricing.cityBands.list.mockResolvedValue([]);
   api.pricing.festivalSurges.list.mockResolvedValue([]);
+  api.pricing.shubhMuhurats.list.mockResolvedValue([]);
+  api.pujas.mockResolvedValue([{ id: "p1", nameEn: "Satyanarayan Puja" }]);
 });
 
 describe("PricingAdmin", () => {
@@ -463,5 +468,42 @@ describe("PricingAdmin", () => {
         active: true,
       }),
     );
+  });
+
+  it("creates a Shubh Muhurat from IST wall-clock with the default +6% premium", async () => {
+    const user = userEvent.setup();
+    api.pricing.shubhMuhurats.create.mockResolvedValue({});
+    renderWithIntl(<PricingAdmin />);
+    await user.click(await screen.findByRole("tab", { name: "Shubh Muhurat" }));
+    await user.click(await screen.findByRole("button", { name: "Add a Shubh Muhurat" }));
+    await user.selectOptions(await screen.findByLabelText(/^Puja/), "p1");
+    await user.type(screen.getByLabelText(/^Muhurat name(?! in)/), "Abhijit Muhurat");
+    await user.type(screen.getByLabelText(/^Date/), "2026-12-20");
+    await user.type(screen.getByLabelText(/^From/), "11:40");
+    await user.type(screen.getByLabelText(/^Until/), "12:30");
+    expect(screen.getByLabelText(/Price increase/)).toHaveValue("6");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(api.pricing.shubhMuhurats.create).toHaveBeenCalledWith({
+        pujaTypeId: "p1",
+        nameEn: "Abhijit Muhurat",
+        nameHi: null,
+        startsAt: "2026-12-20T11:40:00+05:30",
+        endsAt: "2026-12-20T12:30:00+05:30",
+        premiumBps: 600,
+      }),
+    );
+  });
+
+  it("refuses a muhurat whose end is before its start", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<PricingAdmin />);
+    await user.click(await screen.findByRole("tab", { name: "Shubh Muhurat" }));
+    await user.click(await screen.findByRole("button", { name: "Add a Shubh Muhurat" }));
+    await user.type(screen.getByLabelText(/^Date/), "2026-12-20");
+    await user.type(screen.getByLabelText(/^From/), "12:30");
+    await user.type(screen.getByLabelText(/^Until/), "11:40");
+    expect(await screen.findByText(/within 24 hours/)).toBeVisible();
+    expect(api.pricing.shubhMuhurats.create).not.toHaveBeenCalled();
   });
 });

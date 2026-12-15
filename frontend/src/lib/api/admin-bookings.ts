@@ -207,6 +207,23 @@ export interface FestivalSurge {
 export type FestivalSurgeCreate = Omit<FestivalSurge, "id" | "active">;
 export type FestivalSurgePatch = Partial<Omit<FestivalSurge, "id">>;
 
+/** An auspicious window of one puja: slots starting inside it are highlighted and priced `premiumBps` higher. */
+export interface ShubhMuhurat {
+  id: string;
+  pujaTypeId: string;
+  nameEn: string;
+  nameHi: string | null;
+  /** ISO instants; the window is [startsAt, endsAt). */
+  startsAt: string;
+  endsAt: string;
+  /** 600 = +6 % */
+  premiumBps: number;
+  active: boolean;
+}
+export type ShubhMuhuratCreate = Omit<ShubhMuhurat, "id" | "active">;
+/** PATCH body: the puja cannot change. */
+export type ShubhMuhuratPatch = Partial<Omit<ShubhMuhurat, "id" | "pujaTypeId">>;
+
 export function createAdminBookingsApi(options: ApiOptions = {}) {
   const send = createSender(options);
   const pricing = "/admin/pricing";
@@ -271,6 +288,9 @@ export function createAdminBookingsApi(options: ApiOptions = {}) {
       cityBands: crud<CityBand, CityBandCreate, CityBandPatch>(`${pricing}/city-bands`),
       festivalSurges: crud<FestivalSurge, FestivalSurgeCreate, FestivalSurgePatch>(
         `${pricing}/festival-surges`,
+      ),
+      shubhMuhurats: crud<ShubhMuhurat, ShubhMuhuratCreate, ShubhMuhuratPatch>(
+        `${pricing}/shubh-muhurats`,
       ),
     },
   };

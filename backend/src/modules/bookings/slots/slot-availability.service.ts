@@ -10,6 +10,7 @@ import {
 } from '../constants.js';
 import { addIstDays, istInstant, istParts } from '../ist.js';
 import { normaliseCity } from '../pricing/config.js';
+import { findMuhurat } from '../pricing/price-quote.js';
 import {
   BOOKINGS_REPOSITORY,
   type BookingsRepository,
@@ -120,7 +121,17 @@ export class SlotAvailabilityService {
       holds: options.holds ?? 'all',
       ignoreLeadTime: options.ignoreLeadTime,
     });
-    return { slots, candidateCount: candidates.length };
+    // Highlight (and later price) the slots that start inside an admin-defined Shubh Muhurat of this puja.
+    const marked = slots.map((slot) => {
+      const m = findMuhurat(pricing.shubhMuhurats, subject.pujaTypeId, new Date(slot.startsAt));
+      return {
+        ...slot,
+        muhurat: m
+          ? { id: m.id, nameEn: m.nameEn, nameHi: m.nameHi, premiumBps: m.premiumBps }
+          : null,
+      };
+    });
+    return { slots: marked, candidateCount: candidates.length };
   }
 
   // ------------------------------------------------------------------ Redis cache (optional)

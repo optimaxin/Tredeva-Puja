@@ -173,6 +173,32 @@ export const festivalSurges = pgTable(
   ],
 );
 
+export const shubhMuhurats = pgTable(
+  'shubh_muhurats',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    pujaTypeId: uuid('puja_type_id')
+      .notNull()
+      .references(() => pujaTypes.id, { onDelete: 'cascade' }),
+    nameEn: text('name_en').notNull(),
+    nameHi: text('name_hi'),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    premiumBps: integer('premium_bps').notNull().default(600),
+    active: boolean('active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('shubh_muhurats_lookup_idx')
+      .on(t.pujaTypeId, t.startsAt)
+      .where(sql`${t.active}`),
+    check('shubh_muhurats_window_check', sql`${t.endsAt} > ${t.startsAt}`),
+    check('shubh_muhurats_length_check', sql`${t.endsAt} - ${t.startsAt} <= interval '1 day'`),
+    check('shubh_muhurats_premium_check', sql`${t.premiumBps} between 0 and 3000`),
+  ],
+);
+
 export const bookings = pgTable(
   'bookings',
   {
@@ -520,3 +546,4 @@ export type PricingConfigRow = typeof pricingConfig.$inferSelect;
 export type RefundPolicyRow = typeof refundPolicy.$inferSelect;
 export type CityBandRow = typeof cityBands.$inferSelect;
 export type FestivalSurgeRow = typeof festivalSurges.$inferSelect;
+export type ShubhMuhuratRow = typeof shubhMuhurats.$inferSelect;

@@ -29,7 +29,14 @@ export type BookingMode = "offline" | "online";
 export type PanditTier = "standard" | "senior";
 
 export interface QuoteLine {
-  code: "base" | "tier" | "urgency" | "time_of_day" | "festival" | "city_band";
+  code:
+    | "base"
+    | "tier"
+    | "urgency"
+    | "time_of_day"
+    | "festival"
+    | "muhurat"
+    | "city_band";
   labelEn: string;
   labelHi: string;
   amountPaise: number;
@@ -124,6 +131,16 @@ export interface Slot {
   endsAt: string;
   /** A boolean only: the number of pandits is never exposed. */
   available: boolean;
+  /** Set when the slot starts inside a Shubh Muhurat window of this puja (priced `premiumBps` higher). */
+  muhurat: SlotMuhurat | null;
+}
+
+export interface SlotMuhurat {
+  id: string;
+  nameEn: string;
+  nameHi: string | null;
+  /** Price increase in basis points: 600 = +6 %. */
+  premiumBps: number;
 }
 
 export interface SlotsResponse {

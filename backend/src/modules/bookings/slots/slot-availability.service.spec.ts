@@ -33,6 +33,28 @@ const subject = (k: ReturnType<typeof createBookingsKit>, over = {}) => ({
 });
 
 describe('SlotAvailabilityService', () => {
+  it('marks slots that start inside a Shubh Muhurat of this puja, and no other slot', async () => {
+    const k = createBookingsKit();
+    k.repo.seedPandit({ specializations: [SLUG] });
+    k.repo.muhurats.push({
+      id: '33333333-3333-4333-8333-333333333333',
+      pujaTypeId: k.puja.id,
+      nameEn: 'Abhijit Muhurat',
+      nameHi: null,
+      startsAt: SLOT_ISO,
+      endsAt: new Date(new Date(SLOT_ISO).getTime() + 60 * 60_000).toISOString(),
+      premiumBps: 600,
+      active: true,
+    });
+    const res = await k.slots.listSlots(subject(k), '2026-12-03');
+    const marked = res.slots.filter((s) => s.muhurat);
+    expect(marked.length).toBeGreaterThan(0);
+    expect(marked.every((s) => s.muhurat?.nameEn === 'Abhijit Muhurat')).toBe(true);
+    expect(marked[0]?.startsAt).toBe(SLOT_ISO);
+    expect(marked[0]?.muhurat?.premiumBps).toBe(600);
+    expect(res.slots.filter((s) => !s.muhurat).length).toBe(res.slots.length - marked.length);
+  });
+
   it('works without Redis (null client)', async () => {
     const k = createBookingsKit();
     k.repo.seedPandit({ specializations: [SLUG] });

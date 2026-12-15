@@ -7,6 +7,8 @@ import type {
   PutRefundPolicyBody,
   UpdateCityBandBody,
   UpdateFestivalSurgeBody,
+  UpdateShubhMuhuratBody,
+  shubhMuhuratSchema,
   cityBandSchema,
   festivalSurgeSchema,
   pricingConfigResponseSchema,
@@ -18,8 +20,9 @@ import {
   cityBandNotFound,
   surgeNotFound,
   validationError,
+  muhuratNotFound,
 } from './errors.js';
-import type { CityBandInput, FestivalSurgeInput } from './pricing/config.js';
+import type { CityBandInput, FestivalSurgeInput, ShubhMuhuratInput } from './pricing/config.js';
 import {
   BOOKINGS_REPOSITORY,
   type AuditBuilder,
@@ -28,6 +31,7 @@ import {
 import type {
   CityBandRecord,
   FestivalSurgeRecord,
+  ShubhMuhuratRecord,
   PricingConfigRecord,
   RefundPolicyRecord,
   TxAudit,
@@ -37,6 +41,7 @@ export type PricingConfigResponse = z.infer<typeof pricingConfigResponseSchema>;
 export type RefundPolicyResponse = z.infer<typeof refundPolicyResponseSchema>;
 export type CityBandView = z.infer<typeof cityBandSchema>;
 export type FestivalSurgeView = z.infer<typeof festivalSurgeSchema>;
+export type ShubhMuhuratView = z.infer<typeof shubhMuhuratSchema>;
 
 const HISTORY_LIMIT = 20;
 
@@ -268,7 +273,77 @@ export class PricingAdminService {
     );
     if (!res.ok) throw surgeNotFound();
   }
+
+  // ------------------------------------------------------------------ Shubh Muhurat
+  async listMuhurats(pujaTypeId?: string): Promise<{ items: ShubhMuhuratView[] }> {
+    return { items: await this.repo.listShubhMuhurats(pujaTypeId) };
+  }
+
+  private muhuratAudit(m: AuditMeta, action: string) {
+    return this.audit<ShubhMuhuratRecord>(
+      m,
+      action,
+      'shubh_muhurat',
+      (v) => v?.id ?? '',
+      muhuratSummary,
+    );
+  }
+
+  async createMuhurat(
+    actor: AuthUser,
+    input: ShubhMuhuratInput,
+    m: AuditMeta,
+  ): Promise<ShubhMuhuratView> {
+    const res = await this.repo.createShubhMuhuratAudited(
+      input,
+      actor.id,
+      this.muhuratAudit(m, 'pricing.shubh_muhurat.create'),
+    );
+    if (!res.ok) throw badReference('puja');
+    return res.value;
+  }
+
+  async updateMuhurat(
+    actor: AuthUser,
+    id: string,
+    patch: UpdateShubhMuhuratBody,
+    m: AuditMeta,
+  ): Promise<ShubhMuhuratView> {
+    const current = (await this.repo.listShubhMuhurats()).find((x) => x.id === id);
+    if (!current) throw muhuratNotFound();
+    const next = { ...current, ...strip(patch) };
+    const ms = new Date(next.endsAt).getTime() - new Date(next.startsAt).getTime();
+    if (ms <= 0) throw validationError('endsAt is before startsAt');
+    if (ms > 24 * 3_600_000) throw validationError('a muhurat is at most 24 hours');
+    const res = await this.repo.updateShubhMuhuratAudited(
+      id,
+      patch,
+      actor.id,
+      this.muhuratAudit(m, 'pricing.shubh_muhurat.update'),
+    );
+    if (!res.ok) throw muhuratNotFound();
+    return res.value;
+  }
+
+  async deleteMuhurat(actor: AuthUser, id: string, m: AuditMeta): Promise<void> {
+    const res = await this.repo.deleteShubhMuhuratAudited(
+      id,
+      actor.id,
+      this.muhuratAudit(m, 'pricing.shubh_muhurat.delete'),
+    );
+    if (!res.ok) throw muhuratNotFound();
+  }
 }
 
 const strip = <T extends object>(obj: T): Partial<T> =>
   Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as Partial<T>;
+
+const muhuratSummary = (s: ShubhMuhuratRecord | null) =>
+  s && {
+    title: s.nameEn,
+    pujaTypeId: s.pujaTypeId,
+    startsAt: s.startsAt,
+    endsAt: s.endsAt,
+    premiumBps: s.premiumBps,
+    active: s.active,
+  };

@@ -23,7 +23,17 @@ import {
   type FestivalSurge,
   type FestivalSurgeCreate,
   type FestivalSurgePatch,
+  type ShubhMuhurat,
+  type ShubhMuhuratCreate,
+  type ShubhMuhuratPatch,
 } from "@/lib/api/admin-bookings";
+import { catalogLookupApi } from "@/lib/api/catalog-lookup";
+import {
+  isoToIst,
+  istToIso,
+  percentToBps,
+  windowProblem,
+} from "@/lib/admin/muhurat-form";
 import { bpsToFactorText, factorTextToBps } from "@/lib/admin/config-form";
 
 interface RowProps<T> {
@@ -564,6 +574,241 @@ export function FestivalSurgesPanel() {
             })
           }
           badge={(s) => s.active}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function MuhuratForm({
+  existing,
+  pujas,
+  onSave,
+  onCancel,
+}: {
+  existing: ShubhMuhurat | null;
+  pujas: { id: string; name: string }[];
+  onSave: (f: ShubhMuhuratCreate | ShubhMuhuratPatch) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const t = useTranslations("admin.pricing.shubhMuhurats");
+  const start = existing ? isoToIst(existing.startsAt) : { date: "", time: "" };
+  const end = existing ? isoToIst(existing.endsAt) : { date: "", time: "" };
+  const [f, setF] = useState({
+    pujaTypeId: existing?.pujaTypeId ?? "",
+    nameEn: existing?.nameEn ?? "",
+    nameHi: existing?.nameHi ?? "",
+    date: start.date,
+    from: start.time,
+    to: end.time,
+    percent: String((existing?.premiumBps ?? 600) / 100),
+    active: existing?.active ?? true,
+  });
+  const startsAt = istToIso(f.date, f.from);
+  const endsAt = istToIso(f.date, f.to);
+  const bps = percentToBps(f.percent);
+  const badWindow = windowProblem(startsAt, endsAt);
+  const { busy, error, submit } = useSubmit(async () => {
+    if (
+      !startsAt ||
+      !endsAt ||
+      badWindow ||
+      bps === null ||
+      f.nameEn.trim() === "" ||
+      (!existing && f.pujaTypeId === "")
+    )
+      throw new Error("invalid");
+    const body = {
+      nameEn: f.nameEn.trim(),
+      nameHi: f.nameHi.trim() === "" ? null : f.nameHi.trim(),
+      startsAt,
+      endsAt,
+      premiumBps: bps,
+    };
+    await onSave(
+      existing ? { ...body, active: f.active } : { ...body, pujaTypeId: f.pujaTypeId },
+    );
+  });
+  return (
+    <Card
+      as="form"
+      onSubmit={submit}
+      className="flex flex-col gap-4"
+      aria-label={t("form")}
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t("puja")} required>
+          {(p) => (
+            <Select
+              {...p}
+              value={f.pujaTypeId}
+              disabled={existing !== null}
+              onChange={(e) => setF({ ...f, pujaTypeId: e.target.value })}
+            >
+              <option value="">{t("pujaPlaceholder")}</option>
+              {pujas.map((pj) => (
+                <option key={pj.id} value={pj.id}>
+                  {pj.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label={t("nameEn")} hint={t("nameHint")} required>
+          {(p) => (
+            <Input
+              {...p}
+              value={f.nameEn}
+              onChange={(e) => setF({ ...f, nameEn: e.target.value })}
+            />
+          )}
+        </Field>
+        <Field label={t("nameHi")}>
+          {(p) => (
+            <Input
+              {...p}
+              lang="hi"
+              value={f.nameHi}
+              onChange={(e) => setF({ ...f, nameHi: e.target.value })}
+            />
+          )}
+        </Field>
+        <Field label={t("date")} hint={t("istHint")} required>
+          {(p) => (
+            <Input
+              {...p}
+              type="date"
+              value={f.date}
+              onChange={(e) => setF({ ...f, date: e.target.value })}
+            />
+          )}
+        </Field>
+        <Field label={t("from")} required>
+          {(p) => (
+            <Input
+              {...p}
+              type="time"
+              value={f.from}
+              onChange={(e) => setF({ ...f, from: e.target.value })}
+            />
+          )}
+        </Field>
+        <Field
+          label={t("to")}
+          required
+          error={f.from && f.to && badWindow ? t("windowError") : undefined}
+        >
+          {(p) => (
+            <Input
+              {...p}
+              type="time"
+              value={f.to}
+              onChange={(e) => setF({ ...f, to: e.target.value })}
+            />
+          )}
+        </Field>
+        <Field
+          label={t("percent")}
+          hint={t("percentHint")}
+          error={bps === null ? t("percentError") : undefined}
+        >
+          {(p) => (
+            <Input
+              {...p}
+              inputMode="decimal"
+              value={f.percent}
+              onChange={(e) => setF({ ...f, percent: e.target.value })}
+            />
+          )}
+        </Field>
+      </div>
+      {existing ? (
+        <label className="flex min-h-11 items-center gap-3 type-body text-ctx-heading">
+          <input
+            type="checkbox"
+            checked={f.active}
+            onChange={(e) => setF({ ...f, active: e.target.checked })}
+            className="size-5 accent-gold"
+          />
+          {t("active")}
+        </label>
+      ) : null}
+      {error ? <ErrorNotice>{error}</ErrorNotice> : null}
+      <FormActions busy={busy} onCancel={onCancel} />
+    </Card>
+  );
+}
+
+const loadPujaOptions = async () =>
+  (await catalogLookupApi.pujas()).map((p) => ({ id: p.id, name: p.nameEn }));
+
+/**
+ * Shubh Muhurat: an auspicious window for one puja. Booking slots that start inside it are highlighted for the customer
+ * and priced higher (default +6 %, high demand). Staff with `pricing.manage` can manage it like the other tables.
+ */
+export function ShubhMuhuratPanel() {
+  const t = useTranslations("admin.pricing.shubhMuhurats");
+  const tt = useTranslations("admin.pricing.table");
+  const describe = useIdentityErrorMessage();
+  const table = useTable<ShubhMuhurat, ShubhMuhuratCreate, ShubhMuhuratPatch>(
+    adminBookingsApi.pricing.shubhMuhurats,
+  );
+  const pujaState = useResource<{ id: string; name: string }[]>(loadPujaOptions).state;
+  const pujas = pujaState.status === "ready" ? pujaState.data : [];
+  const nameOf = (id: string) => pujas.find((p) => p.id === id)?.name ?? id;
+  const { state, editing } = table;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="type-body text-ctx-body">{t("lead")}</p>
+      {table.error ? <ErrorNotice>{table.error}</ErrorNotice> : null}
+      {state.status === "loading" ? (
+        <ListSkeleton rows={2} label={tt("loading")} />
+      ) : null}
+      {state.status === "error" ? (
+        <ErrorNotice onRetry={table.reload} retryLabel={tt("retry")}>
+          {describe(state.error)}
+        </ErrorNotice>
+      ) : null}
+      {editing ? (
+        <MuhuratForm
+          key={editing === "new" ? "new" : editing.id}
+          existing={editing === "new" ? null : editing}
+          pujas={pujas}
+          onSave={table.save}
+          onCancel={() => table.setEditing(null)}
+        />
+      ) : (
+        <Button
+          variant="secondary-light"
+          className="self-start"
+          onClick={() => table.setEditing("new")}
+        >
+          <PlusIcon aria-hidden="true" className="size-5" />
+          {t("add")}
+        </Button>
+      )}
+      {state.status === "ready" && state.data.length === 0 ? (
+        <p className="type-body text-ctx-muted">{t("empty")}</p>
+      ) : null}
+      {state.status === "ready" ? (
+        <Rows
+          items={state.data}
+          busyId={table.busyId}
+          onEdit={table.setEditing}
+          onDelete={table.remove}
+          title={(m) => `${m.nameEn} · ${nameOf(m.pujaTypeId)}`}
+          detail={(m) => {
+            const a = isoToIst(m.startsAt);
+            const b = isoToIst(m.endsAt);
+            return t("detail", {
+              date: a.date,
+              from: a.time,
+              to: b.time,
+              percent: String(m.premiumBps / 100),
+            });
+          }}
+          badge={(m) => m.active}
         />
       ) : null}
     </div>

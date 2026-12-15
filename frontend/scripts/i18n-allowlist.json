@@ -12,6 +12,7 @@
     "^adminTemples\\.onboarding\\.(bank\\.ifsc|linked\\.form\\.(businessTypes\\.(ngo|llp)|pan|gst))$",
     "^adminTemples\\.offerings\\.form\\.slug$",
     "slotTime$",
+    "^booking\\.flow\\.slot\\.muhuratBadge$",
     "^adminPayouts\\.payouts\\.utr$",
     "^adminSamagri\\.kits\\.form\\.sku$"
   ],

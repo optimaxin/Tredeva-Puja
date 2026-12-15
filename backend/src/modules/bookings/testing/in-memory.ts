@@ -8,6 +8,7 @@ import {
   normaliseCity,
   type CityBandInput,
   type FestivalSurgeInput,
+  type ShubhMuhuratInput,
   type PricingConfigData,
   type RefundPolicyData,
 } from '../pricing/config.js';
@@ -50,6 +51,7 @@ import type {
   CreditNoteIssueContext,
   CreditNoteRecord,
   FestivalSurgeRecord,
+  ShubhMuhuratRecord,
   HoldingBooking,
   InvoiceDraft,
   InvoiceRecord,
@@ -154,6 +156,7 @@ export class InMemoryBookingsRepository implements BookingsRepository {
   refundVersions: RefundPolicyRecord[] = [];
   cityBands: CityBandRecord[] = [];
   surges: FestivalSurgeRecord[] = [];
+  muhurats: ShubhMuhuratRecord[] = [];
   /** Throw from the next audited write (to prove nothing is half-applied). */
   auditFault: Error | null = null;
   clock: () => Date = () => new Date();
@@ -1282,6 +1285,7 @@ export class InMemoryBookingsRepository implements BookingsRepository {
       data: a.data,
       cityBands: this.cityBands.filter((b) => b.active),
       festivalSurges: this.surges.filter((s) => s.active),
+      shubhMuhurats: this.muhurats.filter((m) => m.active),
     });
   }
 
@@ -1461,6 +1465,50 @@ export class InMemoryBookingsRepository implements BookingsRepository {
     if (!row) return { ok: false, reason: 'not_found' };
     this.audit(actorId, audit(structuredClone(row), null));
     this.surges = this.surges.filter((s) => s.id !== id);
+    return { ok: true, value: structuredClone(row) };
+  }
+
+  async listShubhMuhurats(pujaTypeId?: string) {
+    return structuredClone(this.muhurats.filter((m) => !pujaTypeId || m.pujaTypeId === pujaTypeId));
+  }
+
+  async createShubhMuhuratAudited(
+    input: ShubhMuhuratInput,
+    actorId: string,
+    audit: AuditBuilder<ShubhMuhuratRecord>,
+  ): Promise<CrudResult<ShubhMuhuratRecord, 'bad_reference'>> {
+    const row: ShubhMuhuratRecord = { id: randomUUID(), ...input, active: true };
+    this.audit(actorId, audit(null, row));
+    this.muhurats.push(row);
+    return { ok: true, value: structuredClone(row) };
+  }
+
+  async updateShubhMuhuratAudited(
+    id: string,
+    patch: Partial<Omit<ShubhMuhuratInput, 'pujaTypeId'>> & { active?: boolean },
+    actorId: string,
+    audit: AuditBuilder<ShubhMuhuratRecord>,
+  ): Promise<CrudResult<ShubhMuhuratRecord, 'not_found'>> {
+    const row = this.muhurats.find((m) => m.id === id);
+    if (!row) return { ok: false, reason: 'not_found' };
+    const after = {
+      ...row,
+      ...Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)),
+    };
+    this.audit(actorId, audit(structuredClone(row), after));
+    Object.assign(row, after);
+    return { ok: true, value: structuredClone(row) };
+  }
+
+  async deleteShubhMuhuratAudited(
+    id: string,
+    actorId: string,
+    audit: AuditBuilder<ShubhMuhuratRecord>,
+  ): Promise<CrudResult<ShubhMuhuratRecord, 'not_found'>> {
+    const row = this.muhurats.find((m) => m.id === id);
+    if (!row) return { ok: false, reason: 'not_found' };
+    this.audit(actorId, audit(structuredClone(row), null));
+    this.muhurats = this.muhurats.filter((m) => m.id !== id);
     return { ok: true, value: structuredClone(row) };
   }
 }

@@ -43,10 +43,20 @@ export interface SlotInput {
   ignoreLeadTime?: boolean;
 }
 
+/** The Shubh Muhurat a slot starts inside (set by SlotAvailabilityService, not by the availability rules). */
+export interface SlotMuhurat {
+  id: string;
+  nameEn: string;
+  nameHi: string | null;
+  premiumBps: number;
+}
+
 export interface Slot {
   startsAt: string;
   endsAt: string;
   available: boolean;
+  /** Always null from computeSlots; the service fills it. */
+  muhurat?: SlotMuhurat | null;
 }
 
 const busyEnd = (h: HoldingBooking) =>

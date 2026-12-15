@@ -321,7 +321,7 @@ describe('BookingsService', () => {
       };
       const before = await k.bookings.slots(u, q);
       expect(Object.keys(before)).toEqual(['date', 'slots']);
-      expect(Object.keys(before.slots[0]!).sort()).toEqual(['available', 'endsAt', 'startsAt']);
+      expect(Object.keys(before.slots[0]!).sort()).toEqual(['available', 'endsAt', 'muhurat', 'startsAt']);
       expect(before.slots.find((s) => s.startsAt === SLOT_ISO)?.available).toBe(true);
       await k.bookings.create(u, k.offlineBody(a.id), {});
       const after = await k.bookings.slots(u, q);

@@ -172,6 +172,26 @@ export const festivalSurgeInputSchema = z
   });
 export type FestivalSurgeInput = z.infer<typeof festivalSurgeInputSchema>;
 
+/** Default Shubh Muhurat premium: +6 % (basis points), the high-demand price of an auspicious window. */
+export const DEFAULT_MUHURAT_PREMIUM_BPS = 600;
+const isoInstant = z.iso.datetime({ offset: true });
+export const shubhMuhuratInputSchema = z
+  .strictObject({
+    pujaTypeId: z.uuid(),
+    nameEn: z.string().trim().min(1).max(120),
+    nameHi: z.string().trim().min(1).max(120).nullable().default(null),
+    startsAt: isoInstant,
+    endsAt: isoInstant,
+    premiumBps: z.number().int().min(0).max(3000).default(DEFAULT_MUHURAT_PREMIUM_BPS),
+  })
+  .superRefine((m, ctx) => {
+    const ms = new Date(m.endsAt).getTime() - new Date(m.startsAt).getTime();
+    if (ms <= 0) ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'before startsAt' });
+    if (ms > 24 * 3_600_000)
+      ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'a muhurat is at most 24 hours' });
+  });
+export type ShubhMuhuratInput = z.infer<typeof shubhMuhuratInputSchema>;
+
 /** Normalised form used for `city` matching (lower case, single spaces). Same rule SQL checks on insert. */
 export const normaliseCity = (city: string): string =>
   city.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');

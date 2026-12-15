@@ -386,6 +386,18 @@ export interface FestivalSurgeRecord {
   active: boolean;
 }
 
+export interface ShubhMuhuratRecord {
+  id: string;
+  pujaTypeId: string;
+  nameEn: string;
+  nameHi: string | null;
+  /** ISO instants */
+  startsAt: string;
+  endsAt: string;
+  premiumBps: number;
+  active: boolean;
+}
+
 export interface WeeklyWindow {
   weekday: number;
   /** HH:MM */

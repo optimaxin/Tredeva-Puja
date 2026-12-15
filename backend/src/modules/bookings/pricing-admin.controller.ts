@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   UseInterceptors,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiNoContentResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -23,6 +24,12 @@ import {
   cityBandSchema,
   createCityBandSchema,
   createFestivalSurgeSchema,
+  createShubhMuhuratSchema,
+  shubhMuhuratListSchema,
+  shubhMuhuratQuerySchema,
+  shubhMuhuratSchema,
+  updateShubhMuhuratSchema,
+  type UpdateShubhMuhuratBody,
   festivalSurgeListSchema,
   festivalSurgeSchema,
   idParamSchema,
@@ -37,7 +44,7 @@ import {
   type UpdateCityBandBody,
   type UpdateFestivalSurgeBody,
 } from './dto/schemas.js';
-import type { CityBandInput, FestivalSurgeInput } from './pricing/config.js';
+import type { CityBandInput, FestivalSurgeInput, ShubhMuhuratInput } from './pricing/config.js';
 import { PricingAdminService } from './pricing-admin.service.js';
 
 const idPipe = new ZodValidationPipe(idParamSchema);
@@ -203,6 +210,61 @@ export class PricingAdminController {
     @Audit() audit: AuditRecorder,
   ): Promise<void> {
     await this.pricing.deleteSurge(actor, id, audit.meta);
+    audit.markCommitted();
+  }
+
+  // ------------------------------------------------------------------ Shubh Muhurat
+  @Get('shubh-muhurats')
+  @ApiOperation({
+    summary:
+      'Auspicious windows (optionally of one puja). Slots inside one are highlighted and priced +6 % by default.',
+  })
+  @ZodOk(shubhMuhuratListSchema)
+  listMuhurats(@Query(new ZodValidationPipe(shubhMuhuratQuerySchema)) q: { pujaTypeId?: string }) {
+    return this.pricing.listMuhurats(q.pujaTypeId);
+  }
+
+  @Post('shubh-muhurats')
+  @ApiOperation({
+    summary: 'Create a Shubh Muhurat for one puja. 400 BAD_REFERENCE for an unknown puja.',
+  })
+  @ZodBody(createShubhMuhuratSchema)
+  @ZodCreated(shubhMuhuratSchema)
+  async createMuhurat(
+    @CurrentUser() actor: AuthUser,
+    @Body(new ZodValidationPipe(createShubhMuhuratSchema)) body: ShubhMuhuratInput,
+    @Audit() audit: AuditRecorder,
+  ) {
+    const created = await this.pricing.createMuhurat(actor, body, audit.meta);
+    audit.markCommitted();
+    return created;
+  }
+
+  @Patch('shubh-muhurats/:id')
+  @ApiOperation({ summary: 'Edit a Shubh Muhurat (name, window, premium, active)' })
+  @ZodBody(updateShubhMuhuratSchema)
+  @ZodOk(shubhMuhuratSchema)
+  async updateMuhurat(
+    @CurrentUser() actor: AuthUser,
+    @Param('id', idPipe) id: string,
+    @Body(new ZodValidationPipe(updateShubhMuhuratSchema)) body: UpdateShubhMuhuratBody,
+    @Audit() audit: AuditRecorder,
+  ) {
+    const updated = await this.pricing.updateMuhurat(actor, id, body, audit.meta);
+    audit.markCommitted();
+    return updated;
+  }
+
+  @Delete('shubh-muhurats/:id')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Delete a Shubh Muhurat' })
+  @ApiNoContentResponse()
+  async deleteMuhurat(
+    @CurrentUser() actor: AuthUser,
+    @Param('id', idPipe) id: string,
+    @Audit() audit: AuditRecorder,
+  ): Promise<void> {
+    await this.pricing.deleteMuhurat(actor, id, audit.meta);
     audit.markCommitted();
   }
 }

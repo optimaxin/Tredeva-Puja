@@ -2993,7 +2993,8 @@
         "config": "Pricing",
         "refundPolicy": "Refund policy",
         "cityBands": "City bands",
-        "festivalSurges": "Festival surges"
+        "festivalSurges": "Festival surges",
+        "shubhMuhurat": "Shubh Muhurat"
       },
       "placeholder": {
         "title": "These numbers are placeholders",
@@ -3114,6 +3115,27 @@
         "placeholder": "placeholder",
         "confirmed": "confirmed",
         "active": "active"
+      },
+      "shubhMuhurats": {
+        "lead": "A Shubh Muhurat is an auspicious window for one puja. Booking times that start inside it are highlighted for the customer under its name, and cost more because demand is high (default +6%). Times are in India Standard Time.",
+        "form": "Shubh Muhurat",
+        "puja": "Puja",
+        "pujaPlaceholder": "Choose a puja",
+        "nameEn": "Muhurat name",
+        "nameHint": "Shown to the customer, for example “Abhijit Muhurat”.",
+        "nameHi": "Muhurat name in Hindi (optional)",
+        "date": "Date",
+        "istHint": "India Standard Time.",
+        "from": "From",
+        "to": "Until",
+        "windowError": "The end must be after the start, and within 24 hours.",
+        "percent": "Price increase (%)",
+        "percentHint": "6 means 6% higher than the normal price.",
+        "percentError": "Enter a number from 0 to 30.",
+        "active": "Active",
+        "add": "Add a Shubh Muhurat",
+        "empty": "No Shubh Muhurats yet.",
+        "detail": "{date}, {from} to {to}, +{percent}%"
       }
     },
     "dispatch": {
@@ -3813,7 +3835,13 @@
         "loadError": "We couldn’t load the times.",
         "none": "No times are open on this day. Please try another date.",
         "slotUnavailable": "{time}, not available",
-        "timezone": "Times are in India Standard Time."
+        "timezone": "Times are in India Standard Time.",
+        "datesLead": "Showing today and the next 30 days.",
+        "muhuratTitle": "Shubh Muhurat: {name}",
+        "muhuratNote": "An auspicious time, so demand is high. Prices for these times are {percent}% higher.",
+        "muhuratBadge": "+{percent}%",
+        "muhuratSlotLabel": "{time}, Shubh Muhurat {name}, price {percent}% higher",
+        "regularTitle": "Other times"
       },
       "details": {
         "title": "Who is the puja for?",
