@@ -180,7 +180,7 @@ describe('ReconciliationService', () => {
     expect(autoFixed).toBe(1);
     expect(run.mismatches).toEqual([]);
     expect(await k.repo.listRefunds(detail.id)).toMatchObject([
-      { status: 'requested', amountPaise: 100_000 },
+      { status: 'requested', amountPaise: 118_000 },
     ]);
   });
 
@@ -211,7 +211,7 @@ describe('ReconciliationService', () => {
     provider.all[0]!.amountPaise += 1;
     const { run } = await k.reconciliation.run();
     expect(run.mismatches).toMatchObject([
-      { kind: 'amount_mismatch', detail: { providerPaise: 100_001, dbPaise: 100_000 } },
+      { kind: 'amount_mismatch', detail: { providerPaise: 118_001, dbPaise: 118_000 } },
     ]);
   });
 
@@ -254,12 +254,12 @@ describe('ReconciliationService', () => {
     const { k, provider } = setup();
     const { detail } = await paidAtGatewayOnly(k, provider);
     // The booking total changed after the customer paid the old order.
-    k.repo.bookings.get(detail.id)!.totalPaise = 90_000;
+    k.repo.bookings.get(detail.id)!.totalPaise = 106_200;
     const { run, autoFixed } = await k.reconciliation.run();
     expect(autoFixed).toBe(1);
     expect(run.status).toBe('ok');
     expect(await k.repo.listRefunds(detail.id)).toMatchObject([
-      { amountPaise: 100_000, idempotencyKey: expect.stringMatching(/^mismatch:/) },
+      { amountPaise: 118_000, idempotencyKey: expect.stringMatching(/^mismatch:/) },
     ]);
     // Next hour: the refund exists, so the booking is no longer reported.
     expect((await k.reconciliation.run()).run.mismatches).toEqual([]);

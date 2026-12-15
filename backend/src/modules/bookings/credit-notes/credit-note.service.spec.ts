@@ -66,7 +66,7 @@ describe('credit note on a processed refund', () => {
     expect(note).toMatchObject({
       number: 'TPCN/2026-27/000001',
       invoiceId: invoice.id,
-      amountPaise: 100_000,
+      amountPaise: 118_000,
       taxablePaise: invoice.taxablePaise,
       gstPaise: invoice.gstPaise,
       cgstPaise: invoice.cgstPaise,
@@ -88,7 +88,7 @@ describe('credit note on a processed refund', () => {
       contentType: 'application/pdf',
     });
     expect(mail.text).toContain(invoice.number);
-    expect(mail.text).toContain('INR 1,000.00');
+    expect(mail.text).toContain('INR 1,180.00');
   });
 
   it('the PDF is titled Credit Note and references the original invoice number and date', async () => {
@@ -135,7 +135,7 @@ describe('credit note on a processed refund', () => {
   it('partial refunds each get their own credit note and together equal the invoice EXACTLY (intra-state)', async () => {
     const k = createBookingsKit();
     const { detail, invoice } = await invoicedOn(k, 3);
-    for (const [i, amount] of [33_333, 33_333, 33_334].entries()) {
+    for (const [i, amount] of [39_333, 39_333, 39_334].entries()) {
       await refundManually(k, detail.id, amount, `m${i}`);
       await drain(k);
     }
@@ -146,7 +146,7 @@ describe('credit note on a processed refund', () => {
       'TPCN/2026-27/000003',
     ]);
     const sum = (f: (n: (typeof notes)[number]) => number) => notes.reduce((a, n) => a + f(n), 0);
-    expect(sum((n) => n.amountPaise)).toBe(100_000);
+    expect(sum((n) => n.amountPaise)).toBe(118_000);
     expect(sum((n) => n.taxablePaise)).toBe(invoice.taxablePaise);
     expect(sum((n) => n.gstPaise)).toBe(invoice.gstPaise);
     expect(sum((n) => n.cgstPaise)).toBe(invoice.cgstPaise);
@@ -366,7 +366,7 @@ describe('numbering', () => {
     expect([...k.repo.creditNoteRows.values()].reduce((s, n) => s + n.amountPaise, 0)).toBe(60_000);
     // The refund cap already keeps refunds within what was captured; here the INVOICE is the smaller number.
     for (const i of k.repo.invoiceRows.values()) i.taxablePaise -= 1_000;
-    const second = await refundManually(k, detail.id, 40_000, 'two');
+    const second = await refundManually(k, detail.id, 58_000, 'two');
     await drain(k);
     expect(await k.repo.findCreditNoteByRefund(second.id)).toBeNull();
     expect(captureMessage).toHaveBeenCalledWith('credit note refused', expect.anything());

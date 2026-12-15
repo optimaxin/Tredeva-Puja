@@ -68,7 +68,7 @@ describe('renderInvoicePdf', () => {
       'CGST @ 9%',
       'SGST @ 9%',
       'INR 87.71',
-      'Total (inclusive of GST)',
+      'Total payable (taxable value + GST)',
       'INR 1,150.00',
     ]) {
       expect(text).toContain(expected);
@@ -137,7 +137,7 @@ describe('renderInvoicePdf as a credit note', () => {
       'CGST @ 9%',
       'SGST @ 9%',
       'INR 43.86',
-      'Total credited (inclusive of GST)',
+      'Total credited (taxable value + GST)',
       'INR 575.00',
     ]) {
       expect(text).toContain(expected);

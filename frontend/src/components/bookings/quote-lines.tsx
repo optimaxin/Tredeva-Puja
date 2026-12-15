@@ -7,8 +7,8 @@ import { quoteLineLabel } from "@/lib/bookings/quote";
 import { cn } from "@/lib/utils";
 
 /**
- * The itemised price: one row per line, then the GST-inclusive total and the GST split. The
- * total is the API's `totalPaise` (the sum of the lines), never recomputed here.
+ * The itemised price: one row per line, the price before GST, GST as its own row (added on top, never
+ * included in the lines), then the total to pay. The total is the API's `totalPaise`, never recomputed here.
  */
 export function QuoteLines({ quote, className }: { quote: Quote; className?: string }) {
   const t = useTranslations("booking.quote");
@@ -29,6 +29,24 @@ export function QuoteLines({ quote, className }: { quote: Quote; className?: str
           </div>
         ))}
       </dl>
+      <dl className="flex flex-col gap-2 border-t border-ctx-line pt-3">
+        <div
+          className="flex items-baseline justify-between gap-4 type-body text-ctx-body"
+          data-testid="quote-before-gst"
+        >
+          <dt>{t("beforeGst")}</dt>
+          <dd className="shrink-0 font-ui tabular-nums">
+            {formatMoney(quote.taxablePaise)}
+          </dd>
+        </div>
+        <div
+          className="flex items-baseline justify-between gap-4 type-body text-ctx-body"
+          data-testid="quote-gst"
+        >
+          <dt>{t("gst", { percent: String(quote.gstBps / 100) })}</dt>
+          <dd className="shrink-0 font-ui tabular-nums">{formatMoney(quote.gstPaise)}</dd>
+        </div>
+      </dl>
       <div className="flex items-baseline justify-between gap-4 border-t border-ctx-line pt-3">
         <span className="type-h3 text-ctx-heading">{t("total")}</span>
         <span
@@ -38,12 +56,6 @@ export function QuoteLines({ quote, className }: { quote: Quote; className?: str
           {formatMoney(quote.totalPaise)}
         </span>
       </div>
-      <p className="type-body-sm text-ctx-muted">
-        {t("inclusiveGst", {
-          gst: formatMoney(quote.gstPaise),
-          taxable: formatMoney(quote.taxablePaise),
-        })}
-      </p>
     </div>
   );
 }

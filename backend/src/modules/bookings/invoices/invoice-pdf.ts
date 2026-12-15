@@ -102,7 +102,7 @@ export function renderInvoicePdf(c: InvoiceContent, opts: RenderOptions = {}): P
     const credit = c.kind === 'credit_note';
     row(
       doc,
-      credit ? 'Total credited (inclusive of GST)' : 'Total (inclusive of GST)',
+      credit ? 'Total credited (taxable value + GST)' : 'Total payable (taxable value + GST)',
       inr(c.totalPaise),
       true,
     );
@@ -113,7 +113,7 @@ export function renderInvoicePdf(c: InvoiceContent, opts: RenderOptions = {}): P
       .text(
         credit
           ? 'This credit note reduces the taxable value and tax of the invoice named above. It is a computer generated document.'
-          : 'Prices shown to the customer are inclusive of GST. This is a computer generated invoice.',
+          : 'GST is charged in addition to the price of the service, so the total is the taxable value plus GST. This is a computer generated invoice.',
       );
     doc.end();
   });

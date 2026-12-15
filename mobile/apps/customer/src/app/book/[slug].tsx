@@ -313,11 +313,12 @@ function ReviewStep({ puja, draft, checkout, onChangeSlot }: { puja: PujaDetail;
               <Body small>{formatMoney(l.amountPaise)}</Body>
             </Row>
           ))}
+          <Row><View style={{ flex: 1 }}><Body small>{t("booking.quote.beforeGst")}</Body></View><Body small>{formatMoney(quote.data.taxablePaise)}</Body></Row>
+          <Row><View style={{ flex: 1 }}><Body small>{t("booking.quote.gst", { percent: String(quote.data.gstBps / 100) })}</Body></View><Body small>{formatMoney(quote.data.gstPaise)}</Body></Row>
           <Row>
             <View style={{ flex: 1 }}><Body bold>{t("m.book.total")}</Body></View>
             <Body bold>{formatMoney(quote.data.totalPaise)}</Body>
           </Row>
-          <Body small muted>{t("booking.quote.inclusiveGst", { gst: formatMoney(quote.data.gstPaise), taxable: formatMoney(quote.data.taxablePaise) })} ({formatBps(quote.data.gstBps)})</Body>
           {knownFlags(quote.data.flags).map((f) => <Body key={f} small muted>{t(`booking.flow.review.flags.${f}`)}</Body>)}
           <Body small muted>{expired ? t("booking.flow.review.expired") : t("booking.flow.review.expiresIn", { time: formatCountdown(left) })}</Body>
         </Card>

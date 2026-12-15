@@ -3762,7 +3762,9 @@
     },
     "quote": {
       "total": "Total",
-      "inclusiveGst": "Includes GST of {gst} on a taxable value of {taxable}."
+      "beforeGst": "Price before GST",
+      "gst": "GST ({percent}%)",
+      "gstNote": "GST is added on top of the price above."
     },
     "refundNotice": {
       "notConfirmed": "Your payment could not confirm this booking. A full refund has been started and will reach your account in 5-7 working days. You can book again.",
@@ -3853,10 +3855,9 @@
         "lead": "These details are used for the sankalp. You can leave any of them empty.",
         "retry": "Try again",
         "familyLoadError": "We couldn’t load your family members.",
-        "member": "Family member",
-        "memberHint": "Choosing someone fills in the name and gotra below.",
-        "memberNone": "Someone else",
-        "manageFamily": "Add or edit family members",
+        "member": "Puja is for",
+        "memberHint": "Choosing a family member fills in their name and gotra below.",
+        "memberNone": "For myself",
         "sankalp": "Name for the sankalp",
         "sankalpHint": "The name the pandit will say in the sankalp.",
         "gotra": "Gotra",
@@ -3868,7 +3869,8 @@
         },
         "notes": "Notes for the pandit",
         "notesHint": "Anything the pandit should know, such as parking or floor.",
-        "tooLong": "Please keep this under {max} characters."
+        "tooLong": "Please keep this under {max} characters.",
+        "addMember": "Add a family member"
       },
       "review": {
         "title": "Review your booking",

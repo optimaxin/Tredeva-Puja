@@ -261,7 +261,7 @@ describe('SELLER_NOT_CONFIGURED gating on paid bookings', () => {
     await rejectsWith(payments.createOrder(u, detail.id), 'SELLER_NOT_CONFIGURED');
     base.repo.sellerRow = { ...TEST_SELLER, updatedBy: null, updatedAt: new Date() };
     await expect(payments.createOrder(u, detail.id)).resolves.toMatchObject({
-      amountPaise: 100_000,
+      amountPaise: 118_000,
     });
   });
 });

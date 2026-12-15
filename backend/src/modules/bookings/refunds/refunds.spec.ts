@@ -90,17 +90,17 @@ describe('refund matrix: cancellation policy x timing', () => {
     k.admin.assign(ADMIN_USER, id, { panditId }, META);
 
   it.each([
-    ['confirmed, no pandit yet', 'confirmed', 100_000, 'before_assignment', 10_000],
+    ['confirmed, no pandit yet', 'confirmed', 118_000, 'before_assignment', 10_000],
     [
       'pandit assigned, more than 24 h before',
       'assigned_early',
-      100_000,
+      118_000,
       'before_assignment',
       10_000,
     ],
-    ['pandit assigned, less than 24 h before', 'assigned_late', 75_000, 'after_assignment', 7_500],
-    ['pandit on the way', 'en_route', 25_000, 'after_dispatch', 2_500],
-    ['pandit arrived', 'arrived', 25_000, 'after_dispatch', 2_500],
+    ['pandit assigned, less than 24 h before', 'assigned_late', 88_500, 'after_assignment', 7_500],
+    ['pandit on the way', 'en_route', 29_500, 'after_dispatch', 2_500],
+    ['pandit arrived', 'arrived', 29_500, 'after_dispatch', 2_500],
   ])('%s', async (_name, stage, amount, rule, bps) => {
     const { k } = setup();
     const { u, detail, pandit } = await paid(k);
@@ -175,7 +175,7 @@ describe('refund matrix: cancellation policy x timing', () => {
     );
     await run(k);
     expect(await refundsOf(k, detail.id)).toMatchObject([
-      { amountPaise: 100_000, status: 'processing' },
+      { amountPaise: 118_000, status: 'processing' },
     ]);
   });
 });
@@ -187,7 +187,7 @@ describe('refund execution', () => {
     await k.bookings.cancel(u, detail.id, { reason: 'x' }, {});
     await run(k);
     const [refund] = await refundsOf(k, detail.id);
-    expect(provider.calls).toMatchObject([{ amountPaise: 100_000, idempotencyKey: refund!.id }]);
+    expect(provider.calls).toMatchObject([{ amountPaise: 118_000, idempotencyKey: refund!.id }]);
     expect(refund).toMatchObject({ status: 'processing', providerRefundId: 'rfnd_1' });
     expect(bookingOf(k, detail.id).status).toBe('cancelled');
 
@@ -196,7 +196,7 @@ describe('refund execution', () => {
       refundHook('refund.processed', {
         id: 'rfnd_1',
         payment_id: payment.providerPaymentId!,
-        amount: 100_000,
+        amount: 118_000,
       }),
     );
     expect(await refundsOf(k, detail.id)).toMatchObject([{ status: 'processed' }]);
@@ -227,7 +227,7 @@ describe('refund execution', () => {
     await k.bookings.cancel(u, detail.id, { reason: 'x' }, {});
     await run(k);
     expect(await refundsOf(k, detail.id)).toMatchObject([
-      { status: 'processed', amountPaise: 75_000 },
+      { status: 'processed', amountPaise: 88_500 },
     ]);
     expect(bookingOf(k, detail.id).status).toBe('cancelled');
     expect((await k.repo.listPayments(detail.id))[0]?.status).toBe('partially_refunded');
@@ -242,7 +242,7 @@ describe('refund execution', () => {
     const hook = (id: string) =>
       refundHook(
         'refund.processed',
-        { id: 'rfnd_1', payment_id: payment.providerPaymentId!, amount: 100_000 },
+        { id: 'rfnd_1', payment_id: payment.providerPaymentId!, amount: 118_000 },
         id,
       );
     await k.webhookProcessor.handle(hook('evt_a'));
@@ -306,7 +306,7 @@ describe('refund execution', () => {
     expect(list.items).toMatchObject([{ id: refund!.id, status: 'failed' }]);
     expect(bookingOf(k, detail.id).status).toBe('cancelled');
     await expect(
-      k.adminRefunds.manual(ADMIN_USER, detail.id, { amountPaise: 100_000, reason: 'retry' }, META),
+      k.adminRefunds.manual(ADMIN_USER, detail.id, { amountPaise: 118_000, reason: 'retry' }, META),
     ).resolves.toMatchObject({ status: 'requested' });
   });
 
@@ -345,7 +345,7 @@ describe('refund execution', () => {
       refundHook('refund.failed', {
         id: 'rfnd_1',
         payment_id: payment.providerPaymentId!,
-        amount: 100_000,
+        amount: 118_000,
       }),
     );
     expect(await refundsOf(k, detail.id)).toMatchObject([{ status: 'failed' }]);
@@ -401,7 +401,7 @@ describe('refund execution', () => {
     );
     await run(k);
     expect(await refundsOf(k, detail.id)).toMatchObject([
-      { status: 'processed', amountPaise: 100_000 },
+      { status: 'processed', amountPaise: 118_000 },
     ]);
     expect(bookingOf(k, detail.id).status).toBe('refunded');
   });
@@ -436,7 +436,7 @@ describe('approval threshold', () => {
     await k.pricing.putRefundPolicy(
       ADMIN_USER,
       {
-        data: { ...placeholderRefundPolicyData(), adminApprovalAbovePaise: 100_000 },
+        data: { ...placeholderRefundPolicyData(), adminApprovalAbovePaise: 118_000 },
         confirmedByBusiness: true,
       },
       META,
@@ -458,7 +458,7 @@ describe('approval threshold', () => {
       id: pending!.id,
       bookingId: detail.id,
       bookingCode: detail.code,
-      amountPaise: 100_000,
+      amountPaise: 118_000,
       status: 'approved',
       policySnapshot: expect.objectContaining({ rule: 'before_assignment' }),
     });
@@ -588,7 +588,7 @@ describe('manual refunds (quality issue)', () => {
     );
     expect(big.status).toBe('pending_approval');
     await rejectsWith(
-      k.adminRefunds.manual(ADMIN_USER, detail.id, { amountPaise: 50_000, reason: 'again' }, META),
+      k.adminRefunds.manual(ADMIN_USER, detail.id, { amountPaise: 60_000, reason: 'again' }, META),
       'REFUND_EXCEEDS_CAPTURED',
     );
   });
@@ -597,7 +597,7 @@ describe('manual refunds (quality issue)', () => {
     const { k } = setup();
     const { detail } = await paid(k);
     await rejectsWith(
-      k.adminRefunds.manual(ADMIN_USER, detail.id, { amountPaise: 100_001, reason: 'x' }, META),
+      k.adminRefunds.manual(ADMIN_USER, detail.id, { amountPaise: 118_001, reason: 'x' }, META),
       'REFUND_EXCEEDS_CAPTURED',
     );
     const unpaid = await k.booked({ scheduledFor: new Date('2026-12-04T04:30:00.000Z') });
@@ -644,9 +644,9 @@ describe('manual refunds (quality issue)', () => {
     await k.adminRefunds.manual(ADMIN_USER, detail.id, { amountPaise: 50_000, reason: 'x' }, META);
     // The customer cancels afterwards: only the remainder is owed, never the full 100 % again.
     const res = await k.bookings.cancel(u, detail.id, { reason: 'x' }, {});
-    expect(res.refundPreview).toMatchObject({ amountPaise: 50_000, alreadyRefundedPaise: 50_000 });
+    expect(res.refundPreview).toMatchObject({ amountPaise: 68_000, alreadyRefundedPaise: 50_000 });
     const total = (await refundsOf(k, detail.id)).reduce((s, r) => s + r.amountPaise, 0);
-    expect(total).toBe(100_000);
+    expect(total).toBe(118_000);
   });
 
   it('L7: a double click (same admin, booking, amount, reason) is ONE refund; a different key or the next window is a new one', async () => {
@@ -708,7 +708,7 @@ describe('admin refund list', () => {
     expect(page1.items[0]).toMatchObject({
       bookingId: ids[2],
       status: 'pending_approval',
-      amountPaise: 100_000,
+      amountPaise: 118_000,
     });
     expect(page1.nextCursor).toEqual(expect.any(String));
     const page2 = await k.adminRefunds.list({
@@ -737,7 +737,7 @@ describe('public refund policy and customer view', () => {
     const after = await k.bookings.get(u, detail.id);
     expect(after).toMatchObject({
       canCancel: false,
-      refunds: [{ amountPaise: 100_000, status: 'requested' }],
+      refunds: [{ amountPaise: 118_000, status: 'requested' }],
     });
     expect(SLUG).toBeTruthy();
   });

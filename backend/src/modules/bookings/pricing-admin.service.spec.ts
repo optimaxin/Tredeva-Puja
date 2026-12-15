@@ -53,9 +53,9 @@ describe('PricingAdminService', () => {
       data.tiers[1]!.premiumBps = 5000;
       await k.pricing.putConfig(ADMIN_USER, { data, confirmedByBusiness: true }, META);
       const fresh = await k.bookings.quote(u, k.offlineBody(a.id, { tier: 'senior' }));
-      expect(fresh).toMatchObject({ totalPaise: 150_000, configVersion: 2 });
+      expect(fresh).toMatchObject({ totalPaise: 177_000, configVersion: 2 });
       expect((await k.bookings.get(u, detail.id)).quote).toMatchObject({
-        totalPaise: 100_000,
+        totalPaise: 118_000,
         configVersion: 1,
       });
     });
@@ -109,7 +109,7 @@ describe('PricingAdminService', () => {
       await k.pay(u, detail.id);
       expect((await k.bookings.cancelPreview(u, detail.id)).refundPreview).toMatchObject({
         percentBps: 9000,
-        amountPaise: 90_000,
+        amountPaise: 106_200,
         policyVersion: 2,
       });
     });
@@ -130,10 +130,10 @@ describe('PricingAdminService', () => {
       // The refund row stores the decision and its policy version: the later 50 % policy changes nothing.
       const [refund] = await k.repo.listRefunds(detail.id);
       expect(refund).toMatchObject({
-        amountPaise: 100_000,
-        policySnapshot: { amountPaise: 100_000, policyVersion: 1, percentBps: 10_000 },
+        amountPaise: 118_000,
+        policySnapshot: { amountPaise: 118_000, policyVersion: 1, percentBps: 10_000 },
       });
-      expect(cancelled.refundPreview.amountPaise).toBe(100_000);
+      expect(cancelled.refundPreview.amountPaise).toBe(118_000);
     });
   });
 
@@ -178,7 +178,7 @@ describe('PricingAdminService', () => {
         META,
       );
       const q = await k.bookings.quote(u, k.offlineBody(a.id));
-      expect(q.totalPaise).toBe(125_000);
+      expect(q.totalPaise).toBe(147_500);
       expect(q.flags).toEqual([]);
     });
 
@@ -247,9 +247,9 @@ describe('PricingAdminService', () => {
       const u = k.user();
       const a = k.address(u.id);
       const created = await k.pricing.createSurge(ADMIN_USER, surge, META);
-      expect((await k.bookings.quote(u, k.offlineBody(a.id) as never)).totalPaise).toBe(120_000);
+      expect((await k.bookings.quote(u, k.offlineBody(a.id) as never)).totalPaise).toBe(141_600);
       await k.pricing.updateSurge(ADMIN_USER, created.id, { active: false }, META);
-      expect((await k.bookings.quote(u, k.offlineBody(a.id) as never)).totalPaise).toBe(100_000);
+      expect((await k.bookings.quote(u, k.offlineBody(a.id) as never)).totalPaise).toBe(118_000);
     });
 
     it('validates edits that make the window inconsistent and answers 404s', async () => {

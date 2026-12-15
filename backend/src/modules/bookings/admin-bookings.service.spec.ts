@@ -52,7 +52,7 @@ describe('AdminBookingsService', () => {
     expect(d.payments[0]).toMatchObject({
       provider: 'fake',
       status: 'captured',
-      amountPaise: 100_000,
+      amountPaise: 118_000,
     });
     expect(d.adminEvents.map((e) => [e.event, e.actorRole])).toEqual([
       ['create', 'customer'],
@@ -193,7 +193,7 @@ describe('AdminBookingsService', () => {
         cancelledBy: 'admin',
         cancelReason: 'Pandit fell ill',
       });
-      expect(res.refundPreview).toMatchObject({ rule: 'before_assignment', amountPaise: 100_000 });
+      expect(res.refundPreview).toMatchObject({ rule: 'before_assignment', amountPaise: 118_000 });
       expect(k.repo.audits.at(-1)).toMatchObject({
         action: 'bookings.cancel',
         actorId: ADMIN_USER.id,

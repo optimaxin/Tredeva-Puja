@@ -106,7 +106,7 @@ describe('outbox drainer: booking.expire-quote', () => {
     expect(res.outcome).toBe('refund_queued');
     expect(await k.repo.listOutbox({ topic: 'refund.process' })).toHaveLength(1);
     expect(await k.repo.listRefunds(detail.id)).toMatchObject([
-      { status: 'requested', amountPaise: 100_000, idempotencyKey: `late_capture:${open.id}` },
+      { status: 'requested', amountPaise: 118_000, idempotencyKey: `late_capture:${open.id}` },
     ]);
   });
 });

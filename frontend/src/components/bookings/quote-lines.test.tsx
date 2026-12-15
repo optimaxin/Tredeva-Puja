@@ -5,24 +5,24 @@ import { QuoteLines } from "./quote-lines";
 import { quote } from "./test-utils";
 
 describe("QuoteLines", () => {
-  it("renders one row per line, then the GST-inclusive total from the API", () => {
+  it("renders one row per line, then the price before GST, GST on top, and the total from the API", () => {
     renderWithIntl(<QuoteLines quote={quote()} />);
     expect(
       within(screen.getByTestId("quote-line-base")).getByText("Base price"),
     ).toBeInTheDocument();
     expect(
-      within(screen.getByTestId("quote-line-base")).getByText("₹2,000"),
+      within(screen.getByTestId("quote-line-base")).getByText("₹1,700"),
     ).toBeInTheDocument();
     expect(
       within(screen.getByTestId("quote-line-urgency")).getByText("₹200"),
     ).toBeInTheDocument();
     expect(
-      within(screen.getByTestId("quote-line-festival")).getByText("₹299"),
+      within(screen.getByTestId("quote-line-festival")).getByText("₹217.80"),
     ).toBeInTheDocument();
     expect(screen.getByTestId("quote-total")).toHaveTextContent("₹2,499");
-    expect(
-      screen.getByText(/Includes GST of ₹381\.20 on a taxable value of ₹2,117\.80\./),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("quote-before-gst")).toHaveTextContent("₹2,117.80");
+    expect(screen.getByTestId("quote-gst")).toHaveTextContent("GST (18%)");
+    expect(screen.getByTestId("quote-gst")).toHaveTextContent("₹381.20");
   });
 
   it("shows the Hindi labels in Hindi", () => {

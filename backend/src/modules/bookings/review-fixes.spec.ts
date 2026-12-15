@@ -45,13 +45,13 @@ describe('H1 / L8: a captured payment that is not the one that confirms the book
   it('a stale order paid after another order confirmed the booking is refunded as a duplicate', async () => {
     const k = createBookingsKit();
     const { u, detail, a, b, payA } = await twoOrders(k);
-    k.repo.bookings.get(detail.id)!.totalPaise = 120_000; // the re-price; order A was for 100_000
-    k.repo.payments.get((await k.repo.findPaymentByOrderId(b.orderId))!.id)!.amountPaise = 120_000;
+    k.repo.bookings.get(detail.id)!.totalPaise = 141_600; // the re-price; order A was for 118_000
+    k.repo.payments.get((await k.repo.findPaymentByOrderId(b.orderId))!.id)!.amountPaise = 141_600;
     expect((await k.payments.fakeCapture(u, { orderId: b.orderId })).outcome).toBe('confirmed');
     const late = await k.payments.fakeCapture(u, { orderId: a.orderId });
     expect(late.outcome).toBe('refund_queued');
     expect(await k.repo.listRefunds(detail.id)).toMatchObject([
-      { paymentId: payA.id, amountPaise: 100_000, status: 'requested' },
+      { paymentId: payA.id, amountPaise: 118_000, status: 'requested' },
     ]);
     await k.payments.fakeCapture(u, { orderId: a.orderId });
     expect(await k.repo.listRefunds(detail.id)).toHaveLength(1);
@@ -66,7 +66,7 @@ describe('H1 / L8: a captured payment that is not the one that confirms the book
     expect(res.outcome).toBe('refund_queued');
     const refunds = await k.repo.listRefunds(detail.id);
     expect(refunds.find((r) => r.paymentId === payA.id)).toMatchObject({
-      amountPaise: 100_000,
+      amountPaise: 118_000,
       idempotencyKey: `duplicate:${payA.id}`,
     });
     // The confirming payment's own capture replayed is NOT refunded again (it has its cancel refund).

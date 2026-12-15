@@ -28,13 +28,13 @@ export const cancelPreview = (
 export const quote = (over: Partial<Quote> = {}): Quote => ({
   currency: "INR",
   lines: [
-    { code: "base", labelEn: "Base price", labelHi: "मूल कीमत", amountPaise: 200000 },
+    { code: "base", labelEn: "Base price", labelHi: "मूल कीमत", amountPaise: 170000 },
     { code: "urgency", labelEn: "Short notice", labelHi: "कम समय", amountPaise: 20000 },
     {
       code: "festival",
       labelEn: "Festival day",
       labelHi: "त्योहार का दिन",
-      amountPaise: 29900,
+      amountPaise: 21780,
     },
   ],
   totalPaise: 249900,

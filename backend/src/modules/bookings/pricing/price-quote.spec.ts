@@ -33,15 +33,15 @@ describe('rounding helpers', () => {
   });
 });
 
-describe('priceQuote golden cases (base 1000.00, GST 18 %, placeholder config)', () => {
+describe('priceQuote golden cases (base 1000.00, GST 18 % on top, placeholder config)', () => {
   it('prices a plain offline booking at the base price and flags the default city band', () => {
     const q = priceQuote(pricingInput(), snapshot());
     expect(codes(q)).toEqual(['base']);
     expect(q).toMatchObject({
       currency: 'INR',
-      totalPaise: 100_000,
-      taxablePaise: 84_746,
-      gstPaise: 15_254,
+      totalPaise: 118_000,
+      taxablePaise: 100_000,
+      gstPaise: 18_000,
       gstBps: 1800,
       configVersion: 1,
       flags: ['city_band_default'],
@@ -52,7 +52,9 @@ describe('priceQuote golden cases (base 1000.00, GST 18 %, placeholder config)',
   it('adds the senior tier on the base', () => {
     const q = priceQuote(pricingInput({ tier: 'senior' }), snapshot());
     expect(amount(q, 'tier')).toBe(20_000);
-    expect(q.totalPaise).toBe(120_000);
+    expect(q.taxablePaise).toBe(120_000);
+    expect(q.gstPaise).toBe(21_600);
+    expect(q.totalPaise).toBe(141_600);
     expect(q.lines[1]?.meta).toEqual({ tier: 'senior', premiumBps: 2000 });
   });
 
@@ -107,7 +109,9 @@ describe('priceQuote golden cases (base 1000.00, GST 18 %, placeholder config)',
     const q = priceQuote(pricingInput({ tier: 'senior' }), snapshot({ festivalSurges: [surge] }));
     // base 100000 + tier 20000 = 120000; festival = 20 % of 120000
     expect(amount(q, 'festival')).toBe(24_000);
-    expect(q.totalPaise).toBe(144_000);
+    expect(q.taxablePaise).toBe(144_000);
+    expect(q.gstPaise).toBe(25_920);
+    expect(q.totalPaise).toBe(169_920);
   });
 
   it('uses only the single highest surge (no stacking) and respects scope and dates (IST)', () => {
@@ -176,7 +180,8 @@ describe('priceQuote golden cases (base 1000.00, GST 18 %, placeholder config)',
     const q = priceQuote(pricingInput(), snapshot({ cityBands: bands }));
     expect(amount(q, 'city_band')).toBe(20_000); // 5600 beats 56 beats city
     expect(q.flags).toEqual([]);
-    expect(q.totalPaise).toBe(120_000);
+    expect(q.taxablePaise).toBe(120_000);
+    expect(q.totalPaise).toBe(141_600);
     const byCity = priceQuote(
       pricingInput({ cityKey: { city: '  bengaluru ', state: 'KA', pincode: '999999' } }),
       snapshot({ cityBands: bands }),
@@ -191,7 +196,8 @@ describe('priceQuote golden cases (base 1000.00, GST 18 %, placeholder config)',
     expect(def.flags).toEqual(['city_band_default']);
     const none = priceQuote(pricingInput({ cityKey: noMatch }), snapshot({ cityBands: [] }));
     expect(none.flags).toEqual(['city_band_default']);
-    expect(none.totalPaise).toBe(100_000);
+    expect(none.taxablePaise).toBe(100_000);
+    expect(none.totalPaise).toBe(118_000);
     expect(selectCityBand([], noMatch).matchedBy).toBe('built_in');
   });
 
@@ -226,9 +232,9 @@ describe('priceQuote golden cases (base 1000.00, GST 18 %, placeholder config)',
       ['festival', 35_000], // 25 % of 140000
       ['city_band', 17_500], // 10 % of 175000
     ]);
-    expect(q.totalPaise).toBe(192_500);
-    expect(q.taxablePaise).toBe(163_136);
-    expect(q.gstPaise).toBe(29_364);
+    expect(q.taxablePaise).toBe(192_500);
+    expect(q.gstPaise).toBe(34_650);
+    expect(q.totalPaise).toBe(227_150);
     expect(q.taxablePaise + q.gstPaise).toBe(q.totalPaise);
   });
 
@@ -255,7 +261,9 @@ describe('priceQuote golden cases (base 1000.00, GST 18 %, placeholder config)',
       snapshot({ festivalSurges: [surge], cityBands: [band] }),
     );
     expect(codes(q)).toEqual(['base', 'urgency', 'time_of_day', 'festival']);
-    expect(q.totalPaise).toBe(100_000 + 15_000 + 5_000 + 30_000);
+    expect(q.taxablePaise).toBe(100_000 + 15_000 + 5_000 + 30_000);
+    expect(q.gstPaise).toBe(27_000);
+    expect(q.totalPaise).toBe(177_000);
   });
 
   it('rounds each line half-up on its own (0.5 paisa edges) and never accumulates', () => {
@@ -265,7 +273,9 @@ describe('priceQuote golden cases (base 1000.00, GST 18 %, placeholder config)',
       snapshot(),
     );
     expect(amount(q, 'time_of_day')).toBe(1);
-    expect(q.totalPaise).toBe(16);
+    expect(q.taxablePaise).toBe(16);
+    expect(q.gstPaise).toBe(3); // 2.88 -> 3
+    expect(q.totalPaise).toBe(19);
     // base 10 paise at 5 % = exactly 0.5 -> rounds UP to 1
     const edge = priceQuote(
       pricingInput({ basePricePaise: 10, scheduledFor: at('2026-12-06T00:29:00Z') }),
@@ -360,16 +370,19 @@ describe('priceQuote properties (200 generated inputs)', () => {
     };
   });
 
-  it('sum(lines) = total, taxable + gst = total, all integers, no negative line', () => {
+  it('sum(lines) = taxable, gst = round(taxable x rate), total = taxable + gst, integers, no negative line', () => {
     for (const { input, cfg } of cases) {
       const q = priceQuote(input, cfg);
-      expect(q.lines.reduce((s, l) => s + l.amountPaise, 0)).toBe(q.totalPaise);
+      expect(q.lines.reduce((s, l) => s + l.amountPaise, 0)).toBe(q.taxablePaise);
+      expect(q.gstPaise).toBe(Math.floor((q.taxablePaise * cfg.data.gstBps + 5_000) / 10_000));
       expect(q.taxablePaise + q.gstPaise).toBe(q.totalPaise);
       expect(q.taxablePaise).toBeLessThanOrEqual(q.totalPaise);
+      expect(Number.isInteger(q.gstPaise)).toBe(true);
       for (const l of q.lines) {
         expect(Number.isInteger(l.amountPaise)).toBe(true);
         expect(l.amountPaise).toBeGreaterThanOrEqual(0);
       }
+      expect(q.taxablePaise).toBeGreaterThanOrEqual(input.basePricePaise);
       expect(q.totalPaise).toBeGreaterThanOrEqual(input.basePricePaise);
     }
   });
@@ -412,6 +425,18 @@ describe('priceQuote properties (200 generated inputs)', () => {
   });
 });
 
+describe('GST is charged on top of the priced lines', () => {
+  it('total = taxable + gst, taxable = sum(lines), gst = round(taxable x 18 %)', () => {
+    const q = priceQuote(pricingInput({ tier: 'senior' }), snapshot());
+    const sum = q.lines.reduce((s, l) => s + l.amountPaise, 0);
+    expect(sum).toBe(120_000);
+    expect(q.taxablePaise).toBe(sum);
+    expect(q.gstPaise).toBe(Math.round(q.taxablePaise * 0.18));
+    expect(q.totalPaise).toBe(q.taxablePaise + q.gstPaise);
+    expect(q.totalPaise).toBe(141_600);
+  });
+});
+
 describe('Shubh Muhurat (+6 % high-demand price)', () => {
   const muhurat = (over: Partial<ShubhMuhuratRule> = {}): ShubhMuhuratRule => ({
     id: 'm1',
@@ -428,7 +453,7 @@ describe('Shubh Muhurat (+6 % high-demand price)', () => {
     const plain = priceQuote(pricingInput(), snapshot());
     const q = priceQuote(pricingInput(), snapshot({ shubhMuhurats: [muhurat()] }));
     expect(amount(q, 'muhurat')).toBe(6_000); // 6 % of 100000
-    expect(q.totalPaise).toBe(plain.totalPaise + 6_000);
+    expect(q.taxablePaise).toBe(plain.taxablePaise + 6_000);
     expect(q.lines.find((l) => l.code === 'muhurat')?.meta).toMatchObject({
       muhuratId: 'm1',
       premiumBps: 600,

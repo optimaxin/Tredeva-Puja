@@ -16,7 +16,8 @@ import { normaliseCity, windowHours, type PricingConfigData } from './config.js'
  *   base; tier, urgency, time of day (each on the BASE, not compounded); subtotal = sum so far;
  *   festival = subtotal x (highest surge - 1); Shubh Muhurat = (subtotal + festival) x premium (default +6 %);
  *   city band = (subtotal + festival + muhurat) x (band - 1); total = sum of lines.
- * Online bookings skip tier and city band. GST is inclusive: taxable = round(total x 10000 / (10000 + gstBps)).
+ * Online bookings skip tier and city band. GST is charged ON TOP of the priced lines (never included in them):
+ * taxable = sum of the lines, gst = round(taxable x gstBps / 10000), total payable = taxable + gst.
  */
 
 export interface CityKey {
@@ -270,15 +271,15 @@ export function priceQuote(input: PricingInput, config: PricingConfigSnapshot): 
     });
   }
 
-  // 8. total is the sum of the lines; 9. inclusive GST split
-  const total = lines.reduce((sum, l) => sum + l.amountPaise, 0);
-  const taxable = divRound(total * BPS, BPS + data.gstBps);
+  // 8. the lines are the taxable value; 9. GST is added on top, and the customer pays taxable + GST
+  const taxable = lines.reduce((sum, l) => sum + l.amountPaise, 0);
+  const gst = mulBps(taxable, data.gstBps);
   return {
     currency: 'INR',
     lines,
-    totalPaise: total,
+    totalPaise: taxable + gst,
     taxablePaise: taxable,
-    gstPaise: total - taxable,
+    gstPaise: gst,
     gstBps: data.gstBps,
     configVersion: config.version,
     flags,

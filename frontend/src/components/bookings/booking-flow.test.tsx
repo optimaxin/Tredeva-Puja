@@ -21,6 +21,8 @@ const api = vi.hoisted(() => ({
 const identity = vi.hoisted(() => ({
   listAddresses: vi.fn(),
   listFamilyMembers: vi.fn(),
+  getMe: vi.fn(),
+  createFamilyMember: vi.fn(),
   createAddress: vi.fn(),
   geocode: vi.fn(),
   lookupPincode: vi.fn(),
@@ -119,6 +121,7 @@ beforeEach(() => {
     },
   ]);
   identity.listFamilyMembers.mockResolvedValue([]);
+  identity.getMe.mockResolvedValue({ displayName: "Asha Verma" });
 });
 
 async function reachReview(user: ReturnType<typeof userEvent.setup>) {

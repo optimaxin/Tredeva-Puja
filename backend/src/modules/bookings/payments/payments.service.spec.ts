@@ -24,7 +24,7 @@ describe('PaymentsService (fake provider)', () => {
     const a = await k.payments.createOrder(u, detail.id);
     const b = await k.payments.createOrder(u, detail.id);
     expect(a).toMatchObject({
-      amountPaise: 100_000,
+      amountPaise: 118_000,
       currency: 'INR',
       bookingCode: detail.code,
       keyId: 'rzp_fake_dev_key',
@@ -101,7 +101,7 @@ describe('PaymentsService (fake provider)', () => {
     expect(res.outcome).toBe('refund_queued');
     expect(res.booking.status).toBe('cancelled');
     expect(await k.repo.listRefunds(detail.id)).toMatchObject([
-      { amountPaise: 100_000, status: 'requested', policySnapshot: { trigger: 'late_capture' } },
+      { amountPaise: 118_000, status: 'requested', policySnapshot: { trigger: 'late_capture' } },
     ]);
     expect(await k.repo.listOutbox({ topic: 'refund.process' })).toHaveLength(1);
     // Delivered again: still one refund (and one outbox row).
@@ -152,7 +152,7 @@ describe('PaymentsService (fake provider)', () => {
     expect(k.repo.events.at(-1)).toMatchObject({ event: 'slot_lost', actorRole: 'system' });
     expect(await k.repo.listRefunds(detail.id)).toMatchObject([
       {
-        amountPaise: 100_000,
+        amountPaise: 118_000,
         status: 'requested',
         idempotencyKey: `slot_lost:${detail.id}`,
         policySnapshot: { rule: 'slot_lost' },
@@ -180,13 +180,13 @@ describe('PaymentsService (fake provider)', () => {
     const quote = (
       err as { response: { details: { quote: { totalPaise: number; expiresAt: string } } } }
     ).response.details.quote;
-    expect(quote.totalPaise).toBe(110_000);
+    expect(quote.totalPaise).toBe(129_800);
     const stored = [...k.repo.bookings.values()][0]!;
-    expect(stored.totalPaise).toBe(110_000);
+    expect(stored.totalPaise).toBe(129_800);
     expect(stored.quoteExpiresAt?.toISOString()).toBe(quote.expiresAt);
     expect((await k.repo.findPaymentByOrderId(first.orderId))?.status).toBe('failed');
     const second = await k.payments.createOrder(u, detail.id);
-    expect(second.amountPaise).toBe(110_000);
+    expect(second.amountPaise).toBe(129_800);
     expect(second.orderId).not.toBe(first.orderId);
   });
 

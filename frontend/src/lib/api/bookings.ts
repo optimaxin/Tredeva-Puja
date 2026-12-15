@@ -46,7 +46,7 @@ export interface QuoteLine {
 export interface Quote {
   currency: "INR";
   lines: QuoteLine[];
-  /** GST-inclusive total: the sum of the lines. */
+  /** What the customer pays: the lines (`taxablePaise`) plus GST (`gstPaise`) charged on top. */
   totalPaise: number;
   taxablePaise: number;
   gstPaise: number;

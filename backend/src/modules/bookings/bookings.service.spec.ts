@@ -14,7 +14,7 @@ describe('BookingsService', () => {
       const a = k.address(u.id);
       const q = await k.bookings.quote(u, k.offlineBody(a.id));
       expect(q).toMatchObject({
-        totalPaise: 100_000,
+        totalPaise: 118_000,
         configVersion: 1,
         flags: ['city_band_default'],
       });
@@ -25,14 +25,14 @@ describe('BookingsService', () => {
       const u = k.user();
       const a = k.address(u.id);
       const offline = await k.bookings.quote(u, k.offlineBody(a.id, { tier: 'senior' }));
-      expect(offline.totalPaise).toBe(120_000);
+      expect(offline.totalPaise).toBe(141_600);
       const online = await k.bookings.quote(u, {
         pujaTypeId: k.puja.id,
         mode: 'online',
         scheduledFor: new Date(SLOT_ISO),
         tier: 'senior',
       });
-      expect(online.totalPaise).toBe(50_000);
+      expect(online.totalPaise).toBe(59_000);
       expect(online.lines.map((l) => l.code)).toEqual(['base']);
     });
 
@@ -100,7 +100,7 @@ describe('BookingsService', () => {
         status: 'payment_pending',
         mode: 'offline',
         city: 'Bengaluru',
-        totalPaise: 100_000,
+        totalPaise: 118_000,
         sankalpName: 'Asha',
         notes: 'Second floor',
         language: 'hi',
@@ -120,7 +120,7 @@ describe('BookingsService', () => {
         },
       });
       expect(detail.code).toMatch(/^TP-[A-Z0-9]{6}$/);
-      expect(detail.quote.totalPaise).toBe(100_000);
+      expect(detail.quote.totalPaise).toBe(118_000);
       expect(detail.events.map((e) => e.event)).toEqual(['create', 'request_payment']);
 
       const stored = [...k.repo.bookings.values()][0]!;
@@ -254,7 +254,7 @@ describe('BookingsService', () => {
         city: '',
         address: null,
         tier: 'standard',
-        totalPaise: 50_000,
+        totalPaise: 59_000,
       });
     });
 
@@ -321,7 +321,12 @@ describe('BookingsService', () => {
       };
       const before = await k.bookings.slots(u, q);
       expect(Object.keys(before)).toEqual(['date', 'slots']);
-      expect(Object.keys(before.slots[0]!).sort()).toEqual(['available', 'endsAt', 'muhurat', 'startsAt']);
+      expect(Object.keys(before.slots[0]!).sort()).toEqual([
+        'available',
+        'endsAt',
+        'muhurat',
+        'startsAt',
+      ]);
       expect(before.slots.find((s) => s.startsAt === SLOT_ISO)?.available).toBe(true);
       await k.bookings.create(u, k.offlineBody(a.id), {});
       const after = await k.bookings.slots(u, q);
@@ -448,8 +453,8 @@ describe('BookingsService', () => {
       expect(pre.refundPreview).toMatchObject({
         rule: 'before_assignment',
         percentBps: 10_000,
-        amountPaise: 100_000,
-        capturedPaise: 100_000,
+        amountPaise: 118_000,
+        capturedPaise: 118_000,
         requiresApproval: false,
         policyVersion: 1,
       });
@@ -459,11 +464,11 @@ describe('BookingsService', () => {
         { reason: 'Travel plans changed' },
         { idempotencyKey: 'abc' },
       );
-      expect(res.refundPreview.amountPaise).toBe(100_000);
-      expect(res.booking.refunds).toMatchObject([{ amountPaise: 100_000, status: 'requested' }]);
+      expect(res.refundPreview.amountPaise).toBe(118_000);
+      expect(res.booking.refunds).toMatchObject([{ amountPaise: 118_000, status: 'requested' }]);
       const [refund] = await k.repo.listRefunds(detail.id);
       expect(refund).toMatchObject({
-        amountPaise: 100_000,
+        amountPaise: 118_000,
         status: 'requested',
         idempotencyKey: `cancel:${detail.id}`,
         requestedBy: u.id,
@@ -497,7 +502,7 @@ describe('BookingsService', () => {
       expect(res.refundPreview).toMatchObject({
         rule: 'after_assignment',
         percentBps: 7500,
-        amountPaise: 75_000,
+        amountPaise: 88_500,
       });
     });
 
@@ -546,7 +551,7 @@ describe('BookingsService', () => {
         k.bookings.cancel(u, detail.id, { reason: 'x' }, { idempotencyKey: 'same' }),
         'NOT_CANCELLABLE',
       );
-      expect(first.refundPreview.amountPaise).toBe(100_000);
+      expect(first.refundPreview.amountPaise).toBe(118_000);
       expect(k.repo.events.filter((e) => e.event === 'cancel')).toHaveLength(1);
     });
   });

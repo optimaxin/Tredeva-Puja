@@ -192,8 +192,9 @@ export default function BookingDetailScreen() {
         {b.quote.lines.map((l) => (
           <Row key={l.code}><View style={{ flex: 1 }}><Body>{pick(locale, l.labelEn, l.labelHi)}</Body></View><Body>{formatMoney(l.amountPaise)}</Body></Row>
         ))}
+        <Row><View style={{ flex: 1 }}><Body small>{t("booking.quote.beforeGst")}</Body></View><Body small>{formatMoney(b.quote.taxablePaise)}</Body></Row>
+        <Row><View style={{ flex: 1 }}><Body small>{t("booking.quote.gst", { percent: String(b.quote.gstBps / 100) })}</Body></View><Body small>{formatMoney(b.quote.gstPaise)}</Body></Row>
         <Row><View style={{ flex: 1 }}><Body bold>{t("booking.quote.total")}</Body></View><Body bold>{formatMoney(b.quote.totalPaise)}</Body></Row>
-        <Body small muted>{t("booking.quote.inclusiveGst", { gst: formatMoney(b.quote.gstPaise), taxable: formatMoney(b.quote.taxablePaise) })} ({formatBps(b.quote.gstBps)})</Body>
       </Card>
     </Screen>
   );

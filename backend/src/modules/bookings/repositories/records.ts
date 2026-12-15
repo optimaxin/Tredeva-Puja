@@ -269,7 +269,7 @@ export interface CreditNoteRecord {
   bookingId: string;
   refundId: string;
   number: string;
-  /** The refund amount, GST inclusive (= taxable + gst). */
+  /** The refund amount, taxable + gst (the total the customer paid, GST included). */
   amountPaise: number;
   taxablePaise: number;
   gstPaise: number;

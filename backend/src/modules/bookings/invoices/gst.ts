@@ -24,7 +24,7 @@ export function isIntraState(
 }
 
 /**
- * Splits the GST that is already inside the stored quote (`taxablePaise + gstPaise = totalPaise`). Intra-state halves the
+ * Splits the GST that the stored quote adds on top of the priced lines (`taxablePaise + gstPaise = totalPaise`). Intra-state halves the
  * tax: CGST is the floor of half, SGST takes the odd paisa, so CGST + SGST = GST exactly (the table enforces it).
  */
 export function splitGst(
@@ -66,12 +66,12 @@ export function divRoundHalfUp(num: bigint, den: bigint): bigint {
 }
 
 export interface CreditSplit extends GstSplit {
-  /** The refund amount, GST inclusive: `taxablePaise + gstPaise`. */
+  /** The refund amount, GST included: `taxablePaise + gstPaise`. */
   amountPaise: number;
 }
 
 /**
- * Splits a refund of `amountPaise` (GST inclusive) into taxable value and tax, proportional to the invoice.
+ * Splits a refund of `amountPaise` (GST included) into taxable value and tax, proportional to the invoice.
  * The rounding is CUMULATIVE half-up: the tax credited up to and including this note is
  * `round(invoiceGst x creditedAfter / invoiceTotal)` and this note carries the difference to what was credited before.
  * So each note is within one paisa of its exact share and the notes of one invoice always sum to exactly

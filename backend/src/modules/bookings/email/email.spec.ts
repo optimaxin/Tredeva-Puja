@@ -231,7 +231,7 @@ describe('BookingMailer', () => {
     await k.repo.transitionRefund(refund!.id, ['requested'], { status: 'processed' });
     await k.mailer.refundProcessed(refund!.id);
     expect(k.recorder.sent[0]).toMatchObject({ subject: `Refund processed: ${detail.code}` });
-    expect(k.recorder.sent[0]!.text).toContain('INR 1,000.00');
+    expect(k.recorder.sent[0]!.text).toContain('INR 1,180.00');
   });
 
   it('the recording sender is what the kit uses by default', () => {

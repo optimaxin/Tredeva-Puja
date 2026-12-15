@@ -506,7 +506,7 @@ describe('webhook processing', () => {
     expect(status()).toBe('cancelled');
     expect(await k.repo.listOutbox({ topic: 'refund.process' })).toHaveLength(1);
     expect(await k.repo.listRefunds(detail.id)).toMatchObject([
-      { amountPaise: 100_000, policySnapshot: { rule: 'late_capture' } },
+      { amountPaise: 118_000, policySnapshot: { rule: 'late_capture' } },
     ]);
   });
 
@@ -528,7 +528,7 @@ describe('webhook processing', () => {
     expect(events().filter((e) => e === 'payment_captured')).toHaveLength(1);
     expect(await k.repo.listOutbox({ topic: 'refund.process' })).toHaveLength(1);
     expect(await k.repo.listRefunds(detail.id)).toMatchObject([
-      { amountPaise: 100_000, idempotencyKey: expect.stringMatching(/^duplicate:/) },
+      { amountPaise: 118_000, idempotencyKey: expect.stringMatching(/^duplicate:/) },
     ]);
   });
 
