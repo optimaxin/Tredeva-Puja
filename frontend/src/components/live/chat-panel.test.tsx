@@ -88,7 +88,7 @@ describe("ChatPanel", () => {
       makeApi([chatMessage({ body: "Call me on ••••", masked: true, flagged: true })]),
     );
     expect(await screen.findByText("Call me on ••••")).toBeInTheDocument();
-    expect(screen.getByText("Contact details were hidden")).toBeInTheDocument();
+    expect(screen.getByText("Private details were hidden")).toBeInTheDocument();
     // The recipient never sees the contact-sharing notice meant for the sender.
     expect(screen.queryByRole("note")).toBeNull();
   });
@@ -107,7 +107,7 @@ describe("ChatPanel", () => {
     );
     expect(await screen.findByText("call 9876543210")).toBeInTheDocument();
     expect(screen.getByRole("note")).toHaveTextContent(
-      "Sharing phone numbers or other contact details isn’t allowed here",
+      "Sharing phone numbers, other contact details or your door code isn’t allowed here",
     );
   });
 

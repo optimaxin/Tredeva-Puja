@@ -373,6 +373,14 @@
     "adminSamagri": {
       "title": "Samagri kits",
       "description": "Kits, stock and labels."
+    },
+    "bookingConfirmed": {
+      "title": "Puja booked",
+      "description": "Your puja booking is confirmed."
+    },
+    "paymentDropped": {
+      "title": "Payment not completed",
+      "description": "Finish the payment to confirm your puja booking."
     }
   },
   "common": {
@@ -4009,6 +4017,70 @@
     "timelineEvent": {
       "refund_rejected": "Refund request rejected",
       "refund_completed": "Refund completed"
+    },
+    "confirmed": {
+      "loading": "Loading your booking…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load your booking.",
+      "title": "Your puja is booked!",
+      "lead": "{puja} is confirmed. A verified pandit will be assigned to you and we’ll let you know.",
+      "confirmingTitle": "Payment received",
+      "confirmingBody": "We’re confirming your booking. This takes a few seconds, and this page will update by itself.",
+      "code": "Booking {code}",
+      "when": "Date and time",
+      "duration": "About {minutes} minutes",
+      "where": "Where",
+      "online": "Online, from home",
+      "sankalp": "Puja is for",
+      "gotra": "Gotra: {gotra}",
+      "paid": "Amount paid",
+      "nextTitle": "What happens next",
+      "next": {
+        "pandit": {
+          "title": "A pandit is assigned",
+          "body": "We match a verified pandit to your puja and notify you as soon as it’s done."
+        },
+        "prepare": {
+          "title": "Get ready",
+          "body": "Keep the samagri ready. Your booking page shows the kit and any instructions."
+        },
+        "day": {
+          "title": "On the day",
+          "body": "The pandit arrives on time at your address. You’ll get a 4-digit code to share at the door.",
+          "bodyOnline": "Join from your booking page at the time. The link opens a few minutes before the puja."
+        }
+      },
+      "viewBooking": "View my booking",
+      "bookAnother": "Book another puja",
+      "closedTitle": "This booking is not active",
+      "closedBody": "This booking was cancelled or could not be completed. Any payment taken is refunded to you."
+    },
+    "dropped": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "loadError": "We couldn’t load your booking.",
+      "title": "Payment not completed",
+      "lead": "You left the payment window, so nothing has been booked yet. No worries, you can pick up right where you stopped.",
+      "failedTitle": "Payment didn’t go through",
+      "failedLead": "The payment was not successful, so your puja is not booked yet. You can try again.",
+      "amount": "To pay: {amount}",
+      "code": "Booking {code}",
+      "holdLeft": "We’re holding your time for {time}",
+      "holdEnded": "The hold on your time has ended. Please choose a time again.",
+      "safe": "If any money was taken from you, it is returned to your account automatically in 5-7 working days. You don’t need to do anything.",
+      "failedWithReason": "The payment did not go through ({reason}). You can try again.",
+      "closedAgain": "The payment window was closed again. You can try once more when you’re ready.",
+      "priceChanged": "The price changed while you were away. Please go back and review the new price.",
+      "notConfigured": "We can’t take payments right now. Please try again later.",
+      "slotGone": "That time is no longer available. Please choose another time.",
+      "working": "Please wait…",
+      "tryAgain": "Try payment again · {amount}",
+      "bookAgain": "Choose a time again",
+      "changeTime": "Choose another time",
+      "myBookings": "Go to my bookings",
+      "paidTitle": "Good news, your payment went through",
+      "paidBody": "Your booking is confirmed.",
+      "viewBooking": "View my booking"
     }
   },
   "notifications": {
@@ -4066,13 +4138,13 @@
       "loadingEarlier": "Loading…",
       "empty": "No messages yet. Say hello.",
       "you": "You",
-      "maskedNote": "Contact details were hidden",
+      "maskedNote": "Private details were hidden",
       "removed": "This message was removed to protect privacy.",
-      "contactNotice": "Sharing phone numbers or other contact details isn’t allowed here. Your message was sent, but the other person sees it with the details hidden.",
+      "contactNotice": "Sharing phone numbers, other contact details or your door code isn’t allowed here. Your message was sent, but the other person sees it with those details hidden. Give the door code to the pandit in person only.",
       "label": "Your message",
       "placeholder": "Write a message…",
       "charsLeft": "{count} characters left",
-      "rules": "Please keep the conversation here. Contact details can’t be shared.",
+      "rules": "Please keep the conversation here. Contact details and your door code can’t be shared.",
       "send": "Send",
       "sending": "Sending…",
       "closed": "This conversation is closed. You can still read it until the messages are removed."

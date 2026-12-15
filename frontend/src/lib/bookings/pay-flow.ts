@@ -108,8 +108,14 @@ function prefillOf(prefill: PayOrder["prefill"]): RazorpayOptions["prefill"] {
   };
 }
 
-async function pay(deps: PayDeps, booking: BookingDetail): Promise<PayResult> {
-  const order = await deps.api.pay(booking.id, deps.keys.keyFor(SCOPE_PAY, booking.id));
+async function pay(
+  deps: PayDeps,
+  booking: BookingDetail,
+  prefetched?: PayOrder | null,
+): Promise<PayResult> {
+  const order =
+    prefetched ??
+    (await deps.api.pay(booking.id, deps.keys.keyFor(SCOPE_PAY, booking.id)));
   if (isFakeOrder(order)) return confirmFake(deps, booking);
   const outcome = await deps.checkout({
     key: order.keyId,
@@ -137,14 +143,20 @@ async function pay(deps: PayDeps, booking: BookingDetail): Promise<PayResult> {
  */
 export async function runPayment(
   deps: PayDeps,
-  input: CreateBookingInput,
+  /** Null when paying a booking that already exists (a retry from the "payment not completed" page). */
+  input: CreateBookingInput | null,
   existing: BookingDetail | null,
+  prefetchedOrder?: PayOrder | null,
 ): Promise<PayResult> {
   let booking = existing;
   try {
-    booking ??= await deps.api.create(input, deps.keys.keyFor(SCOPE_CREATE, input));
+    if (!booking) {
+      if (!input)
+        throw new Error("runPayment needs a booking or the input to create one");
+      booking = await deps.api.create(input, deps.keys.keyFor(SCOPE_CREATE, input));
+    }
     if (isPaid(booking)) return { kind: "paid", booking };
-    return await pay(deps, booking);
+    return await pay(deps, booking, prefetchedOrder);
   } catch (error) {
     const code = errorCode(error);
     if (code === "QUOTE_EXPIRED") {
@@ -164,5 +176,39 @@ export async function runPayment(
       }
     }
     return { kind: "error", error, booking };
+  }
+}
+
+/** A booking and its payment order, got ahead of the Pay click so Checkout can open at once. */
+export interface PreparedOrder {
+  booking: BookingDetail;
+  /** Null when only the booking could be created ahead: the click then asks for the order itself. */
+  order: PayOrder | null;
+}
+
+/**
+ * The two API calls a payment starts with (create the booking, get the order), run before the click.
+ * They use the same idempotency keys as `runPayment`, so a click that arrives while this is still
+ * running, or after it failed, just repeats them and gets the same booking and order back.
+ * Returns null when nothing could be prepared: the click then takes the normal path and reports the error.
+ */
+export async function prepareOrder(
+  deps: PayDeps,
+  input: CreateBookingInput,
+  existing: BookingDetail | null,
+): Promise<PreparedOrder | null> {
+  let booking: BookingDetail;
+  try {
+    booking =
+      existing ?? (await deps.api.create(input, deps.keys.keyFor(SCOPE_CREATE, input)));
+  } catch {
+    return null;
+  }
+  if (isPaid(booking)) return null;
+  try {
+    const order = await deps.api.pay(booking.id, deps.keys.keyFor(SCOPE_PAY, booking.id));
+    return { booking, order };
+  } catch {
+    return { booking, order: null };
   }
 }

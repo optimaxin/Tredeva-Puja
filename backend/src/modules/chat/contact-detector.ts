@@ -4,11 +4,14 @@
  *    dots, commas, brackets or across several words),
  *  - digits written as WORDS (English, Hindi in Latin and Devanagari, "double nine"), 8 or more in a row,
  *  - emails, UPI ids (`name@bank`), `@handles`, links and social platforms,
+ *  - the door code / OTP ("otp is 4990", "door code 4990", "ओटीपी 4990"): it is for the pandit in person only, so
+ *    the word and any digits that follow it are masked,
  *  - phrases ("call me directly", "number de do", "whatsapp pe", "bahar milo", "off the app" ...).
  * Known limits (documented, not bugs): letters used for digits ("98765O3210"), digits spelled letter by letter, and
  * languages other than English / Hindi / Hinglish.
  */
-export type ContactCategory = 'phone' | 'phone_words' | 'email' | 'upi' | 'handle' | 'link' | 'social' | 'phrase';
+export type ContactCategory =
+  'phone' | 'phone_words' | 'email' | 'upi' | 'handle' | 'link' | 'social' | 'phrase' | 'otp';
 
 export interface Span {
   start: number;
@@ -43,10 +46,43 @@ function asciiDigits(text: string): string {
 }
 
 const DIGIT_WORDS: Record<string, number> = {
-  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
-  shunya: 0, shoonya: 0, ek: 1, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, chhah: 6, chheh: 6,
-  saat: 7, aath: 8, nau: 9,
-  शून्य: 0, एक: 1, दो: 2, तीन: 3, चार: 4, पांच: 5, पाँच: 5, छह: 6, छः: 6, छे: 6, सात: 7, आठ: 8, नौ: 9,
+  zero: 0,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  shunya: 0,
+  shoonya: 0,
+  ek: 1,
+  teen: 3,
+  char: 4,
+  chaar: 4,
+  paanch: 5,
+  panch: 5,
+  chhe: 6,
+  chhah: 6,
+  chheh: 6,
+  saat: 7,
+  aath: 8,
+  nau: 9,
+  शून्य: 0,
+  एक: 1,
+  दो: 2,
+  तीन: 3,
+  चार: 4,
+  पांच: 5,
+  पाँच: 5,
+  छह: 6,
+  छः: 6,
+  छे: 6,
+  सात: 7,
+  आठ: 8,
+  नौ: 9,
 };
 // "do" (two) and "sat"/"ath" are ordinary words too: they only count inside a run that is long enough anyway.
 const AMBIGUOUS_WORDS: Record<string, number> = { do: 2, sat: 7, ath: 8 };
@@ -60,7 +96,11 @@ const TOKEN_RE = /\d+|[\p{L}\p{M}]+|\s+|[^\s\p{L}\p{M}\d]/gu;
 const SEPARATOR_RE = /^[\s\-.,()_/|\u00ad\u200b-\u200f\u2060\ufeff]+$/;
 
 function tokenize(text: string): Token[] {
-  return [...text.matchAll(TOKEN_RE)].map((m) => ({ text: m[0], start: m.index, end: m.index + m[0].length }));
+  return [...text.matchAll(TOKEN_RE)].map((m) => ({
+    text: m[0],
+    start: m.index,
+    end: m.index + m[0].length,
+  }));
 }
 
 /** Splits the text into runs of consecutive digit units (digit groups and digit words), separators allowed between. */
@@ -76,7 +116,12 @@ function digitRuns(text: string): Unit[][] {
   for (const t of tokenize(text)) {
     const lower = t.text.toLowerCase();
     if (/^\d+$/.test(t.text)) {
-      run.push({ digits: t.text.repeat(t.text.length === 1 ? multiplier : 1), start: t.start, end: t.end, word: false });
+      run.push({
+        digits: t.text.repeat(t.text.length === 1 ? multiplier : 1),
+        start: t.start,
+        end: t.end,
+        word: false,
+      });
       multiplier = 1;
     } else if (lower in MULTIPLIERS) {
       multiplier = MULTIPLIERS[lower]!;
@@ -148,6 +193,17 @@ const BANKS =
   'okaxis|oksbi|okhdfcbank|okicici|ybl|ibl|axl|paytm|apl|upi|sbi|icici|hdfcbank|axisbank|axb|pnb|boi|cnrb|fbl|kotak|idfcfirst|airtel|jio|freecharge|postbank|aubank|yesbank|rbl|dbs|federal';
 
 const PATTERNS: { category: ContactCategory; re: RegExp }[] = [
+  {
+    // The door code is shown to the customer to say in person. The word, and the digits after it, are masked.
+    category: 'otp',
+    re: new RegExp(
+      [
+        String.raw`\b(?:o\.?t\.?p|door\s*(?:code|otp|pin)|verification\s+code|security\s+code|pin\s+code|my\s+code|the\s+code|code\s+is)\b(?:[^\d\n]{0,20}\d(?:[\s-]?\d){2,7})?`,
+        '(?:ओ\\s?टी\\s?पी|दरवाज़े\\s?का\\s?कोड|डोर\\s?कोड|कोड\\s?है)(?:[^\\d\\n]{0,20}\\d(?:[\\s-]?\\d){2,7})?',
+      ].join('|'),
+      'giu',
+    ),
+  },
   {
     category: 'email',
     re: /[a-z0-9._%+-]+\s?@\s?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b/giu,

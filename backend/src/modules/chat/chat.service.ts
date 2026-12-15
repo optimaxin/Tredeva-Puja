@@ -30,6 +30,11 @@ const NOTICE = {
   code: 'CONTACT_SHARING_NOT_ALLOWED',
   message: "Sharing contact details isn't allowed here. Please keep the conversation in the app.",
 } as const;
+/** The door code is for the pandit in person only: same code, a message that says so. */
+const OTP_NOTICE = {
+  code: 'CONTACT_SHARING_NOT_ALLOWED',
+  message: 'Your door code is only for the pandit in person. Please never share it in a message.',
+} as const;
 
 type Party = 'customer' | 'pandit';
 
@@ -62,7 +67,11 @@ export class ChatService {
     this.clock = clock ?? systemClock;
   }
 
-  private async participant(user: AuthUser, bookingId: string, expected?: Party): Promise<BookingAccess & { party: Party }> {
+  private async participant(
+    user: AuthUser,
+    bookingId: string,
+    expected?: Party,
+  ): Promise<BookingAccess & { party: Party }> {
     const found = await this.access.resolveParticipant(user, bookingId);
     if (!found || (expected && found.party !== expected)) throw chatNotFound(expected === 'pandit');
     return found as BookingAccess & { party: Party };
@@ -95,10 +104,16 @@ export class ChatService {
 
     const recipientId = party === 'customer' ? panditUserId : booking.customerId;
     if (verdict.flagged) await this.flag(booking, user.id, party, message.id, verdict);
-    const sender: ChatMessageView = verdict.flagged ? { ...mine, notice: NOTICE } : mine;
+    const sender: ChatMessageView = verdict.flagged
+      ? { ...mine, notice: verdict.categories.includes('otp') ? OTP_NOTICE : NOTICE }
+      : mine;
     this.gateway.emitToUser(user.id, SERVER_EVENT.chatMessage, sender);
     if (recipientId) {
-      this.gateway.emitToUser(recipientId, SERVER_EVENT.chatMessage, this.view(message, recipientId));
+      this.gateway.emitToUser(
+        recipientId,
+        SERVER_EVENT.chatMessage,
+        this.view(message, recipientId),
+      );
       await this.nudge(booking, recipientId, party);
     }
     return sender;
@@ -140,9 +155,17 @@ export class ChatService {
   private async nudge(booking: BookingRecord, recipientId: string, from: Party): Promise<void> {
     try {
       if (await this.gateway.isUserOnline(recipientId)) return;
-      const first = await this.kv.setIfAbsent(`chat:nudge:${booking.id}:${recipientId}`, '1', NOTIFY_THROTTLE_MS);
+      const first = await this.kv.setIfAbsent(
+        `chat:nudge:${booking.id}:${recipientId}`,
+        '1',
+        NOTIFY_THROTTLE_MS,
+      );
       if (!first) return;
-      await this.notifier.chatMessage(recipientId, { bookingId: booking.id, code: booking.code, fromRole: from });
+      await this.notifier.chatMessage(recipientId, {
+        bookingId: booking.id,
+        code: booking.code,
+        fromRole: from,
+      });
     } catch (err) {
       this.logger.warn(`chat notification failed: ${(err as Error).message}`);
     }
@@ -179,7 +202,11 @@ export class ChatService {
     expected?: Party,
   ): Promise<Page<ChatMessageView> & { open: boolean; closesAt: string | null }> {
     const { booking } = await this.participant(user, bookingId, expected);
-    const page = parsePageQuery<{ ts: string; id: string }>(q, { defaultLimit: 30, maxLimit: 100, validate: isCursor });
+    const page = parsePageQuery<{ ts: string; id: string }>(q, {
+      defaultLimit: 30,
+      maxLimit: 100,
+      validate: isCursor,
+    });
     const rows = await this.repo.listNewestFirst(
       bookingId,
       page.after ? { ts: new Date(page.after.ts), id: page.after.id } : undefined,

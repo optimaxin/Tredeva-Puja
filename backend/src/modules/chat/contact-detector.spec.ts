@@ -57,6 +57,13 @@ const POSITIVE: Case[] = [
   ['dm @pandit.ji.official', true, 'handle'],
   ['https://example.com/me', true, 'link'],
   ['visit www.mypujas.in', true, 'link'],
+  // --- the door code
+  ['otp is 4990', true, 'otp'],
+  ['OTP 4990', true, 'otp'],
+  ['my door code is 4 9 9 0', true, 'otp'],
+  ['the code is 4990', true, 'otp'],
+  ['ओटीपी 4990', true, 'otp'],
+  ['my OTP is 4821', true, 'otp'],
   ['t.me/ramesh_pandit', true, 'link'],
   ['wa.me/919876543210', true],
   ['fb.me/ramesh', true, 'link'],
@@ -102,6 +109,7 @@ const POSITIVE: Case[] = [
 ];
 
 const NEGATIVE: Case[] = [
+  ['Please bring the samagri on time', false],
   ['Rs 1500 for 2 hours', false],
   ['the total is ₹ 5,100 including GST', false],
   ['pincode 560001', false],
@@ -112,7 +120,6 @@ const NEGATIVE: Case[] = [
   ['15-08-2026', false],
   ['2026-12-03 10:30', false],
   ['see you on 03/12/2026 at 10:30', false],
-  ['my OTP is 4821', false],
   ['flat 402 tower 9, 560001', false],
   ['ek do teen char', false],
   ['what do you do for a living', false],
@@ -174,7 +181,9 @@ describe('contact detector (masking)', () => {
   });
 
   it('leaves clean text untouched', () => {
-    expect(maskContact('see you at 9 baje', detectContact('see you at 9 baje').spans)).toBe('see you at 9 baje');
+    expect(maskContact('see you at 9 baje', detectContact('see you at 9 baje').spans)).toBe(
+      'see you at 9 baje',
+    );
   });
 
   it('masks Devanagari digits in place', () => {
@@ -187,5 +196,14 @@ describe('contact detector (masking)', () => {
     const v = detectContact('x'.repeat(5000) + ' 9876543210 ' + '9'.repeat(200));
     expect(v.flagged).toBe(true);
     expect(JSON.stringify(v.categories)).not.toMatch(/\d{5}/);
+  });
+});
+
+describe('door code in chat', () => {
+  it('masks the word and the digits after it, and leaves the rest', () => {
+    const text = 'hello, otp is 4990 ok';
+    const verdict = detectContact(text);
+    expect(verdict.categories).toEqual(['otp']);
+    expect(maskContact(text, verdict.spans)).toBe('hello, •••• ok');
   });
 });

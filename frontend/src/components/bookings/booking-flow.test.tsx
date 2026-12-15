@@ -314,13 +314,55 @@ describe("BookingFlow: payment", () => {
     renderWithIntl(<BookingFlow puja={online} />);
     await reachPay(user);
     await user.click(screen.getByRole("button", { name: "Pay ₹2,499" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/account/bookings/b1"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/account/bookings/b1/booked"));
     expect(api.create).toHaveBeenCalledTimes(1);
     expect(api.create.mock.calls[0]![1]).toEqual(expect.any(String));
     expect(api.pay).toHaveBeenCalledWith("b1", expect.any(String));
     // Fake mode: one call by bookingId, no razorpay signature, no /payments/verify.
     expect(api.fakeCapture).toHaveBeenCalledWith({ bookingId: "b1" });
     expect(api.verify).not.toHaveBeenCalled();
+  });
+
+  it("the order is ready before the click: Pay opens Checkout without asking the API again", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<BookingFlow puja={online} />);
+    await reachPay(user);
+    await waitFor(() => expect(api.pay).toHaveBeenCalledTimes(1));
+    expect(api.create).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Pay ₹2,499" }));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(api.create).toHaveBeenCalledTimes(1);
+    expect(api.pay).toHaveBeenCalledTimes(1);
+  });
+
+  it("closing the payment window lands on the payment-not-completed page", async () => {
+    const user = userEvent.setup();
+    api.pay.mockResolvedValue({
+      orderId: "order_1",
+      keyId: "rzp_test_abc",
+      amountPaise: 249900,
+      currency: "INR",
+      bookingCode: "TP-7K3Q9X",
+    });
+    window.Razorpay = class {
+      constructor(private options: { modal?: { ondismiss?: () => void } }) {}
+      on() {}
+      open() {
+        this.options.modal?.ondismiss?.();
+      }
+    } as unknown as typeof window.Razorpay;
+    try {
+      renderWithIntl(<BookingFlow puja={online} />);
+      await reachPay(user);
+      await user.click(screen.getByRole("button", { name: "Pay ₹2,499" }));
+      await waitFor(() =>
+        expect(push).toHaveBeenCalledWith(
+          "/account/bookings/b1/payment-dropped?reason=closed",
+        ),
+      );
+    } finally {
+      delete window.Razorpay;
+    }
   });
 
   it("a double click starts one attempt only", async () => {
@@ -358,9 +400,10 @@ describe("BookingFlow: payment", () => {
 
   it("QUOTE_EXPIRED on pay goes back to review with the new price to confirm", async () => {
     const user = userEvent.setup();
-    api.pay.mockRejectedValueOnce(
-      new IdentityApiError({ status: 409, code: "QUOTE_EXPIRED", message: "expired" }),
-    );
+    // The order is got ahead of the click, so the first (silent) attempt and the click both hit it.
+    const expired = () =>
+      new IdentityApiError({ status: 409, code: "QUOTE_EXPIRED", message: "expired" });
+    api.pay.mockRejectedValueOnce(expired()).mockRejectedValueOnce(expired());
     renderWithIntl(<BookingFlow puja={online} />);
     await reachPay(user);
     api.quote.mockResolvedValueOnce(quote({ totalPaise: 260000 }));
@@ -376,9 +419,9 @@ describe("BookingFlow: payment", () => {
     // The backend re-priced the same booking: paying again does not create a second one.
     await user.click(screen.getByRole("button", { name: "Continue to payment" }));
     await user.click(await screen.findByRole("button", { name: "Pay ₹2,600" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/account/bookings/b1"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/account/bookings/b1/booked"));
     expect(api.create).toHaveBeenCalledTimes(1);
-    expect(api.pay).toHaveBeenCalledTimes(2);
+    expect(api.pay).toHaveBeenCalledTimes(3);
   });
 
   it("a capture that could not confirm shows the refund message, never success or a spinner", async () => {

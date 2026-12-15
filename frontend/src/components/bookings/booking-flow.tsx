@@ -21,7 +21,7 @@ import { StepReview } from "./step-review";
 import { StepSlot } from "./step-slot";
 import { useBookingFlow } from "./use-booking-flow";
 import { useNow } from "./use-now";
-import { usePayment } from "./use-payment";
+import { usePayment, type DropReason } from "./use-payment";
 
 function StepProgress({ steps, current }: { steps: StepKey[]; current: StepKey }) {
   const t = useTranslations("booking.flow");
@@ -65,10 +65,16 @@ export function BookingFlow({ puja }: { puja: BookablePuja }) {
   const { step, draft, quote } = flow;
 
   const onPaid = useCallback(
-    (booking: { id: string }) => router.push(`/account/bookings/${booking.id}`),
+    (booking: { id: string }) => router.push(`/account/bookings/${booking.id}/booked`),
     [router],
   );
-  const payment = usePayment(flow, onPaid);
+  // Leaving the payment window without paying (closed it, or the payment failed) lands on its own page.
+  const onDropped = useCallback(
+    (booking: { id: string }, reason: DropReason) =>
+      router.push(`/account/bookings/${booking.id}/payment-dropped?reason=${reason}`),
+    [router],
+  );
+  const payment = usePayment(flow, onPaid, onDropped, step === "pay");
 
   const reviewing = step === "review" && quote.status === "ready";
   const now = useNow(reviewing);

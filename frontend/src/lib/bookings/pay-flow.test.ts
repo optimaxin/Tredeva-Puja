@@ -8,7 +8,7 @@ import {
 } from "@/lib/api/bookings";
 import { IdentityApiError } from "@/lib/api/identity";
 import { createIdempotencyKeys } from "./idempotency";
-import { runPayment, type PayDeps } from "./pay-flow";
+import { prepareOrder, runPayment, type PayDeps } from "./pay-flow";
 
 const input: CreateBookingInput = {
   pujaTypeId: "p1",
@@ -270,5 +270,40 @@ describe("runPayment: fake provider (keyId rzp_fake_dev_key)", () => {
     await runPayment(deps, input, null);
     expect(api.fakeCapture).not.toHaveBeenCalled();
     expect(checkout).toHaveBeenCalled();
+  });
+});
+
+describe("prepareOrder: the order is got before the click", () => {
+  it("opens Checkout at once with the prepared order, without asking the API again", async () => {
+    const { deps, api, checkout } = setup();
+    const ready = await prepareOrder(deps, input, null);
+    expect(ready).toEqual({ booking: booking(), order: order() });
+    api.create.mockClear();
+    api.pay.mockClear();
+    const result = await runPayment(deps, input, ready!.booking, ready!.order);
+    expect(result.kind).toBe("paid");
+    expect(api.create).not.toHaveBeenCalled();
+    expect(api.pay).not.toHaveBeenCalled();
+    expect(checkout).toHaveBeenCalledWith(
+      expect.objectContaining({ order_id: "order_1", amount: 249900 }),
+    );
+  });
+
+  it("keeps the booking when only the order failed, and gives up when the booking failed", async () => {
+    const { deps, api } = setup();
+    api.pay.mockRejectedValueOnce(apiError("QUOTE_EXPIRED"));
+    expect(await prepareOrder(deps, input, null)).toEqual({
+      booking: booking(),
+      order: null,
+    });
+    api.create.mockRejectedValueOnce(apiError("SLOT_UNAVAILABLE"));
+    expect(await prepareOrder(deps, input, null)).toBeNull();
+  });
+
+  it("pays an existing booking without the create input (retry after the window was closed)", async () => {
+    const { deps, api } = setup();
+    const result = await runPayment(deps, null, booking());
+    expect(result.kind).toBe("paid");
+    expect(api.create).not.toHaveBeenCalled();
   });
 });

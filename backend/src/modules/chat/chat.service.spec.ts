@@ -227,6 +227,24 @@ describe('offline recipient notification', () => {
   });
 });
 
+describe('door code shared in chat', () => {
+  it('is flagged, hidden from the pandit, and the customer is told why', async () => {
+    const { customer, pandit, bookingId } = await kit.assigned();
+    const sent = await send(kit, customer, bookingId, 'otp is 4990', 'otp1');
+    expect(sent).toMatchObject({ body: 'otp is 4990', flagged: true, mine: true });
+    expect(sent.notice?.message).toContain('door code');
+    const row = kit.chatRepo.rows[0]!;
+    expect(row.flagged).toBe(true);
+    expect(row.maskedBody).toBe('••••');
+    expect(row.maskedBody).not.toContain('4990');
+    const toRecipient = kit.gateway
+      .of('chat.message')
+      .find((e) => e.rooms[0] === `user:${pandit.user.id}`)!.payload as ChatMessageView;
+    expect(toRecipient.body).toBe('••••');
+    expect(toRecipient.masked).toBe(true);
+  });
+});
+
 describe('contact sharing: masking per recipient', () => {
   it('shows the sender the original (with a notice) and the recipient the masked text; keeps the original encrypted', async () => {
     const { customer, pandit, bookingId } = await kit.assigned();
