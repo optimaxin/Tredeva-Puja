@@ -54,13 +54,14 @@ describe("AdminShell sidebar", () => {
       "Policies",
       "Users",
       "Staff and access",
+      "Platform links",
     ]);
   });
 
   it("shows staff only the sections their features allow", () => {
     h.session = { roles: ["staff"], permissions: ["pandits.view", "users.view"] };
     renderWithIntl(<AdminShell>page</AdminShell>);
-    expect(labels()).toEqual(["Dashboard", "Pandits", "Users"]);
+    expect(labels()).toEqual(["Dashboard", "Pandits", "Users", "Platform links"]);
     expect(
       screen.queryByRole("link", { name: "Staff and access" }),
     ).not.toBeInTheDocument();
@@ -72,7 +73,7 @@ describe("AdminShell sidebar", () => {
   it("shows Hiring to staff who hold hiring.view, separately from Pandits", () => {
     h.session = { roles: ["staff"], permissions: ["hiring.view"] };
     renderWithIntl(<AdminShell>page</AdminShell>);
-    expect(labels()).toEqual(["Dashboard", "Hiring"]);
+    expect(labels()).toEqual(["Dashboard", "Hiring", "Platform links"]);
   });
 
   it("marks the current section", () => {

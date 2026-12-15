@@ -381,6 +381,10 @@
     "paymentDropped": {
       "title": "Payment not completed",
       "description": "Finish the payment to confirm your puja booking."
+    },
+    "adminLinks": {
+      "title": "Platform links",
+      "description": "Links to every page of the platform."
     }
   },
   "common": {
@@ -2087,7 +2091,8 @@
       "reviewCalls": "Review calls",
       "payouts": "Payouts",
       "rewards": "Rewards",
-      "samagri": "Samagri kits"
+      "samagri": "Samagri kits",
+      "links": "Platform links"
     },
     "status": {
       "pending": "Application in progress",
@@ -3299,6 +3304,157 @@
         "confirm": "The step (warning, suspension or deactivation) follows the pandit’s recent penalties.",
         "proposed": "Penalty proposed. Another admin can now decide it."
       }
+    },
+    "links": {
+      "title": "Platform links",
+      "lead": "Every page of the platform in one place. Copy a link to send it to a pandit, a temple or a colleague, or open it here.",
+      "search": "Search links",
+      "none": "No link matches your search.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyLabel": "Copy link to {name}",
+      "open": "Open",
+      "groups": {
+        "customers": {
+          "title": "Customers and public site",
+          "hint": "Pages anyone can open."
+        },
+        "pandits": {
+          "title": "Pandits",
+          "hint": "The application form and the pandit portal."
+        },
+        "temples": {
+          "title": "Temples",
+          "hint": "The temple portal, for temple administrators."
+        },
+        "admin": {
+          "title": "Admin panel",
+          "hint": "The admin sections you have access to."
+        }
+      },
+      "items": {
+        "home": {
+          "label": "Home page",
+          "description": "The public website’s front page."
+        },
+        "pujas": {
+          "label": "Pujas",
+          "description": "Browse and book a puja."
+        },
+        "templePujas": {
+          "label": "Temple pujas",
+          "description": "Pujas performed at temples."
+        },
+        "chadava": {
+          "label": "Chadava",
+          "description": "Send an offering to a temple."
+        },
+        "festivals": {
+          "label": "Festivals",
+          "description": "Festival pages and their pujas."
+        },
+        "library": {
+          "label": "Library",
+          "description": "Videos and guides."
+        },
+        "premium": {
+          "label": "Premium",
+          "description": "Subscription plans."
+        },
+        "about": {
+          "label": "About us",
+          "description": "About the company."
+        },
+        "signIn": {
+          "label": "Customer sign-in",
+          "description": "Where customers sign in or create an account."
+        },
+        "account": {
+          "label": "Customer account",
+          "description": "Profile, addresses and family members."
+        },
+        "myBookings": {
+          "label": "Customer bookings",
+          "description": "A customer’s list of bookings."
+        },
+        "becomePandit": {
+          "label": "Become a pandit",
+          "description": "Information page for pandits who want to join."
+        },
+        "panditApply": {
+          "label": "Pandit application form",
+          "description": "The form a pandit fills in to apply."
+        },
+        "panditStatus": {
+          "label": "Pandit application status",
+          "description": "Where an applicant checks how far the review is."
+        },
+        "panditSignIn": {
+          "label": "Pandit sign-in",
+          "description": "Sign-in page for approved pandits."
+        },
+        "panditPortal": {
+          "label": "Pandit portal",
+          "description": "A pandit’s home after signing in."
+        },
+        "panditJobs": {
+          "label": "Pandit jobs",
+          "description": "Offers and assigned pujas."
+        },
+        "panditAvailability": {
+          "label": "Pandit availability",
+          "description": "Weekly working hours and days off."
+        },
+        "panditEarnings": {
+          "label": "Pandit earnings",
+          "description": "Earnings and payouts."
+        },
+        "panditBank": {
+          "label": "Pandit bank details",
+          "description": "Where payouts are sent."
+        },
+        "panditTraining": {
+          "label": "Pandit training",
+          "description": "Courses and quizzes."
+        },
+        "templeSignIn": {
+          "label": "Temple sign-in",
+          "description": "Sign-in page for temple administrators."
+        },
+        "templePortal": {
+          "label": "Temple portal",
+          "description": "A temple’s home after signing in."
+        },
+        "templePujasPortal": {
+          "label": "Temple pujas",
+          "description": "The temple’s own pujas and prices."
+        },
+        "templeSlots": {
+          "label": "Temple slots",
+          "description": "Dates and times the temple offers."
+        },
+        "templeBookings": {
+          "label": "Temple bookings",
+          "description": "Bookings received by the temple."
+        },
+        "templeRequests": {
+          "label": "Temple requests",
+          "description": "Requests waiting for the temple."
+        },
+        "templeChadawa": {
+          "label": "Temple chadawa",
+          "description": "Offerings sent to the temple."
+        },
+        "templeOfferings": {
+          "label": "Temple offerings",
+          "description": "The offerings a temple lists."
+        },
+        "templeSettlements": {
+          "label": "Temple settlements",
+          "description": "What the temple is paid."
+        }
+      },
+      "openLabel": "Open {name} in a new tab"
     }
   },
   "catalog": {

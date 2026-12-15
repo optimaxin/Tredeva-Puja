@@ -14,6 +14,7 @@ import {
   GraduationCapIcon,
   LandmarkIcon,
   LayoutDashboardIcon,
+  LinkIcon,
   LibraryIcon,
   CrownIcon,
   VideoIcon,
@@ -108,6 +109,22 @@ export function AdminShell({ children }: { children: ReactNode }) {
               </li>
             );
           })}
+          {/* Open to everyone in the admin area, so it sits outside the permission-gated sections. */}
+          <li className="lg:mt-3 lg:border-t lg:border-ctx-line lg:pt-3">
+            <Link
+              href="/admin/links"
+              aria-current={pathname.startsWith("/admin/links") ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center gap-3 rounded-lg px-4 font-ui text-base font-medium whitespace-nowrap transition-colors",
+                pathname.startsWith("/admin/links")
+                  ? "bg-gold/15 text-ctx-heading"
+                  : "text-ctx-body hover:bg-ctx-line hover:text-ctx-heading",
+              )}
+            >
+              <LinkIcon aria-hidden="true" className="size-5" />
+              {t("nav.links")}
+            </Link>
+          </li>
         </ul>
       </nav>
       <div className="min-w-0 flex-1">{children}</div>
