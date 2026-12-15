@@ -245,6 +245,32 @@ describe('door code shared in chat', () => {
   });
 });
 
+describe('the booking door code typed on its own', () => {
+  it('is flagged and hidden from the pandit even with no "otp" next to it', async () => {
+    const { customer, pandit, bookingId } = await kit.assigned();
+    const otpEnc = kit.crypto.encrypt(PII_FIELDS.bookingDoorOtp, '4990');
+    Object.assign(kit.chat, { dispatch: { findOtp: () => Promise.resolve({ otpEnc }) } });
+    const sent = await send(kit, customer, bookingId, '4990', 'bare1');
+    expect(sent).toMatchObject({ body: '4990', flagged: true, mine: true });
+    expect(sent.notice?.message).toContain('door code');
+    const toRecipient = kit.gateway
+      .of('chat.message')
+      .find((e) => e.rooms[0] === `user:${pandit.user.id}`)!.payload as ChatMessageView;
+    expect(toRecipient.body).toBe('••••');
+  });
+
+  it('still delivers when the door code cannot be looked up', async () => {
+    const { customer, bookingId } = await kit.assigned();
+    Object.assign(kit.chat, {
+      dispatch: {
+        findOtp: () => Promise.reject(new Error('db down')),
+      },
+    });
+    const sent = await send(kit, customer, bookingId, '4990', 'bare2');
+    expect(sent).toMatchObject({ body: '4990', flagged: false });
+  });
+});
+
 describe('contact sharing: masking per recipient', () => {
   it('shows the sender the original (with a notice) and the recipient the masked text; keeps the original encrypted', async () => {
     const { customer, pandit, bookingId } = await kit.assigned();

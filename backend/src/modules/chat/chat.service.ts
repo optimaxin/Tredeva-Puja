@@ -17,6 +17,10 @@ import { RateLimiter } from '../realtime/rate-limiter.js';
 import { SERVER_EVENT } from '../realtime/realtime.constants.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { bookingRoom, userRoom } from '../realtime/realtime-publisher.js';
+import {
+  DISPATCH_REPOSITORY,
+  type DispatchRepository,
+} from '../dispatch/repositories/dispatch.repository.js';
 import { TrustService } from '../trust/trust.service.js';
 import { CHAT_REPOSITORY, type ChatMessageRecord, type ChatRepository } from './chat.repository.js';
 import { chatWindow, purgeDueAt } from './chat-window.js';
@@ -63,6 +67,9 @@ export class ChatService {
     @Inject(NOTIFIER) private readonly notifier: Notifier,
     @Inject(PANDIT_DIRECTORY) private readonly pandits: PanditDirectory,
     @Optional() @Inject(BOOKING_CLOCK) clock?: Clock,
+    @Optional()
+    @Inject(DISPATCH_REPOSITORY)
+    private readonly dispatch: DispatchRepository | null = null,
   ) {
     this.clock = clock ?? systemClock;
   }
@@ -88,7 +95,7 @@ export class ChatService {
     if (!chatWindow(booking, this.clock()).open) throw chatClosed();
     if (!(await this.limiter.allow(`chat:${user.id}`, CHAT_RATE))) throw chatRateLimited();
 
-    const verdict = this.detect(input.body);
+    const verdict = this.detect(input.body, await this.secretsFor(booking.id));
     const { message, created } = await this.repo.insert({
       bookingId,
       senderId: user.id,
@@ -119,10 +126,22 @@ export class ChatService {
     return sender;
   }
 
-  /** Fail-open: a detector bug never blocks delivery, but it is reported. */
-  private detect(body: string): ContactVerdict {
+  /** The booking's door OTP, which must never be typed into the chat. Fail-open: no code means only the word rules apply. */
+  private async secretsFor(bookingId: string): Promise<string[]> {
+    if (!this.dispatch) return [];
     try {
-      return detectContact(body);
+      const row = await this.dispatch.findOtp(bookingId);
+      return row ? [this.crypto.decrypt(PII_FIELDS.bookingDoorOtp, row.otpEnc)] : [];
+    } catch (err) {
+      this.logger.warn(`door code lookup failed: ${(err as Error).message}`);
+      return [];
+    }
+  }
+
+  /** Fail-open: a detector bug never blocks delivery, but it is reported. */
+  private detect(body: string, secrets: readonly string[] = []): ContactVerdict {
+    try {
+      return detectContact(body, secrets);
     } catch (err) {
       this.logger.error(`contact detector failed: ${(err as Error).message}`);
       Sentry.captureException(err, { tags: { component: 'contact-detector' } });

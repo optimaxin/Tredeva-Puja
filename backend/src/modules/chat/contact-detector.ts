@@ -266,8 +266,25 @@ function mergeSpans(spans: Span[]): Span[] {
   return out;
 }
 
-/** Runs every rule on `text`. Never throws for any string input. */
-export function detectContact(text: string): ContactVerdict {
+/**
+ * Where one of the booking's own secret codes (its door OTP) appears as a number of its own, also with spaces or
+ * dashes between its digits ("4990", "4 9 9 0"), so a bare code with no "otp" next to it is still caught.
+ */
+function secretSpans(norm: string, secrets: readonly string[]): Span[] {
+  const spans: Span[] = [];
+  for (const secret of secrets) {
+    if (!/^\d{3,10}$/.test(secret)) continue;
+    const re = new RegExp(`(?<!\\d)${[...secret].join('[\\s.-]?')}(?!\\d)`, 'g');
+    for (const m of norm.matchAll(re)) spans.push({ start: m.index, end: m.index + m[0].length });
+  }
+  return spans;
+}
+
+/**
+ * Runs every rule on `text`. Never throws for any string input. `secrets` are codes that must not appear in the
+ * conversation (the booking's door OTP): a message containing one is flagged as `otp`.
+ */
+export function detectContact(text: string, secrets: readonly string[] = []): ContactVerdict {
   const norm = asciiDigits(text);
   const found: { category: ContactCategory; span: Span }[] = [];
   for (const run of digitRuns(norm)) {
@@ -281,6 +298,7 @@ export function detectContact(text: string): ContactVerdict {
       found.push({ category, span: { start: m.index, end: m.index + m[0].length } });
     }
   }
+  for (const span of secretSpans(norm, secrets)) found.push({ category: 'otp', span });
   const categories = [...new Set(found.map((f) => f.category))].sort();
   return { flagged: found.length > 0, categories, spans: mergeSpans(found.map((f) => f.span)) };
 }

@@ -207,3 +207,24 @@ describe('door code in chat', () => {
     expect(maskContact(text, verdict.spans)).toBe('hello, •••• ok');
   });
 });
+
+describe('the booking own door code', () => {
+  it('flags the code on its own, with separators, and masks it', () => {
+    for (const text of ['4990', 'it is 4990 ok', '4 9 9 0', '4-9-9-0']) {
+      const verdict = detectContact(text, ['4990']);
+      expect(verdict.categories, text).toEqual(['otp']);
+      expect(maskContact(text, verdict.spans), text).toContain(MASK);
+      expect(maskContact(text, verdict.spans), text).not.toMatch(/4\D*9\D*9\D*0/);
+    }
+  });
+
+  it('does not flag other numbers, or the code inside a longer number', () => {
+    for (const text of ['4991', '14990', '49900', 'room 402', 'at 4:99']) {
+      expect(detectContact(text, ['4990']).flagged, text).toBe(false);
+    }
+  });
+
+  it('does nothing with a secret that is not a plain number', () => {
+    expect(detectContact('hello', ['abcd', '']).flagged).toBe(false);
+  });
+});

@@ -3,6 +3,7 @@ import { ENV } from '../../config/config.module.js';
 import type { Env } from '../../config/env.schema.js';
 import { JOB_QUEUE, type JobQueue } from '../../queue/job-queue.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { DispatchDataModule } from '../dispatch/dispatch-data.module.js';
 import { BookingsModule } from '../bookings/bookings.module.js';
 import { TransitionObservers } from '../bookings/transition-observers.js';
 import { InboundRegistry } from '../realtime/inbound.js';
@@ -20,7 +21,14 @@ const SWEEP_EVERY_MS = 30 * 60_000;
 
 /** Booking chat: socket + REST over one service, the contact detector, close/purge timers (delayed jobs). */
 @Module({
-  imports: [AuthModule, BookingsModule, ChatDataModule, TrustModule, IdentityDataModule],
+  imports: [
+    AuthModule,
+    BookingsModule,
+    ChatDataModule,
+    TrustModule,
+    IdentityDataModule,
+    DispatchDataModule,
+  ],
   controllers: [ChatController, PanditChatController],
   providers: [ChatService, ChatLifecycle],
   exports: [ChatService, ChatDataModule],
