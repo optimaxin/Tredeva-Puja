@@ -4,14 +4,11 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { CatalogListing } from "@/components/catalog/catalog-listing";
 import { JsonLd } from "@/components/catalog/json-ld";
-import { PujasCatalogueView, PujasSoonView } from "@/components/pages/pujas-sections";
-import { toCatalogueItem } from "@/components/pages/sample-data";
-import { samplePujas } from "@/content/sample/pages";
+import { PujasSoonView } from "@/components/pages/pujas-sections";
 import { routing } from "@/i18n/routing";
 import { getAllPujas, getCategories, getDeities } from "@/lib/catalog/api";
 import { breadcrumbLd } from "@/lib/catalog/jsonld";
 import { catalogMetadata } from "@/lib/catalog/metadata";
-import { SHOW_SAMPLE_CONTENT } from "@/lib/sample-content";
 import { noIndex } from "@/lib/seo";
 import { getAppUrl } from "@/lib/site";
 
@@ -34,10 +31,10 @@ export async function generateMetadata({
     });
   }
   const t = await getTranslations({ locale, namespace: "pages.pujas.meta" });
-  // Sample listings and the "launching soon" state both stay out of search results.
+  // The "launching soon" state stays out of search results.
   return {
-    title: SHOW_SAMPLE_CONTENT ? t("title") : t("soonTitle"),
-    description: SHOW_SAMPLE_CONTENT ? t("description") : t("soonDescription"),
+    title: t("soonTitle"),
+    description: t("soonDescription"),
     robots: noIndex,
   };
 }
@@ -81,8 +78,5 @@ export default async function Page({ params }: PageProps<"/[locale]/pujas">) {
     );
   }
 
-  if (!SHOW_SAMPLE_CONTENT) return <PujasSoonView />;
-  return (
-    <PujasCatalogueView items={samplePujas.map((p) => toCatalogueItem(p, locale))} />
-  );
+  return <PujasSoonView />;
 }

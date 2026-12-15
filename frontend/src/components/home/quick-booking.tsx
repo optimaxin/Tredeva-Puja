@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { Lotus } from "@/components/art";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -28,12 +28,12 @@ function todayIso() {
 }
 
 /**
- * Hero quick-booking bar (design.md §14): a wide, horizontal bar on the warm-white surface, [Puja] [Date] [City] [Find my puja], visible labels above 56px controls; 2 rows on tablets, stacked on phones. `aside` sits beside the note under the bar (the sample counter). Plain HTML <form method="get"> to
+ * Hero quick-booking bar (design.md §14): a wide, horizontal bar on the warm-white surface, [Puja] [Date] [City] [Find my puja], visible labels above 56px controls; 2 rows on tablets, stacked on phones. Plain HTML <form method="get"> to
  * /{locale}/pujas, so it works before hydration; with JS it validates (date required and
  * not in the past, a puja, a city of 2+ letters) and navigates client-side with
  * ?date=&type=&city=. No backend call. Booking itself opens at launch.
  */
-export function QuickBooking({ aside }: { aside?: ReactNode }) {
+export function QuickBooking() {
   const t = useTranslations("home.widget");
   const locale = useLocale();
   const router = useRouter();
@@ -157,7 +157,6 @@ export function QuickBooking({ aside }: { aside?: ReactNode }) {
       </Card>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <p className="type-body-sm text-ctx-muted">{t("note")}</p>
-        {aside}
       </div>
     </div>
   );

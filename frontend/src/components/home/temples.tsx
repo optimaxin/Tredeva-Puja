@@ -7,8 +7,6 @@ import { Reveal } from "@/components/ui/reveal";
 import { Section } from "@/components/ui/section";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Link } from "@/i18n/navigation";
-import type { HomeSample } from "@/content/sample/home";
-import { SampleTag } from "./sample-tag";
 import { ScriptNote } from "./script-note";
 
 /** Intrinsic size of public/art/temple.webp (trimmed), so the image reserves its space. */
@@ -19,9 +17,8 @@ const POINTS = ["documents", "bank", "receipt"] as const;
 /**
  * Temple partners (design.md §8.1 #9). Production: an honest "temples, onboarding soon"
  * explainer of how chadava passes through to the temple (a policy, not a statistic).
- * Sample mode adds a typographic wall of invented temple names (no logos), tagged as sample.
  */
-export function Temples({ sample }: { sample: HomeSample["partners"] | null }) {
+export function Temples() {
   const t = useTranslations("home.temples");
 
   return (
@@ -105,26 +102,6 @@ export function Temples({ sample }: { sample: HomeSample["partners"] | null }) {
           </div>
         </Reveal>
       </div>
-
-      {sample ? (
-        <div
-          data-sample="partners"
-          className="mt-16 border-t border-ctx-line pt-8 lg:mt-20"
-        >
-          <div className="mb-5 flex flex-wrap items-center gap-3">
-            <SampleTag />
-            <p className="type-body-sm text-ctx-muted">{sample.label}</p>
-          </div>
-          <ul className="flex flex-wrap gap-x-8 gap-y-3">
-            {sample.items.map((p) => (
-              <li key={p.name} className="font-display text-xl text-ctx-heading">
-                {p.name}
-                <span className="ml-2 type-body-sm text-ctx-muted">{p.city}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
     </Section>
   );
 }

@@ -6,10 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Section } from "@/components/ui/section";
 import { Link } from "@/i18n/navigation";
-import type { HomeSample } from "@/content/sample/home";
 import { HeroArt, HeroChakra } from "./hero-art";
 import { QuickBooking } from "./quick-booking";
-import { SampleTag } from "./sample-tag";
 import { ScrollCue } from "./scroll-cue";
 
 /** Hand-drawn underline beneath the headline accent (an uneven stroke, not a ruler line). */
@@ -66,9 +64,8 @@ function Words({ text, accentLast = false }: { text: string; accentLast?: boolea
  * quick-booking card on the right with an offset gold frame. Hindi leads in /hi; in /en the
  * Hindi phrase is a gold accent above the English headline. Everything above the fold is
  * server-rendered HTML + CSS (the only JS is the form's validation and the chevron fade).
- * `sample` carries the invented testimonial and counter; absent in production.
  */
-export function Hero({ sample }: { sample: HomeSample["hero"] | null }) {
+export function Hero() {
   const t = useTranslations("home.hero");
   const locale = useLocale();
   const hi = locale === "hi";
@@ -148,24 +145,6 @@ export function Hero({ sample }: { sample: HomeSample["hero"] | null }) {
               <a href="#how-it-works">{t("ctaSecondary")}</a>
             </Button>
           </div>
-
-          {sample ? (
-            <figure
-              data-sample="hero"
-              className="enter hero-quote mt-1 max-w-[40rem] border-l-2 border-gold/60 pl-5"
-              style={{ "--delay": "460ms" } as CSSProperties}
-            >
-              <blockquote className="font-display text-lg leading-snug text-ctx-heading italic [html:lang(hi)_&]:not-italic">
-                <p>“{sample.quote}”</p>
-              </blockquote>
-              <figcaption className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-ctx-muted">
-                <span>
-                  — {sample.name}, {sample.city}
-                </span>
-                <SampleTag />
-              </figcaption>
-            </figure>
-          ) : null}
         </div>
 
         <HeroChakra />
@@ -173,30 +152,7 @@ export function Hero({ sample }: { sample: HomeSample["hero"] | null }) {
 
       {/* quick-booking bar, docked under the statement */}
       <div className="enter" style={{ "--delay": "300ms" } as CSSProperties}>
-        <QuickBooking
-          aside={
-            sample ? (
-              <div
-                data-sample="hero-counter"
-                className="flex flex-wrap items-center gap-x-3 gap-y-1"
-              >
-                <span
-                  aria-hidden="true"
-                  className="live-glow size-2.5 shrink-0 rounded-full bg-gold"
-                />
-                <p className="type-body-sm text-ctx-body">
-                  <span className="mr-1.5 type-numeral text-[1.25rem] text-ctx-accent">
-                    {new Intl.NumberFormat(hi ? "hi-IN" : "en-IN").format(
-                      sample.counterValue,
-                    )}
-                  </span>
-                  {sample.counterText}
-                </p>
-                <SampleTag />
-              </div>
-            ) : null
-          }
-        />
+        <QuickBooking />
       </div>
 
       {/* trust row: one slim line, three items */}

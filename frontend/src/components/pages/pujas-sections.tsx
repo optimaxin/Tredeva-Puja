@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { DiyaFlame, GrainTexture, Lotus, Mandala, Particles } from "@/components/art";
+import { DiyaFlame, GrainTexture, Mandala, Particles } from "@/components/art";
 import { Badge, Pill } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,107 +8,6 @@ import { Section } from "@/components/ui/section";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Link } from "@/i18n/navigation";
 import { IllusDoor, IllusRecorded, IllusVideo, TempleSilhouette } from "./illustrations";
-import { PujaCatalogue } from "./puja-catalogue";
-import type { CatalogueItem } from "./puja-types";
-import { SampleNote, SampleTag } from "./sample-tag";
-
-/** Compact dark band that closes the page with two honest next steps. */
-function ClosingBand({ line }: { line: string }) {
-  const tc = useTranslations("pages.common");
-  return (
-    <>
-      <Section
-        variant="indigo"
-        noise={false}
-        size="compact"
-        pattern="lotus"
-        patternPosition="bottom-right"
-        innerClassName="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center"
-      >
-        <p className="max-w-[28ch] type-h3 text-ctx-heading">{line}</p>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Button asChild variant="secondary">
-            <Link href="/chadava">{tc("howChadava")}</Link>
-          </Button>
-          <Button asChild variant="ghost">
-            <Link href="/about">{tc("ourPrinciples")}</Link>
-          </Button>
-        </div>
-      </Section>
-    </>
-  );
-}
-
-/** Sample mode: compact dark hero, filterable grid, closing band. */
-export function PujasCatalogueView({ items }: { items: CatalogueItem[] }) {
-  const t = useTranslations("pages.pujas");
-
-  return (
-    <>
-      <Section
-        variant="dark"
-        gradient
-        pattern="mandala"
-        patternPosition="right"
-        glow="bottom-left"
-        size="compact"
-        underNav
-        waveTo="ivory"
-        waveShape={2}
-        className="pb-24 md:pb-28"
-        background={<Particles count={16} seed={21} />}
-        innerClassName="grid items-end gap-10 pb-6 lg:grid-cols-12 lg:gap-8"
-      >
-        <div className="enter flex flex-col gap-5 lg:col-span-7">
-          <div className="flex flex-wrap items-center gap-3">
-            <SampleTag />
-          </div>
-          <SectionHeading
-            as="h1"
-            size="h1"
-            eyebrow={t("hero.eyebrow")}
-            title={t("hero.title")}
-            lead={t("hero.lead")}
-          />
-        </div>
-        <aside
-          aria-labelledby="pujas-panel-title"
-          className="surface-dark rounded-lg border border-dark-border bg-dark-surface-elevated p-6 backdrop-blur-[16px] lg:col-span-4 lg:col-start-9 lg:mb-2 lg:translate-y-4"
-        >
-          <p id="pujas-panel-title" className="type-eyebrow text-ctx-eyebrow">
-            {t("hero.panelTitle")}
-          </p>
-          <ul className="mt-4 flex flex-col gap-3">
-            {(["panel1", "panel2", "panel3"] as const).map((k) => (
-              <li
-                key={k}
-                className="flex items-start gap-3 type-body-sm text-ctx-heading"
-              >
-                <Lotus
-                  aria-hidden="true"
-                  className="mt-1 h-auto w-6 shrink-0 text-gold"
-                />
-                {t(`hero.${k}`)}
-              </li>
-            ))}
-          </ul>
-        </aside>
-      </Section>
-      <Section
-        variant="ivory"
-        size="expansive"
-        waveTo="indigo"
-        waveShape={1}
-        waveFlip
-        className="!justify-start pb-36"
-      >
-        <SampleNote className="mb-6" />
-        <PujaCatalogue items={items} />
-      </Section>
-      <ClosingBand line={t("closing")} />
-    </>
-  );
-}
 
 const ways = [
   { key: "door", Art: IllusDoor },
