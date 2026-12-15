@@ -83,7 +83,12 @@ export default async function Page({ params }: PageProps<"/[locale]/library">) {
           />
         </div>
       </Section>
-      <Section variant="ivory" size="compact" className="pb-24" innerClassName="flex flex-col gap-10">
+      <Section
+        variant="ivory"
+        size="compact"
+        className="pb-24"
+        innerClassName="flex flex-col gap-10"
+      >
         <LibraryBrowser
           initial={first.status === "ok" ? first.data : null}
           deities={deities.items.map(taxon)}

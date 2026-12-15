@@ -54,8 +54,8 @@ No secrets belong in this app: Firebase web config values are public by design.
 
 ```
 src/app/[locale]/
-  (public)/        home, pujas, pujas/[slug] (+ /book), temples, about. Sample catalogue only when
-                   NEXT_PUBLIC_SHOW_SAMPLE_CONTENT=true; production shows honest "launching soon" states
+  (public)/        home, pujas, pujas/[slug] (+ /book), temples, about. Pujas and temples
+                   come from the API; with none published the pages show honest "launching soon" states
   (customer)/      account, account/bookings (placeholders, noindex)
   pandit/          placeholder, noindex
   admin/           placeholder, noindex
@@ -66,7 +66,6 @@ src/styles/        tokens.css, typography.css, motion.css, components.css (impor
 src/components/ui/     design-system primitives (Button, Section, Card, ...)
 src/components/art/    SVG art: Mandala, Yantra, Lotus, Om, Diya, Logo, Particles, GrainTexture, plus the motion art (Starfield, Chakra, FlickerDiya, ShimmerText, AmbientGate)
 src/components/pages/  section components for pujas / puja detail / temples / about, custom SVG scenes
-src/content/sample/    SAMPLE data (en + hi), rendered only in sample mode and always tagged "Sample content"
 src/components/layout/ header, mobile menu, bottom nav, footer, ComingSoon
 src/hooks/         usePrefersReducedMotion
 src/i18n/          locales + pure helpers, routing, request config
@@ -293,8 +292,6 @@ before launch.
 - Unit: `npm test` (locale helpers, message parity + placeholder/punctuation checks, brand
   centralisation, Button variants, Section layers, Reveal/StatCounter reduced-motion and final
   value, Firebase-env-missing path, AuthProvider, API middleware, language switcher).
-- E2E: `e2e/pages.spec.ts` has production-mode and sample-mode assertions; run the suite once with
-  `NEXT_PUBLIC_SHOW_SAMPLE_CONTENT=true` and once without (each test skips itself in the other mode).
 - E2E: `npm run e2e:install` once, then `npm run e2e`. It starts the dev server on
   port 3100 (or `npm run start` when `CI` is set). Set `PLAYWRIGHT_BASE_URL` to test an
   already running instance.
@@ -308,7 +305,7 @@ before launch.
 - **`npm run e2e:a11y`**: axe-core WCAG 2.x A/AA scan of home, catalogue, puja detail, sign-in and kit
   verify, in en and hi, light and dark. Run against a production build:
   `npm run build && npm run start -- --port 3100`, then `PLAYWRIGHT_BASE_URL=http://localhost:3100 npm run e2e:a11y`
-  (set `NEXT_PUBLIC_SHOW_SAMPLE_CONTENT=true` at build time to scan the real puja page). **Add to CI.**
+  (the puja detail page is scanned only when a published puja exists). **Add to CI.**
 - **`npm run check:contrast`**: design token contrast.
 - **CSP**: report-only by default. Build with `CSP_ENFORCE=true` to enforce (and `CSP_REPORT_URI` to collect
   reports). `script-src`/`style-src` keep `'unsafe-inline'` because Next.js injects inline bootstrap scripts;

@@ -45,7 +45,11 @@ function Totals({ data }: { data: PanditEarnings | null }) {
   const t = useTranslations("panditEarnings");
   const locale = useLocale();
   const cells = [
-    { key: "pending", value: data ? formatMoney(data.pendingPaise) : "…", note: t("pendingNote") },
+    {
+      key: "pending",
+      value: data ? formatMoney(data.pendingPaise) : "…",
+      note: t("pendingNote"),
+    },
     { key: "paid", value: data ? formatMoney(data.paidPaise) : "…", note: t("paidNote") },
     {
       key: "deductions",
@@ -58,7 +62,9 @@ function Totals({ data }: { data: PanditEarnings | null }) {
       <div className="grid gap-4 sm:grid-cols-3">
         {cells.map((c) => (
           <Card key={c.key} variant="cream" className="flex flex-col gap-1">
-            <p className="type-label text-ctx-muted">{t(`totals.${c.key}` as "totals.pending")}</p>
+            <p className="type-label text-ctx-muted">
+              {t(`totals.${c.key}` as "totals.pending")}
+            </p>
             <p className="type-h2 text-ctx-heading" data-testid={`total-${c.key}`}>
               {c.value}
             </p>
@@ -95,21 +101,29 @@ function EarningsList({ api }: { api: Pick<PanditEarningsApi, "earnings"> }) {
           <ul className="flex flex-col gap-3" data-testid="earnings-list">
             {items.map((e) => (
               <li key={e.id}>
-                <Card className="flex flex-wrap items-center justify-between gap-3" data-testid={`earning-${e.id}`}>
+                <Card
+                  className="flex flex-wrap items-center justify-between gap-3"
+                  data-testid={`earning-${e.id}`}
+                >
                   <div className="min-w-0">
                     <p className="type-label [overflow-wrap:anywhere] text-ctx-heading">
                       {e.kind === "bonus"
                         ? t("bonus")
-                        : [e.pujaName, e.bookingCode].filter(Boolean).join(" · ") || t("earning")}
+                        : [e.pujaName, e.bookingCode].filter(Boolean).join(" · ") ||
+                          t("earning")}
                     </p>
                     <p className="type-body-sm text-ctx-muted">
                       {e.status === "held"
-                        ? t("payableFrom", { date: formatDateTimeIst(e.payableAt, locale) })
+                        ? t("payableFrom", {
+                            date: formatDateTimeIst(e.payableAt, locale),
+                          })
                         : formatDateTimeIst(e.createdAt, locale)}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="type-label text-ctx-heading">{formatMoney(e.amountPaise)}</span>
+                    <span className="type-label text-ctx-heading">
+                      {formatMoney(e.amountPaise)}
+                    </span>
                     <Badge variant={EARNING_TONE[e.status] ?? "neutral"}>
                       {labelOr(t, `status.${e.status}`, e.status)}
                     </Badge>
@@ -127,7 +141,9 @@ function EarningsList({ api }: { api: Pick<PanditEarningsApi, "earnings"> }) {
 function PayoutsList({ api }: { api: Pick<PanditEarningsApi, "payouts"> }) {
   const t = useTranslations("panditEarnings");
   const locale = useLocale();
-  const list = usePagedList<PanditPayoutItem>("payouts", (cursor) => api.payouts({ cursor }));
+  const list = usePagedList<PanditPayoutItem>("payouts", (cursor) =>
+    api.payouts({ cursor }),
+  );
   return (
     <ListFrame
       state={list.state}
@@ -151,7 +167,9 @@ function PayoutsList({ api }: { api: Pick<PanditEarningsApi, "payouts"> }) {
                 </div>
                 <p className="type-body-sm text-ctx-body">
                   {t("gross", { amount: formatMoney(p.grossPaise) })}
-                  {p.deductedPaise > 0 ? ` · ${t("deducted", { amount: formatMoney(p.deductedPaise) })}` : ""}
+                  {p.deductedPaise > 0
+                    ? ` · ${t("deducted", { amount: formatMoney(p.deductedPaise) })}`
+                    : ""}
                 </p>
                 <p className="type-body-sm text-ctx-muted">
                   {formatDateTimeIst(p.createdAt, locale)}
@@ -174,8 +192,16 @@ export function EarningsView({ api = panditEarningsApi }: { api?: Api }) {
       <Tabs
         label={t("tabs.label")}
         tabs={[
-          { key: "earnings", label: t("tabs.earnings"), render: () => <EarningsList api={api} /> },
-          { key: "payouts", label: t("tabs.payouts"), render: () => <PayoutsList api={api} /> },
+          {
+            key: "earnings",
+            label: t("tabs.earnings"),
+            render: () => <EarningsList api={api} />,
+          },
+          {
+            key: "payouts",
+            label: t("tabs.payouts"),
+            render: () => <PayoutsList api={api} />,
+          },
         ]}
       />
     </PanditShell>

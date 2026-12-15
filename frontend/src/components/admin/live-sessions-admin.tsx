@@ -43,7 +43,11 @@ export function LiveSessionsAdmin({
   const key = `${state}|${date}`;
   const params = { state: state || undefined, date: date || undefined };
   const { state: first, reload: load } = useKeyedResource(key, () => api.list(params));
-  const [extra, setExtra] = useState<{ key: string; items: AdminLiveRow[]; nextCursor: string | null } | null>(null);
+  const [extra, setExtra] = useState<{
+    key: string;
+    items: AdminLiveRow[];
+    nextCursor: string | null;
+  } | null>(null);
   const added = extra && extra.key === key ? extra : null;
   const data:
     | { status: "loading" }
@@ -62,7 +66,11 @@ export function LiveSessionsAdmin({
     setMore(true);
     try {
       const p = await api.list({ ...params, cursor: data.nextCursor });
-      setExtra({ key, items: [...(added?.items ?? []), ...p.items], nextCursor: p.nextCursor });
+      setExtra({
+        key,
+        items: [...(added?.items ?? []), ...p.items],
+        nextCursor: p.nextCursor,
+      });
     } catch {
       // The next "Show more" press retries.
     } finally {
@@ -77,7 +85,11 @@ export function LiveSessionsAdmin({
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("filterState")}>
           {(p) => (
-            <Select {...p} value={state} onChange={(e) => setState(e.target.value as LiveState | "")}>
+            <Select
+              {...p}
+              value={state}
+              onChange={(e) => setState(e.target.value as LiveState | "")}
+            >
               <option value="">{t("all")}</option>
               {STATES.map((s) => (
                 <option key={s} value={s}>
@@ -88,7 +100,14 @@ export function LiveSessionsAdmin({
           )}
         </Field>
         <Field label={t("date")} hint={t("dateHint")}>
-          {(p) => <Input {...p} type="date" value={date} onChange={(e) => setDate(e.target.value)} />}
+          {(p) => (
+            <Input
+              {...p}
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          )}
         </Field>
       </div>
       {data.status === "loading" ? <ListSkeleton rows={3} label={t("loading")} /> : null}
@@ -106,8 +125,11 @@ export function LiveSessionsAdmin({
             <li key={r.bookingId}>
               <Card className="flex flex-col gap-2" data-testid={`live-${r.bookingId}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="type-h3 min-w-0 [overflow-wrap:anywhere] text-ctx-heading">
-                    <Link href={`/admin/live-sessions/${r.bookingId}`} className="underline-offset-4 hover:underline">
+                  <h2 className="min-w-0 type-h3 [overflow-wrap:anywhere] text-ctx-heading">
+                    <Link
+                      href={`/admin/live-sessions/${r.bookingId}`}
+                      className="underline-offset-4 hover:underline"
+                    >
                       {r.bookingCode}
                     </Link>
                   </h2>
@@ -123,7 +145,13 @@ export function LiveSessionsAdmin({
         </ul>
       ) : null}
       {data.status === "ready" && data.nextCursor ? (
-        <Button variant="secondary-light" className="self-center" onClick={() => void loadMore()} loading={more} loadingLabel={t("loading")}>
+        <Button
+          variant="secondary-light"
+          className="self-center"
+          onClick={() => void loadMore()}
+          loading={more}
+          loadingLabel={t("loading")}
+        >
           {t("loadMore")}
         </Button>
       ) : null}
@@ -181,13 +209,18 @@ export function LiveSessionDetailAdmin({
   const when = (iso: string | null) => (iso ? formatDateTimeIst(iso, locale) : "—");
   return (
     <div className="flex flex-col gap-6">
-      <Link href="/admin/live-sessions" className="inline-flex min-h-11 items-center type-body-sm text-ctx-muted hover:text-ctx-heading">
+      <Link
+        href="/admin/live-sessions"
+        className="inline-flex min-h-11 items-center type-body-sm text-ctx-muted hover:text-ctx-heading"
+      >
         ← {t("back")}
       </Link>
       <SuccessNotice message={notice} />
       <Card className="flex flex-col gap-3" data-testid="live-detail">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="type-h2 [overflow-wrap:anywhere] text-ctx-heading">{s.bookingCode}</h1>
+          <h1 className="type-h2 [overflow-wrap:anywhere] text-ctx-heading">
+            {s.bookingCode}
+          </h1>
           <Badge variant={VARIANT[s.state]}>{tl(`state.${s.state}`)}</Badge>
         </div>
         <dl className="grid gap-2 type-body-sm text-ctx-body">
@@ -196,8 +229,12 @@ export function LiveSessionDetailAdmin({
           <Row label={t("openedAt")}>{when(s.openedAt)}</Row>
           <Row label={t("startedAt")}>{when(s.startedAt)}</Row>
           <Row label={t("endedAt")}>{when(s.endedAt)}</Row>
-          <Row label={t("customerConsent")}>{s.recording.customerConsent ? t("yes") : t("no")}</Row>
-          <Row label={t("panditConsent")}>{s.recording.panditConsent ? t("yes") : t("no")}</Row>
+          <Row label={t("customerConsent")}>
+            {s.recording.customerConsent ? t("yes") : t("no")}
+          </Row>
+          <Row label={t("panditConsent")}>
+            {s.recording.panditConsent ? t("yes") : t("no")}
+          </Row>
           <Row label={t("recording")}>{tl(`recordingState.${s.recording.state}`)}</Row>
           {s.recording.expiresAt ? (
             <Row label={t("recordingExpires")}>{when(s.recording.expiresAt)}</Row>
@@ -208,24 +245,55 @@ export function LiveSessionDetailAdmin({
         </dl>
         {canDelete ? (
           confirming ? (
-            <div className="flex flex-col gap-3 rounded-lg border border-ctx-line p-3" role="group" aria-label={t("deleteTitle")}>
+            <div
+              className="flex flex-col gap-3 rounded-lg border border-ctx-line p-3"
+              role="group"
+              aria-label={t("deleteTitle")}
+            >
               <Field label={t("reason")} hint={t("reasonHint")} required>
-                {(p) => <Textarea {...p} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />}
+                {(p) => (
+                  <Textarea
+                    {...p}
+                    rows={2}
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                )}
               </Field>
               {error ? (
-                <ErrorNotice>{error instanceof Error && error.message === "reason" ? t("reasonRequired") : describe(error)}</ErrorNotice>
+                <ErrorNotice>
+                  {error instanceof Error && error.message === "reason"
+                    ? t("reasonRequired")
+                    : describe(error)}
+                </ErrorNotice>
               ) : null}
               <div className="flex flex-col gap-2 sm:flex-row">
-                <Button variant="primary-light" size="sm" onClick={() => void remove()} loading={busy} loadingLabel={t("deleting")}>
+                <Button
+                  variant="primary-light"
+                  size="sm"
+                  onClick={() => void remove()}
+                  loading={busy}
+                  loadingLabel={t("deleting")}
+                >
                   {t("deleteConfirm")}
                 </Button>
-                <Button variant="secondary-light" size="sm" onClick={() => setConfirming(false)} disabled={busy}>
+                <Button
+                  variant="secondary-light"
+                  size="sm"
+                  onClick={() => setConfirming(false)}
+                  disabled={busy}
+                >
                   {t("keep")}
                 </Button>
               </div>
             </div>
           ) : (
-            <Button variant="secondary-light" size="sm" className="self-start" onClick={() => setConfirming(true)}>
+            <Button
+              variant="secondary-light"
+              size="sm"
+              className="self-start"
+              onClick={() => setConfirming(true)}
+            >
               {t("delete")}
             </Button>
           )
@@ -239,12 +307,23 @@ export function LiveSessionDetailAdmin({
         ) : (
           <ul className="flex flex-col divide-y divide-ctx-line">
             {s.networkChecks.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2 type-body-sm">
+              <li
+                key={c.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-2 type-body-sm"
+              >
                 <span>{when(c.createdAt)}</span>
                 <span className="tabular-nums">
                   {c.downKbps}/{c.upKbps} kbps · {c.rttMs} ms
                 </span>
-                <Badge variant={c.verdict === "good" ? "success" : c.verdict === "poor" ? "error" : "warning"}>
+                <Badge
+                  variant={
+                    c.verdict === "good"
+                      ? "success"
+                      : c.verdict === "poor"
+                        ? "error"
+                        : "warning"
+                  }
+                >
                   {t(`verdict.${c.verdict}`)}
                 </Badge>
               </li>
@@ -260,7 +339,10 @@ export function LiveSessionDetailAdmin({
         ) : (
           <ol className="flex flex-col gap-2">
             {s.events.map((e) => (
-              <li key={e.id} className="flex flex-wrap justify-between gap-2 type-body-sm">
+              <li
+                key={e.id}
+                className="flex flex-wrap justify-between gap-2 type-body-sm"
+              >
                 <span className="text-ctx-heading">{e.kind}</span>
                 <span className="text-ctx-muted">{when(e.createdAt)}</span>
               </li>

@@ -36,7 +36,10 @@ export interface XhrLike {
   setRequestHeader(name: string, value: string): void;
   send(body: Blob): void;
   abort(): void;
-  upload: { onprogress: ((e: { loaded: number; total: number; lengthComputable: boolean }) => void) | null };
+  upload: {
+    onprogress:
+      ((e: { loaded: number; total: number; lengthComputable: boolean }) => void) | null;
+  };
   onload: (() => void) | null;
   onerror: (() => void) | null;
   onabort: (() => void) | null;
@@ -59,7 +62,9 @@ export function uploadWithProgress(args: {
   onProgress?: (fraction: number) => void;
   createXhr?: () => XhrLike;
 }): UploadHandle {
-  const xhr = args.createXhr ? args.createXhr() : (new XMLHttpRequest() as unknown as XhrLike);
+  const xhr = args.createXhr
+    ? args.createXhr()
+    : (new XMLHttpRequest() as unknown as XhrLike);
   const done = new Promise<void>((resolve, reject) => {
     xhr.open("PUT", args.url);
     const headers = { "Content-Type": args.file.type, ...args.headers };
@@ -72,7 +77,8 @@ export function uploadWithProgress(args: {
       if (xhr.status >= 200 && xhr.status < 300) {
         args.onProgress?.(1);
         resolve();
-      } else reject(new UploadError(xhr.status, `upload failed with status ${xhr.status}`));
+      } else
+        reject(new UploadError(xhr.status, `upload failed with status ${xhr.status}`));
     };
     xhr.onerror = () => reject(new UploadError(0, "network error"));
     xhr.onabort = () => reject(new UploadError(0, "aborted"));

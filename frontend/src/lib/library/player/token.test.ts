@@ -28,7 +28,9 @@ describe("token expiry", () => {
 
 describe("mayRefreshOn403", () => {
   it("allows the first refresh", () => {
-    expect(mayRefreshOn403({ lastRefreshAtMs: null, nowMs: NOW, failures: 0 })).toBe(true);
+    expect(mayRefreshOn403({ lastRefreshAtMs: null, nowMs: NOW, failures: 0 })).toBe(
+      true,
+    );
   });
   it("blocks a refresh inside the cooldown, allows it after", () => {
     expect(
@@ -43,13 +45,18 @@ describe("mayRefreshOn403", () => {
     ).toBe(true);
   });
   it("gives up after repeated failures", () => {
-    expect(mayRefreshOn403({ lastRefreshAtMs: null, nowMs: NOW, failures: 3 })).toBe(false);
+    expect(mayRefreshOn403({ lastRefreshAtMs: null, nowMs: NOW, failures: 3 })).toBe(
+      false,
+    );
   });
 });
 
 describe("planRefresh", () => {
   it("keeps the position and whether it was playing", () => {
-    expect(planRefresh(12_345.9, false)).toEqual({ positionMs: 12_345, wasPlaying: true });
+    expect(planRefresh(12_345.9, false)).toEqual({
+      positionMs: 12_345,
+      wasPlaying: true,
+    });
     expect(planRefresh(-4, true)).toEqual({ positionMs: 0, wasPlaying: false });
   });
 });

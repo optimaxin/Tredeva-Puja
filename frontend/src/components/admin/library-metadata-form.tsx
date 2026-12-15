@@ -57,14 +57,25 @@ export function LibraryMetadataForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [deities, setDeities] = useState<Option[]>([]);
-  const [pujas, setPujas] = useState<{ id: string; nameEn: string; nameHi: string }[]>([]);
+  const [pujas, setPujas] = useState<{ id: string; nameEn: string; nameHi: string }[]>(
+    [],
+  );
   const [festivals, setFestivals] = useState<Option[]>([]);
 
   useEffect(() => {
     let alive = true;
-    void catalog.deities().then((r) => alive && setDeities(r), () => undefined);
-    void catalog.pujas().then((r) => alive && setPujas(r), () => undefined);
-    void catalog.festivals().then((r) => alive && setFestivals(r), () => undefined);
+    void catalog.deities().then(
+      (r) => alive && setDeities(r),
+      () => undefined,
+    );
+    void catalog.pujas().then(
+      (r) => alive && setPujas(r),
+      () => undefined,
+    );
+    void catalog.festivals().then(
+      (r) => alive && setFestivals(r),
+      () => undefined,
+    );
     return () => {
       alive = false;
     };
@@ -101,22 +112,61 @@ export function LibraryMetadataForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2" data-testid="library-metadata-form">
+    <form
+      onSubmit={submit}
+      noValidate
+      className="grid gap-4 sm:grid-cols-2"
+      data-testid="library-metadata-form"
+    >
       <Field label={t("titleEn")} error={needTitle ? t("titleRequired") : undefined}>
-        {(p) => <Input {...p} value={d.titleEn} maxLength={200} onChange={(e) => set({ titleEn: e.target.value })} />}
+        {(p) => (
+          <Input
+            {...p}
+            value={d.titleEn}
+            maxLength={200}
+            onChange={(e) => set({ titleEn: e.target.value })}
+          />
+        )}
       </Field>
       <Field label={t("titleHi")}>
-        {(p) => <Input {...p} lang="hi" value={d.titleHi} maxLength={200} onChange={(e) => set({ titleHi: e.target.value })} />}
+        {(p) => (
+          <Input
+            {...p}
+            lang="hi"
+            value={d.titleHi}
+            maxLength={200}
+            onChange={(e) => set({ titleHi: e.target.value })}
+          />
+        )}
       </Field>
       <Field label={t("descriptionEn")}>
-        {(p) => <Textarea {...p} rows={4} value={d.descriptionEn} onChange={(e) => set({ descriptionEn: e.target.value })} />}
+        {(p) => (
+          <Textarea
+            {...p}
+            rows={4}
+            value={d.descriptionEn}
+            onChange={(e) => set({ descriptionEn: e.target.value })}
+          />
+        )}
       </Field>
       <Field label={t("descriptionHi")}>
-        {(p) => <Textarea {...p} lang="hi" rows={4} value={d.descriptionHi} onChange={(e) => set({ descriptionHi: e.target.value })} />}
+        {(p) => (
+          <Textarea
+            {...p}
+            lang="hi"
+            rows={4}
+            value={d.descriptionHi}
+            onChange={(e) => set({ descriptionHi: e.target.value })}
+          />
+        )}
       </Field>
       <Field label={t("deity")}>
         {(p) => (
-          <Select {...p} value={d.deityId ?? ""} onChange={(e) => set({ deityId: e.target.value || null })}>
+          <Select
+            {...p}
+            value={d.deityId ?? ""}
+            onChange={(e) => set({ deityId: e.target.value || null })}
+          >
             <option value="">{t("none")}</option>
             {opts(deities)}
           </Select>
@@ -124,7 +174,11 @@ export function LibraryMetadataForm({
       </Field>
       <Field label={t("puja")}>
         {(p) => (
-          <Select {...p} value={d.pujaTypeId ?? ""} onChange={(e) => set({ pujaTypeId: e.target.value || null })}>
+          <Select
+            {...p}
+            value={d.pujaTypeId ?? ""}
+            onChange={(e) => set({ pujaTypeId: e.target.value || null })}
+          >
             <option value="">{t("none")}</option>
             {opts(pujas)}
           </Select>
@@ -132,7 +186,11 @@ export function LibraryMetadataForm({
       </Field>
       <Field label={t("festival")}>
         {(p) => (
-          <Select {...p} value={d.festivalId ?? ""} onChange={(e) => set({ festivalId: e.target.value || null })}>
+          <Select
+            {...p}
+            value={d.festivalId ?? ""}
+            onChange={(e) => set({ festivalId: e.target.value || null })}
+          >
             <option value="">{t("none")}</option>
             {opts(festivals)}
           </Select>
@@ -140,7 +198,11 @@ export function LibraryMetadataForm({
       </Field>
       <Field label={t("difficulty")}>
         {(p) => (
-          <Select {...p} value={d.difficulty} onChange={(e) => set({ difficulty: e.target.value as Difficulty })}>
+          <Select
+            {...p}
+            value={d.difficulty}
+            onChange={(e) => set({ difficulty: e.target.value as Difficulty })}
+          >
             {DIFFICULTIES.map((x) => (
               <option key={x} value={x}>
                 {td(x)}
@@ -151,7 +213,11 @@ export function LibraryMetadataForm({
       </Field>
       <Field label={t("access")}>
         {(p) => (
-          <Select {...p} value={d.access} onChange={(e) => set({ access: e.target.value as VideoAccess })}>
+          <Select
+            {...p}
+            value={d.access}
+            onChange={(e) => set({ access: e.target.value as VideoAccess })}
+          >
             {VIDEO_ACCESS.map((x) => (
               <option key={x} value={x}>
                 {t(x)}
@@ -166,11 +232,23 @@ export function LibraryMetadataForm({
         </div>
       ) : null}
       <div className="flex flex-col gap-2 sm:col-span-2 sm:flex-row">
-        <Button type="submit" variant="primary-light" size="sm" loading={busy} loadingLabel={t("saving")}>
+        <Button
+          type="submit"
+          variant="primary-light"
+          size="sm"
+          loading={busy}
+          loadingLabel={t("saving")}
+        >
           {submitLabel}
         </Button>
         {onCancel ? (
-          <Button type="button" variant="secondary-light" size="sm" onClick={onCancel} disabled={busy}>
+          <Button
+            type="button"
+            variant="secondary-light"
+            size="sm"
+            onClick={onCancel}
+            disabled={busy}
+          >
             {t("cancel")}
           </Button>
         ) : null}

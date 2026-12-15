@@ -83,13 +83,25 @@ export function ReasonAction({
           required={needsText}
         >
           {(p) => (
-            <Textarea {...p} rows={2} maxLength={maxLength} value={text} onChange={(e) => setText(e.target.value)} />
+            <Textarea
+              {...p}
+              rows={2}
+              maxLength={maxLength}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
           )}
         </Field>
       ) : null}
       {error ? <ErrorNotice>{describe(error)}</ErrorNotice> : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="primary-light" size="sm" loading={busy} loadingLabel={t("saving")}>
+        <Button
+          type="submit"
+          variant="primary-light"
+          size="sm"
+          loading={busy}
+          loadingLabel={t("saving")}
+        >
           {submitLabel ?? label}
         </Button>
         <Button

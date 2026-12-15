@@ -33,7 +33,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         </summary>
         <ul
           aria-label={t("switchLanguage")}
-          className="absolute end-0 top-12 z-[1100] min-w-44 overflow-hidden rounded-2xl border border-dark-border bg-dark-surface-elevated py-1 shadow-lg"
+          className="rounded-2xl absolute end-0 top-12 z-[1100] min-w-44 overflow-hidden border border-dark-border bg-dark-surface-elevated py-1 shadow-lg"
         >
           {options.map((option) => (
             <li key={option.locale}>

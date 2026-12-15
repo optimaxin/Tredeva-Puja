@@ -3,11 +3,19 @@ import { IdentityApiError } from "./identity";
 import { createAdminPayoutsApi, createPanditEarningsApi } from "./payouts";
 import { createAdminReviewsApi, createReviewsApi } from "./reviews";
 import { createAdminRewardsApi, createRewardsApi } from "./rewards";
-import { createAdminSamagriApi, createPanditKitsApi, createVerifyApi, parseKitPayload } from "./samagri";
+import {
+  createAdminSamagriApi,
+  createPanditKitsApi,
+  createVerifyApi,
+  parseKitPayload,
+} from "./samagri";
 import { createPanditPenaltiesApi, createTrustOpsApi } from "./trust-ops";
 
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 
 function setup(respond: (r: Request) => Response | Promise<Response> = () => json({})) {
   const calls: Request[] = [];
@@ -24,7 +32,8 @@ function setup(respond: (r: Request) => Response | Promise<Response> = () => jso
   const bodyOf = async (i: number) => JSON.parse(await calls[i]!.clone().text());
   return { options, calls, bodyOf };
 }
-const line = (r: Request) => `${r.method} ${r.url.replace("https://api.example.test/api/v1", "")}`;
+const line = (r: Request) =>
+  `${r.method} ${r.url.replace("https://api.example.test/api/v1", "")}`;
 
 describe("reviews API", () => {
   it("covers the customer and admin routes", async () => {
@@ -148,17 +157,26 @@ describe("rewards API", () => {
 describe("samagri API", () => {
   const sig = "A".repeat(86);
   it("parses the QR payload strictly", () => {
-    expect(parseKitPayload(` TK1.ABCDEFGHJKMN.${sig} `)).toEqual({ code: "ABCDEFGHJKMN", signature: sig });
+    expect(parseKitPayload(` TK1.ABCDEFGHJKMN.${sig} `)).toEqual({
+      code: "ABCDEFGHJKMN",
+      signature: sig,
+    });
     expect(parseKitPayload(`TK1.ABCDEFGHJKMI.${sig}`)).toBeNull(); // I is not in the alphabet
     expect(parseKitPayload(`TK2.ABCDEFGHJKMN.${sig}`)).toBeNull();
     expect(parseKitPayload("TK1.ABCDEFGHJKMN.short")).toBeNull();
   });
 
   it("treats a 404 on the public verify as 'not valid', not as an error", async () => {
-    const { options } = setup(() => json({ error: { code: "KIT_INVALID", message: "Invalid" } }, 404));
-    expect(await createVerifyApi(options).verify("ABCDEFGHJKMN")).toEqual({ valid: false });
+    const { options } = setup(() =>
+      json({ error: { code: "KIT_INVALID", message: "Invalid" } }, 404),
+    );
+    expect(await createVerifyApi(options).verify("ABCDEFGHJKMN")).toEqual({
+      valid: false,
+    });
     const bad = setup(() => json({ error: { code: "SERVER_ERROR", message: "x" } }, 500));
-    await expect(createVerifyApi(bad.options).verify("ABCDEFGHJKMN")).rejects.toBeInstanceOf(IdentityApiError);
+    await expect(
+      createVerifyApi(bad.options).verify("ABCDEFGHJKMN"),
+    ).rejects.toBeInstanceOf(IdentityApiError);
   });
 
   it("covers the admin and scan routes", async () => {

@@ -11,7 +11,11 @@ import { whatsappApi, type WhatsappApi, type WhatsappConsent } from "@/lib/api/w
  * WhatsApp opt-in. Renders nothing until the server says the channel is available (it is off by default), and a load
  * failure also renders nothing: this is an extra channel, never a blocker for the notifications page.
  */
-export function WhatsappCard({ api = whatsappApi }: { api?: Pick<WhatsappApi, "get" | "set"> }) {
+export function WhatsappCard({
+  api = whatsappApi,
+}: {
+  api?: Pick<WhatsappApi, "get" | "set">;
+}) {
   const t = useTranslations("notifications.whatsapp");
   const describe = useIdentityErrorMessage();
   const [consent, setConsent] = useState<WhatsappConsent | null>(null);

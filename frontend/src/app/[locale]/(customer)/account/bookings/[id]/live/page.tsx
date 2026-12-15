@@ -25,7 +25,11 @@ export default async function Page({
   const t = await getTranslations({ locale, namespace: "liveVideo" });
   return (
     <AccountShell title={t("title")}>
-      <VideoJoinView role="customer" bookingId={id} backHref={`/account/bookings/${id}`} />
+      <VideoJoinView
+        role="customer"
+        bookingId={id}
+        backHref={`/account/bookings/${id}`}
+      />
     </AccountShell>
   );
 }

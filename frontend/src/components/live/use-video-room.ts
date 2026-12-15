@@ -205,7 +205,8 @@ export function useVideoRoom(
           }) as never;
         r.on(lk.RoomEvent.TrackMuted, mute(true));
         r.on(lk.RoomEvent.TrackUnmuted, mute(false));
-        const sync = () => setRemoteJoined((room.current?.remoteParticipants.size ?? 0) > 0);
+        const sync = () =>
+          setRemoteJoined((room.current?.remoteParticipants.size ?? 0) > 0);
         r.on(lk.RoomEvent.ParticipantConnected, sync as never);
         r.on(lk.RoomEvent.ParticipantDisconnected, sync as never);
         r.on(lk.RoomEvent.Reconnecting, (() => setPhase("reconnecting")) as never);
@@ -218,7 +219,10 @@ export function useVideoRoom(
           setRemoteHasVideo(false);
           setCameraOn(false);
         }) as never);
-        r.on(lk.RoomEvent.ConnectionQualityChanged, ((quality: string, participant: unknown) => {
+        r.on(lk.RoomEvent.ConnectionQualityChanged, ((
+          quality: string,
+          participant: unknown,
+        ) => {
           // Only our own connection matters for the fallback.
           if (participant && participant !== (r.localParticipant as unknown)) return;
           lastQuality.current = quality as ConnectionQualityName;

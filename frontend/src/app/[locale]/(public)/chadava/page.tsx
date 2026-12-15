@@ -15,7 +15,6 @@ import { caveat } from "@/components/home/caveat";
 import { routing } from "@/i18n/routing";
 import { getDeities } from "@/lib/catalog/api";
 import { isIndexable } from "@/lib/indexable";
-import { SHOW_SAMPLE_CONTENT } from "@/lib/sample-content";
 import { localeAlternates, noIndex } from "@/lib/seo";
 import { getAppUrl } from "@/lib/site";
 import { getAllTemples } from "@/lib/temples/api";
@@ -99,7 +98,7 @@ export default async function Page({ params }: PageProps<"/[locale]/chadava">) {
       <ChadavaHero live={hasTemples} />
       <ChadavaWhat />
       <ChadavaHow live={hasTemples} />
-      <ChadavaTypes sample={SHOW_SAMPLE_CONTENT && !live} locale={locale} live={live} />
+      <ChadavaTypes live={live} />
       <ChadavaTrust />
       <ChadavaFaq items={faq} live={hasTemples} />
     </div>

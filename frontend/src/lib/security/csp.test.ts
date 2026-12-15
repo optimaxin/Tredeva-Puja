@@ -39,7 +39,9 @@ describe("csp", () => {
 
   it("appends the report-uri when configured", () => {
     vi.stubEnv("CSP_REPORT_URI", "https://r.example.com/csp");
-    expect(contentSecurityPolicy(false)).toContain("report-uri https://r.example.com/csp");
+    expect(contentSecurityPolicy(false)).toContain(
+      "report-uri https://r.example.com/csp",
+    );
   });
 
   it("allows blob media, and the library CDN and Cloudflare Stream hosts only when opted in", () => {
@@ -49,7 +51,9 @@ describe("csp", () => {
     vi.stubEnv("NEXT_PUBLIC_LIBRARY_CDN_URL", "https://cdn.example.com/some/path");
     vi.stubEnv("NEXT_PUBLIC_LIBRARY_STREAM_ENABLED", "true");
     const on = contentSecurityPolicy(false);
-    expect(on).toMatch(/media-src [^;]*https:\/\/cdn\.example\.com[^;]*https:\/\/\*\.cloudflarestream\.com/);
+    expect(on).toMatch(
+      /media-src [^;]*https:\/\/cdn\.example\.com[^;]*https:\/\/\*\.cloudflarestream\.com/,
+    );
     expect(on).toMatch(/connect-src [^;]*https:\/\/cdn\.example\.com/);
     expect(on).not.toContain("/some/path");
   });

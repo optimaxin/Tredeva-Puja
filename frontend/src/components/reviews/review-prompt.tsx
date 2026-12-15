@@ -9,7 +9,11 @@ import type { BookingDetail } from "@/lib/api/bookings";
 import { reviewPromptFor } from "@/lib/reviews/window";
 
 /** The nudge on a completed booking: write a review, or open the one already written. */
-export function ReviewPrompt({ booking }: { booking: Pick<BookingDetail, "id" | "status" | "events"> }) {
+export function ReviewPrompt({
+  booking,
+}: {
+  booking: Pick<BookingDetail, "id" | "status" | "events">;
+}) {
   const t = useTranslations("reviews.prompt");
   // "Now" is read once per mount; the server re-checks the window.
   const [mountedAt] = useState(() => new Date());
@@ -22,7 +26,11 @@ export function ReviewPrompt({ booking }: { booking: Pick<BookingDetail, "id" | 
       <p className="type-body text-ctx-body">{t(`${kind}.body`)}</p>
       {kind !== "closed" ? (
         <div>
-          <Button asChild variant={kind === "write" ? "primary-light" : "secondary-light"} size="sm">
+          <Button
+            asChild
+            variant={kind === "write" ? "primary-light" : "secondary-light"}
+            size="sm"
+          >
             <Link href={href}>{t(`${kind}.cta`)}</Link>
           </Button>
         </div>

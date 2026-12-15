@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { bpsToPercentText, paiseToRupeeText, parseIntIn, parsePercentToBps, parseRupeesAllowZero } from "./forms";
+import {
+  bpsToPercentText,
+  paiseToRupeeText,
+  parseIntIn,
+  parsePercentToBps,
+  parseRupeesAllowZero,
+} from "./forms";
 
 describe("rupee input", () => {
   it("parses to integer paise, zero allowed, at most two decimals", () => {

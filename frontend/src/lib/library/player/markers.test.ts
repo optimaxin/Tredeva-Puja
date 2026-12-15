@@ -57,7 +57,11 @@ describe("activeMantra", () => {
 });
 
 describe("steps", () => {
-  const steps = sortByStart([step("s2", 60_000), step("s1", 0), step("s3", 120_000, 150_000)]);
+  const steps = sortByStart([
+    step("s2", 60_000),
+    step("s1", 0),
+    step("s3", 120_000, 150_000),
+  ]);
   it("finds the current step; a step with an end stops being current", () => {
     expect(activeStepIndex(steps, 0)).toBe(0);
     expect(activeStepIndex(steps, 59_999)).toBe(0);
@@ -95,7 +99,8 @@ describe("mantraLines", () => {
   it("skips absent and blank lines", () => {
     expect(mantraLines(mantra("b", 0, 1), "en").secondary).toEqual([]);
     expect(
-      mantraLines(mantra("c", 0, 1, { transliteration: "  ", textEn: "x" }), "en").secondary,
+      mantraLines(mantra("c", 0, 1, { transliteration: "  ", textEn: "x" }), "en")
+        .secondary,
     ).toEqual(["x"]);
   });
 });

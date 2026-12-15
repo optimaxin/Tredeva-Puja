@@ -40,7 +40,9 @@ export function createSubscriptionsApi(options: ApiOptions = {}) {
      * only. ASSUMED body `{ razorpayPaymentId, razorpaySubscriptionId, razorpaySignature }`.
      */
     verify: (id: string, payment: CheckoutPayment) =>
-      send<SubscriptionView>("POST", `/subscriptions/${enc(id)}/verify`, { json: payment }),
+      send<SubscriptionView>("POST", `/subscriptions/${enc(id)}/verify`, {
+        json: payment,
+      }),
     cancel: (id: string, atCycleEnd = true) =>
       send<MySubscription["subscription"]>("POST", `/subscriptions/${enc(id)}/cancel`, {
         json: { atCycleEnd },
@@ -57,7 +59,11 @@ export function createAdminSubscriptionsApi(options: ApiOptions = {}) {
     syncPlans: () =>
       send<PlanSyncAnswer>("POST", "/admin/subscriptions/plans/sync", { json: {} }),
     list: (
-      params: { status?: SubscriptionStatus; userId?: string; cursor?: string | null } = {},
+      params: {
+        status?: SubscriptionStatus;
+        userId?: string;
+        cursor?: string | null;
+      } = {},
     ) => send<AdminSubscriptionPage>("GET", `/admin/subscriptions${query(params)}`),
     get: (id: string) =>
       send<AdminSubscriptionDetail>("GET", `/admin/subscriptions/${enc(id)}`),

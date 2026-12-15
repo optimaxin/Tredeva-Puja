@@ -12,8 +12,26 @@ describe("EarningsView", () => {
     deductionsOpenPaise: 200_000,
     nextBatchAt: "2026-12-07T04:30:00.000Z",
     items: [
-      { id: "e1", bookingCode: "TP-1", pujaName: "Ganesh Puja", kind: "earning", amountPaise: 75_000, status: "held", payableAt: "2026-12-09T10:00:00Z", createdAt: "2026-12-07T10:00:00Z" },
-      { id: "e2", bookingCode: null, pujaName: null, kind: "bonus", amountPaise: 50_000, status: "payable", payableAt: "2026-12-07T10:00:00Z", createdAt: "2026-12-07T10:00:00Z" },
+      {
+        id: "e1",
+        bookingCode: "TP-1",
+        pujaName: "Ganesh Puja",
+        kind: "earning",
+        amountPaise: 75_000,
+        status: "held",
+        payableAt: "2026-12-09T10:00:00Z",
+        createdAt: "2026-12-07T10:00:00Z",
+      },
+      {
+        id: "e2",
+        bookingCode: null,
+        pujaName: null,
+        kind: "bonus",
+        amountPaise: 50_000,
+        status: "payable",
+        payableAt: "2026-12-07T10:00:00Z",
+        createdAt: "2026-12-07T10:00:00Z",
+      },
     ],
     nextCursor: null,
   };
@@ -37,7 +55,17 @@ describe("EarningsView", () => {
     const api = {
       earnings: vi.fn().mockResolvedValue({ ...earnings, items: [] }),
       payouts: vi.fn().mockResolvedValue({
-        items: [{ id: "p1", grossPaise: 100_000, deductedPaise: 20_000, netPaise: 80_000, status: "processed", utr: "UTR123", createdAt: "2026-12-07T10:00:00Z" }],
+        items: [
+          {
+            id: "p1",
+            grossPaise: 100_000,
+            deductedPaise: 20_000,
+            netPaise: 80_000,
+            status: "processed",
+            utr: "UTR123",
+            createdAt: "2026-12-07T10:00:00Z",
+          },
+        ],
         nextCursor: null,
       }),
     };
@@ -54,7 +82,16 @@ describe("PenaltiesView", () => {
   it("shows the reason and the deduction, never who decided", async () => {
     const api = {
       list: vi.fn().mockResolvedValue({
-        items: [{ id: "x1", kind: "warning", step: 1, reason: "Asked for extra money", deductionPaise: 200_000, decidedAt: "2026-12-01T10:00:00Z" }],
+        items: [
+          {
+            id: "x1",
+            kind: "warning",
+            step: 1,
+            reason: "Asked for extra money",
+            deductionPaise: 200_000,
+            decidedAt: "2026-12-01T10:00:00Z",
+          },
+        ],
         nextCursor: null,
       }),
     };
@@ -65,7 +102,11 @@ describe("PenaltiesView", () => {
     expect(row).toHaveTextContent("₹2,000");
   });
   it("has a kind and friendly empty state", async () => {
-    renderWithIntl(<PenaltiesView api={{ list: vi.fn().mockResolvedValue({ items: [], nextCursor: null }) }} />);
+    renderWithIntl(
+      <PenaltiesView
+        api={{ list: vi.fn().mockResolvedValue({ items: [], nextCursor: null }) }}
+      />,
+    );
     expect(await screen.findByText(/Nothing here/)).toBeInTheDocument();
   });
 });

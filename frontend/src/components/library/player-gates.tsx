@@ -70,7 +70,7 @@ export function PlayerError({ error, onRetry }: { error: unknown; onRetry: () =>
   const describe = useIdentityErrorMessage();
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-indigo-deep/90 p-4">
-      <div className="flex max-w-md flex-col items-center gap-3 text-center surface-dark">
+      <div className="surface-dark flex max-w-md flex-col items-center gap-3 text-center">
         <AlertTriangleIcon aria-hidden="true" className="size-8 text-gold" />
         <ErrorNotice onRetry={onRetry} retryLabel={t("retry")}>
           {t("error")}{" "}

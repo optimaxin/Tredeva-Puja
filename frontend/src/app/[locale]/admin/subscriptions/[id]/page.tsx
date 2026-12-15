@@ -16,7 +16,9 @@ export async function generateMetadata({
   return { title: t("title"), description: t("description"), robots: noIndex };
 }
 
-export default async function Page({ params }: PageProps<"/[locale]/admin/subscriptions/[id]">) {
+export default async function Page({
+  params,
+}: PageProps<"/[locale]/admin/subscriptions/[id]">) {
   const { locale, id } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);

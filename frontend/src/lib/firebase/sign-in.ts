@@ -177,7 +177,10 @@ async function signInToPhoneOwner(error: unknown): Promise<string | null> {
     const result = await authSdk.signInWithCredential(second, credential);
     return await result.user.getIdToken();
   } catch (signInError) {
-    console.warn("[tredeva] phone merge: could not sign in to the number's owner", signInError);
+    console.warn(
+      "[tredeva] phone merge: could not sign in to the number's owner",
+      signInError,
+    );
     return null;
   } finally {
     await deleteApp(app).catch(() => undefined);

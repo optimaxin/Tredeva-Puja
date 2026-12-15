@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import type { Locale } from "@/i18n/locales";
-import { SHOW_SAMPLE_CONTENT } from "@/lib/sample-content";
-import { localeAlternates, noIndex } from "@/lib/seo";
+import { localeAlternates } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
 
 /**
  * Metadata for a real catalog page: canonical + hreflang, OpenGraph (puja image when there is one; otherwise
- * the layout's default card applies). Sample/staging builds (SHOW_SAMPLE_CONTENT) stay noindex.
+ * the layout's default card applies).
  */
 export function catalogMetadata(args: {
   locale: Locale;
@@ -20,9 +19,7 @@ export function catalogMetadata(args: {
   return {
     title,
     description,
-    ...(SHOW_SAMPLE_CONTENT
-      ? { robots: noIndex }
-      : { alternates: localeAlternates(locale, path) }),
+    alternates: localeAlternates(locale, path),
     openGraph: {
       title,
       description,

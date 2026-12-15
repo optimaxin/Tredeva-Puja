@@ -40,7 +40,9 @@ export function EndScreen({
           <div className="grid gap-3 sm:grid-cols-2">
             {upsell.bookLive ? (
               <Hook
-                icon={<CalendarHeartIcon aria-hidden="true" className="size-7 text-gold" />}
+                icon={
+                  <CalendarHeartIcon aria-hidden="true" className="size-7 text-gold" />
+                }
                 title={t("bookLive.title")}
                 body={t("bookLive.body")}
                 cta={t("bookLive.cta")}

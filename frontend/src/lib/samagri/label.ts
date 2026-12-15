@@ -2,7 +2,12 @@ import type { UnitLabel } from "@/lib/api/samagri";
 import { qrSvg } from "./qr";
 
 const escapeHtml = (s: string): string =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 /**
  * A self-contained printable label page: the QR, the kit name, the code, the verify URL and the
@@ -10,7 +15,9 @@ const escapeHtml = (s: string): string =>
  */
 export function labelHtml(label: UnitLabel, origin: string, locale: string): string {
   const name = label.kit ? (locale === "hi" ? label.kit.nameHi : label.kit.nameEn) : "";
-  const where = label.pickupPoint ? `${label.pickupPoint.name}, ${label.pickupPoint.city}` : "";
+  const where = label.pickupPoint
+    ? `${label.pickupPoint.name}, ${label.pickupPoint.city}`
+    : "";
   const url = `${origin}/${locale}/verify/${label.code}`;
   return `<!doctype html><html lang="${escapeHtml(locale)}"><head><meta charset="utf-8"><title>${escapeHtml(label.code)}</title>
 <style>body{font-family:system-ui,sans-serif;margin:16px}.label{width:80mm;border:1px solid #000;padding:8px;text-align:center}

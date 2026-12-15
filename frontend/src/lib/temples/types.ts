@@ -552,7 +552,10 @@ export interface FakeCaptureAnswer {
 }
 
 /** GET /admin/temple-bookings[/:id] (`temples.manage`): the booker's view plus the money trail; never the stream link. */
-export interface AdminTempleBooking extends Omit<TempleBookingView, "streamUrl" | "recordingUrl"> {
+export interface AdminTempleBooking extends Omit<
+  TempleBookingView,
+  "streamUrl" | "recordingUrl"
+> {
   userId: string;
   templeId: string;
   commissionBps: number;

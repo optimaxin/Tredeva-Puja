@@ -75,7 +75,8 @@ export default async function Page({ params }: PageProps<"/[locale]/library/[slu
             "@context": "https://schema.org",
             "@type": "VideoObject",
             name: title,
-            description: pickText(video.descriptionEn, video.descriptionHi, locale) || title,
+            description:
+              pickText(video.descriptionEn, video.descriptionHi, locale) || title,
             ...(video.posterUrl ? { thumbnailUrl: video.posterUrl } : {}),
             uploadDate: video.publishedAt,
             duration: isoDuration(video.durationSeconds),
@@ -84,7 +85,10 @@ export default async function Page({ params }: PageProps<"/[locale]/library/[slu
           }}
         />
       ) : null}
-      <VideoDetailView video={video} more={related.status === "ok" ? related.data.items : []} />
+      <VideoDetailView
+        video={video}
+        more={related.status === "ok" ? related.data.items : []}
+      />
     </>
   );
 }

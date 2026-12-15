@@ -17,7 +17,16 @@ vi.mock("@/i18n/locales", () => ({
 }));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/pujas",
-  Link: ({ href, locale, children, ...rest }: { href: string; locale: string; children: ReactNode }) => (
+  Link: ({
+    href,
+    locale,
+    children,
+    ...rest
+  }: {
+    href: string;
+    locale: string;
+    children: ReactNode;
+  }) => (
     <a href={`/${locale}${href}`} {...rest}>
       {children}
     </a>
@@ -37,6 +46,9 @@ describe("LanguageSwitcher with more than two live languages", () => {
     expect(screen.getByTestId("language-te")).toHaveAttribute("aria-current", "true");
     expect(screen.getByTestId("language-ta")).toHaveAttribute("lang", "ta");
     expect(screen.getByTestId("language-hi")).toHaveTextContent("हिन्दी");
-    expect(screen.getByText("తెలుగు", { selector: "summary span" })).toHaveAttribute("lang", "te");
+    expect(screen.getByText("తెలుగు", { selector: "summary span" })).toHaveAttribute(
+      "lang",
+      "te",
+    );
   });
 });

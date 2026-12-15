@@ -25,7 +25,10 @@ import {
 } from "@/lib/library/types";
 import { LibraryMetadataForm } from "./library-metadata-form";
 
-export const STATUS_VARIANT: Record<VideoStatus, "success" | "warning" | "error" | "neutral" | "gold"> = {
+export const STATUS_VARIANT: Record<
+  VideoStatus,
+  "success" | "warning" | "error" | "neutral" | "gold"
+> = {
   draft: "neutral",
   uploading: "warning",
   processing: "warning",
@@ -65,7 +68,12 @@ export function LibraryAdmin({
   const { state: first, reload } = useKeyedResource(key, () =>
     api.list({ status: status || undefined, q: query }),
   );
-  const [extra, setExtra] = useState<{ key: string; items: AdminVideoRow[]; nextCursor: string | null; error?: unknown } | null>(null);
+  const [extra, setExtra] = useState<{
+    key: string;
+    items: AdminVideoRow[];
+    nextCursor: string | null;
+    error?: unknown;
+  } | null>(null);
   const added = extra && extra.key === key ? extra : null;
   const state:
     | { status: "loading" }
@@ -83,8 +91,16 @@ export function LibraryAdmin({
     if (state.status !== "ready" || !state.nextCursor) return;
     setMore(true);
     try {
-      const p = await api.list({ status: status || undefined, q: query, cursor: state.nextCursor });
-      setExtra({ key, items: [...(added?.items ?? []), ...p.items], nextCursor: p.nextCursor });
+      const p = await api.list({
+        status: status || undefined,
+        q: query,
+        cursor: state.nextCursor,
+      });
+      setExtra({
+        key,
+        items: [...(added?.items ?? []), ...p.items],
+        nextCursor: p.nextCursor,
+      });
     } catch (error) {
       setExtra({ key, items: added?.items ?? [], nextCursor: state.nextCursor, error });
     } finally {
@@ -122,7 +138,11 @@ export function LibraryAdmin({
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("filterStatus")}>
           {(p) => (
-            <Select {...p} value={status} onChange={(e) => setStatus(e.target.value as VideoStatus | "")}>
+            <Select
+              {...p}
+              value={status}
+              onChange={(e) => setStatus(e.target.value as VideoStatus | "")}
+            >
               <option value="">{t("all")}</option>
               {VIDEO_STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -133,7 +153,14 @@ export function LibraryAdmin({
           )}
         </Field>
         <Field label={t("search")}>
-          {(p) => <Input {...p} type="search" value={q} onChange={(e) => setQ(e.target.value)} />}
+          {(p) => (
+            <Input
+              {...p}
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          )}
         </Field>
       </div>
 
@@ -154,8 +181,11 @@ export function LibraryAdmin({
             <li key={v.id}>
               <Card className="flex flex-col gap-2" data-testid={`video-${v.id}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <h2 className="type-h3 min-w-0 [overflow-wrap:anywhere] text-ctx-heading">
-                    <Link href={`/admin/library/${v.id}`} className="underline-offset-4 hover:underline">
+                  <h2 className="min-w-0 type-h3 [overflow-wrap:anywhere] text-ctx-heading">
+                    <Link
+                      href={`/admin/library/${v.id}`}
+                      className="underline-offset-4 hover:underline"
+                    >
                       {v.titleEn || v.titleHi || t("untitled")}
                     </Link>
                   </h2>
@@ -183,7 +213,13 @@ export function LibraryAdmin({
         </ul>
       ) : null}
       {state.status === "ready" && state.nextCursor ? (
-        <Button variant="secondary-light" className="self-center" onClick={() => void loadMore()} loading={more} loadingLabel={t("loading")}>
+        <Button
+          variant="secondary-light"
+          className="self-center"
+          onClick={() => void loadMore()}
+          loading={more}
+          loadingLabel={t("loading")}
+        >
           {t("loadMore")}
         </Button>
       ) : null}

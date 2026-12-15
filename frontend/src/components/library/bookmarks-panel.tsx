@@ -81,9 +81,7 @@ export function BookmarksPanel({
         positionMs: Math.round(positionMs),
         ...(label.trim() ? { label: label.trim() } : {}),
       });
-      setItems((prev) =>
-        [...prev, created].sort((a, b) => a.positionMs - b.positionMs),
-      );
+      setItems((prev) => [...prev, created].sort((a, b) => a.positionMs - b.positionMs));
       setLabel("");
     } catch (err) {
       setError(err);
@@ -142,7 +140,7 @@ export function BookmarksPanel({
               onClick={() => onJump(b.positionMs)}
               className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-left type-body-sm text-ctx-body hover:bg-ctx-line"
             >
-              <span className="shrink-0 tabular-nums text-ctx-heading">
+              <span className="shrink-0 text-ctx-heading tabular-nums">
                 {formatClock(b.positionMs)}
               </span>
               <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">

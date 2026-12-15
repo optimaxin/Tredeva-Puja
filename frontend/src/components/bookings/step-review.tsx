@@ -34,12 +34,18 @@ export function CancellationPolicySummary({
 }) {
   const t = useTranslations("booking.flow.review.policy");
   return (
-    <Card variant="cream" className="flex flex-col gap-2" data-testid="cancellation-policy">
+    <Card
+      variant="cream"
+      className="flex flex-col gap-2"
+      data-testid="cancellation-policy"
+    >
       <h3 className="type-h3 text-ctx-heading">{t("title")}</h3>
       <ul className="flex list-disc flex-col gap-1 pl-5 type-body-sm text-ctx-body">
         {policy ? (
           <>
-            <li>{t("beforeAssignmentN", { percent: formatBps(policy.beforeAssignmentBps) })}</li>
+            <li>
+              {t("beforeAssignmentN", { percent: formatBps(policy.beforeAssignmentBps) })}
+            </li>
             <li>
               {policy.freeCancelHoursBefore > 0
                 ? t("afterAssignmentWindowN", {
@@ -47,9 +53,13 @@ export function CancellationPolicySummary({
                     hours: policy.freeCancelHoursBefore,
                     after: formatBps(policy.afterAssignmentBps),
                   })
-                : t("afterAssignmentN", { percent: formatBps(policy.afterAssignmentBps) })}
+                : t("afterAssignmentN", {
+                    percent: formatBps(policy.afterAssignmentBps),
+                  })}
             </li>
-            <li>{t("afterDispatchN", { percent: formatBps(policy.afterDispatchBps) })}</li>
+            <li>
+              {t("afterDispatchN", { percent: formatBps(policy.afterDispatchBps) })}
+            </li>
             <li>{t("afterStartN", { percent: formatBps(policy.afterStartBps) })}</li>
           </>
         ) : (

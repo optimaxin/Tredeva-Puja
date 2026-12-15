@@ -14,7 +14,14 @@ const active = {
     currentPeriodEnd: "2026-12-31T10:00:00.000Z",
   },
 };
-const charge = (over = {}) => ({ id: "c1", amountPaise: 9900, currency: "INR", status: "captured", paidAt: "2026-11-30T10:00:00.000Z", ...over });
+const charge = (over = {}) => ({
+  id: "c1",
+  amountPaise: 9900,
+  currency: "INR",
+  status: "captured",
+  paidAt: "2026-11-30T10:00:00.000Z",
+  ...over,
+});
 
 function makeApi(me: unknown = active, charges = [charge()]) {
   return {
@@ -41,34 +48,58 @@ describe("SubscriptionView", () => {
   it("cancels at the end of the cycle after a confirmation, then shows it as scheduled", async () => {
     const api = makeApi();
     renderWithIntl(<SubscriptionView api={api} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Cancel subscription" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Cancel subscription" }),
+    );
     expect(api.cancel).not.toHaveBeenCalled();
-    expect(screen.getByRole("group", { name: "Confirm cancellation" })).toHaveTextContent("stays active until");
-    api.me.mockResolvedValue({ ...active, subscription: { ...active.subscription, cancelAtCycleEnd: true } });
-    await userEvent.click(screen.getByRole("button", { name: "Yes, cancel at the end of the period" }));
+    expect(screen.getByRole("group", { name: "Confirm cancellation" })).toHaveTextContent(
+      "stays active until",
+    );
+    api.me.mockResolvedValue({
+      ...active,
+      subscription: { ...active.subscription, cancelAtCycleEnd: true },
+    });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Yes, cancel at the end of the period" }),
+    );
     await waitFor(() => expect(api.cancel).toHaveBeenCalledWith("s1", true));
-    expect(await screen.findByText(/Cancelled\. Your access continues until/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Cancel subscription" })).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(/Cancelled\. Your access continues until/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Cancel subscription" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId("subscription-card")).toHaveTextContent("Access until");
   });
 
   it("keeping the subscription closes the confirmation", async () => {
     const api = makeApi();
     renderWithIntl(<SubscriptionView api={api} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Cancel subscription" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Cancel subscription" }),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Keep my subscription" }));
-    expect(screen.queryByRole("group", { name: "Confirm cancellation" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("group", { name: "Confirm cancellation" }),
+    ).not.toBeInTheDocument();
     expect(api.cancel).not.toHaveBeenCalled();
   });
 
   it("a halted subscription explains the failed payment and offers no cancel", async () => {
     renderWithIntl(
-      <SubscriptionView api={makeApi({ ...active, subscription: { ...active.subscription, status: "halted" } })} />,
+      <SubscriptionView
+        api={makeApi({
+          ...active,
+          subscription: { ...active.subscription, status: "halted" },
+        })}
+      />,
     );
     const card = await screen.findByTestId("subscription-card");
     expect(card).toHaveTextContent("Payment failed");
     expect(card).toHaveTextContent("renewal is paused");
-    expect(screen.queryByRole("button", { name: "Cancel subscription" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Cancel subscription" }),
+    ).not.toBeInTheDocument();
   });
 
   it("no subscription: a call to action for the premium page", async () => {
@@ -79,9 +110,20 @@ describe("SubscriptionView", () => {
 
   it("an admin grant shows complimentary access", async () => {
     renderWithIntl(
-      <SubscriptionView api={makeApi({ premium: true, source: "grant", currentPeriodEnd: "2027-01-10T00:00:00.000Z" }, [])} />,
+      <SubscriptionView
+        api={makeApi(
+          {
+            premium: true,
+            source: "grant",
+            currentPeriodEnd: "2027-01-10T00:00:00.000Z",
+          },
+          [],
+        )}
+      />,
     );
-    expect(await screen.findByTestId("subscription-card")).toHaveTextContent("complimentary premium access until");
+    expect(await screen.findByTestId("subscription-card")).toHaveTextContent(
+      "complimentary premium access until",
+    );
     expect(screen.getByTestId("charges")).toHaveTextContent("No payments yet");
   });
 

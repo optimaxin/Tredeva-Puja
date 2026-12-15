@@ -169,11 +169,7 @@ export interface VerifyPaymentInput {
 }
 
 export type RefundRule =
-  | "none"
-  | "before_assignment"
-  | "after_assignment"
-  | "after_dispatch"
-  | "after_start";
+  "none" | "before_assignment" | "after_assignment" | "after_dispatch" | "after_start";
 
 /** What a cancel would refund right now (backend `refundPreviewSchema`). */
 export interface RefundPreview {

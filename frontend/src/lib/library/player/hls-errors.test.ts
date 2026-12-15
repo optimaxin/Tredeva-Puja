@@ -5,17 +5,17 @@ import { qualityOptions } from "./quality";
 
 describe("classifyHlsError", () => {
   it("refreshes the token on a 403, fatal or not", () => {
-    expect(classifyHlsError({ type: "networkError", fatal: true, response: { code: 403 } })).toBe(
-      "refresh-token",
-    );
-    expect(classifyHlsError({ type: "networkError", fatal: false, response: { code: 403 } })).toBe(
-      "refresh-token",
-    );
+    expect(
+      classifyHlsError({ type: "networkError", fatal: true, response: { code: 403 } }),
+    ).toBe("refresh-token");
+    expect(
+      classifyHlsError({ type: "networkError", fatal: false, response: { code: 403 } }),
+    ).toBe("refresh-token");
   });
   it("retries other fatal network errors and recovers media errors", () => {
-    expect(classifyHlsError({ type: "networkError", fatal: true, response: { code: 500 } })).toBe(
-      "retry-network",
-    );
+    expect(
+      classifyHlsError({ type: "networkError", fatal: true, response: { code: 500 } }),
+    ).toBe("retry-network");
     expect(classifyHlsError({ type: "networkError", fatal: true })).toBe("retry-network");
     expect(classifyHlsError({ type: "mediaError", fatal: true })).toBe("recover-media");
   });
@@ -51,7 +51,12 @@ describe("format", () => {
 describe("qualityOptions", () => {
   it("lists Auto first, then heights high to low without duplicates", () => {
     expect(
-      qualityOptions([{ height: 480 }, { height: 1080 }, { height: 720 }, { height: 720 }]),
+      qualityOptions([
+        { height: 480 },
+        { height: 1080 },
+        { height: 720 },
+        { height: 720 },
+      ]),
     ).toEqual([
       { index: -1, height: null },
       { index: 1, height: 1080 },

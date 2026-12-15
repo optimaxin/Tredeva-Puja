@@ -9,7 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { Link } from "@/i18n/navigation";
-import { panditKitsApi, parseKitPayload, type PanditKitsApi, type ScanResult } from "@/lib/api/samagri";
+import {
+  panditKitsApi,
+  parseKitPayload,
+  type PanditKitsApi,
+  type ScanResult,
+} from "@/lib/api/samagri";
 import { pickText } from "@/lib/catalog/format";
 import { canScanWithCamera } from "@/lib/samagri/scanner";
 import { useQrScanner } from "./use-qr-scanner";
@@ -58,7 +63,12 @@ export function KitScanView({
     }
   }
 
-  const { videoRef, state: scanState, start: startScan, stop: stopScan } = useQrScanner(submit);
+  const {
+    videoRef,
+    state: scanState,
+    start: startScan,
+    stop: stopScan,
+  } = useQrScanner(submit);
   const back = (
     <Link
       href={`/pandit/jobs/${encodeURIComponent(bookingId)}`}
@@ -78,11 +88,18 @@ export function KitScanView({
               <CheckCircle2Icon aria-hidden="true" className="size-6 text-success" />
               {result.alreadyCollected ? t("alreadyCollected") : t("collected")}
             </h2>
-            <p className="type-body text-ctx-body">{pickText(result.kit.nameEn, result.kit.nameHi, locale)}</p>
-            <ul className="flex flex-col gap-1 type-body-sm text-ctx-body" aria-label={t("items")}>
+            <p className="type-body text-ctx-body">
+              {pickText(result.kit.nameEn, result.kit.nameHi, locale)}
+            </p>
+            <ul
+              className="flex flex-col gap-1 type-body-sm text-ctx-body"
+              aria-label={t("items")}
+            >
               {result.kit.items.map((i, n) => (
                 <li key={`${i.nameEn}-${n}`} className="flex justify-between gap-3">
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{pickText(i.nameEn, i.nameHi, locale)}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    {pickText(i.nameEn, i.nameHi, locale)}
+                  </span>
                   <span className="text-ctx-muted">
                     {i.qty} {i.unit}
                   </span>
@@ -104,12 +121,16 @@ export function KitScanView({
                   aria-label={t("camera.preview")}
                   className={
                     scanState === "scanning"
-                      ? "aspect-square w-full max-w-sm rounded-lg bg-black object-cover"
+                      ? "bg-black aspect-square w-full max-w-sm rounded-lg object-cover"
                       : "hidden"
                   }
                 />
-                {scanState === "denied" ? <ErrorNotice>{t("camera.denied")}</ErrorNotice> : null}
-                {scanState === "error" ? <ErrorNotice>{t("camera.failed")}</ErrorNotice> : null}
+                {scanState === "denied" ? (
+                  <ErrorNotice>{t("camera.denied")}</ErrorNotice>
+                ) : null}
+                {scanState === "error" ? (
+                  <ErrorNotice>{t("camera.failed")}</ErrorNotice>
+                ) : null}
                 <div className="flex flex-wrap gap-3">
                   {scanState === "scanning" || scanState === "starting" ? (
                     <Button variant="secondary-light" size="sm" onClick={stopScan}>
@@ -149,7 +170,11 @@ export function KitScanView({
               >
                 <Field
                   label={t("manual.label")}
-                  error={(shown && manual.trim() === "") || badFormat ? t("manual.problem") : undefined}
+                  error={
+                    (shown && manual.trim() === "") || badFormat
+                      ? t("manual.problem")
+                      : undefined
+                  }
                   required
                 >
                   {(p) => (
@@ -167,7 +192,13 @@ export function KitScanView({
                   )}
                 </Field>
                 <div>
-                  <Button type="submit" variant="primary-light" size="sm" loading={busy} loadingLabel={t("checking")}>
+                  <Button
+                    type="submit"
+                    variant="primary-light"
+                    size="sm"
+                    loading={busy}
+                    loadingLabel={t("checking")}
+                  >
                     {t("manual.submit")}
                   </Button>
                 </div>

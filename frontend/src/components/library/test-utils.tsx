@@ -18,7 +18,14 @@ export const video = (over: Partial<VideoDetail> = {}): VideoDetail => ({
       { id: "s2", startMs: 60_000, titleEn: "Aarti", titleHi: "आरती" },
     ],
     mantras: [
-      { id: "m1", startMs: 10_000, endMs: 20_000, textHi: "ॐ गणेशाय नमः", transliteration: "om ganeshaya namah", textEn: "Salutations to Ganesha" },
+      {
+        id: "m1",
+        startMs: 10_000,
+        endMs: 20_000,
+        textHi: "ॐ गणेशाय नमः",
+        transliteration: "om ganeshaya namah",
+        textEn: "Salutations to Ganesha",
+      },
     ],
   },
   ...over,

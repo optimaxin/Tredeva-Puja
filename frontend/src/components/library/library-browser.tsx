@@ -103,12 +103,20 @@ export function LibraryBrowser({
   const { state: fetched, reload } = useKeyedResource(useInitial ? "initial" : key, () =>
     useInitial ? Promise.resolve(initial) : api.list(filtersToParams(filters)),
   );
-  const [extra, setExtra] = useState<{ key: string; items: VideoCard[]; nextCursor: string | null } | null>(null);
+  const [extra, setExtra] = useState<{
+    key: string;
+    items: VideoCard[];
+    nextCursor: string | null;
+  } | null>(null);
   const [more, setMore] = useState(false);
   const [moreError, setMoreError] = useState<unknown>(null);
   const added = extra && extra.key === key ? extra : null;
   const baseState: "loading" | "ready" | "error" =
-    useInitial || fetched.status !== "loading" ? (useInitial ? "ready" : fetched.status) : "loading";
+    useInitial || fetched.status !== "loading"
+      ? useInitial
+        ? "ready"
+        : fetched.status
+      : "loading";
   const page = useInitial ? initial : fetched.status === "ready" ? fetched.data : null;
   const items = page ? [...page.items, ...(added?.items ?? [])] : [];
   const nextCursor = page ? (added ? added.nextCursor : page.nextCursor) : null;
@@ -120,7 +128,11 @@ export function LibraryBrowser({
     setMore(true);
     try {
       const p = await api.list(filtersToParams(filters, nextCursor));
-      setExtra({ key, items: [...(added?.items ?? []), ...p.items], nextCursor: p.nextCursor });
+      setExtra({
+        key,
+        items: [...(added?.items ?? []), ...p.items],
+        nextCursor: p.nextCursor,
+      });
     } catch (e) {
       setMoreError(e);
     } finally {
@@ -163,7 +175,11 @@ export function LibraryBrowser({
   return (
     <div className="flex flex-col gap-8">
       {continued.length > 0 && !hasActiveFilters(filters) ? (
-        <section aria-labelledby="continue-title" className="flex flex-col gap-4" data-testid="continue-row">
+        <section
+          aria-labelledby="continue-title"
+          className="flex flex-col gap-4"
+          data-testid="continue-row"
+        >
           <h2 id="continue-title" className="type-h3 text-ctx-heading">
             {t("continue.title")}
           </h2>
@@ -205,7 +221,11 @@ export function LibraryBrowser({
         <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
           <Field label={t("filters.deity")}>
             {(p) => (
-              <Select {...p} value={filters.deity} onChange={(e) => set({ deity: e.target.value })}>
+              <Select
+                {...p}
+                value={filters.deity}
+                onChange={(e) => set({ deity: e.target.value })}
+              >
                 <option value="">{t("filters.all")}</option>
                 {names(deities)}
               </Select>
@@ -213,7 +233,11 @@ export function LibraryBrowser({
           </Field>
           <Field label={t("filters.puja")}>
             {(p) => (
-              <Select {...p} value={filters.puja} onChange={(e) => set({ puja: e.target.value })}>
+              <Select
+                {...p}
+                value={filters.puja}
+                onChange={(e) => set({ puja: e.target.value })}
+              >
                 <option value="">{t("filters.all")}</option>
                 {names(pujas)}
               </Select>
@@ -250,7 +274,11 @@ export function LibraryBrowser({
             )}
           </Field>
         </div>
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("filters.access")}>
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label={t("filters.access")}
+        >
           {(["", "free", "premium"] as const).map((a) => (
             <Pill
               key={a || "all"}
@@ -270,7 +298,11 @@ export function LibraryBrowser({
         </div>
       </form>
 
-      <section aria-label={t("list.label")} aria-busy={state === "loading"} className="flex flex-col gap-6">
+      <section
+        aria-label={t("list.label")}
+        aria-busy={state === "loading"}
+        className="flex flex-col gap-6"
+      >
         {state === "loading" ? <ListSkeleton rows={2} label={t("list.loading")} /> : null}
         {state === "error" ? (
           <ErrorNotice onRetry={retry} retryLabel={t("list.retry")}>

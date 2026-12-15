@@ -28,7 +28,11 @@ import {
 import { formatMoney } from "@/lib/bookings/money";
 import { formatDateTimeIst } from "@/lib/bookings/time";
 import { useCallback } from "react";
-import { ErrorNotice, ListSkeleton, useIdentityErrorMessage } from "@/components/account/feedback";
+import {
+  ErrorNotice,
+  ListSkeleton,
+  useIdentityErrorMessage,
+} from "@/components/account/feedback";
 import { useResource } from "@/components/account/use-resource";
 
 const PAYOUT_TONE: Record<PayoutStatus, "success" | "warning" | "error" | "neutral"> = {
@@ -43,7 +47,8 @@ const PAYOUT_TONE: Record<PayoutStatus, "success" | "warning" | "error" | "neutr
 };
 
 /** A failed payout, or one stuck in `sending`, can be retried (backend `payoutNotRetryable`). */
-export const isRetryable = (status: PayoutStatus): boolean => status === "failed" || status === "sending";
+export const isRetryable = (status: PayoutStatus): boolean =>
+  status === "failed" || status === "sending";
 
 export function PayoutRow({
   payout,
@@ -60,26 +65,41 @@ export function PayoutRow({
     <Card className="flex flex-col gap-2" data-testid={`payout-${payout.id}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="type-label text-ctx-heading">
-          {t("payouts.row", { pandit: shortId(payout.panditId), net: formatMoney(payout.netPaise) })}
+          {t("payouts.row", {
+            pandit: shortId(payout.panditId),
+            net: formatMoney(payout.netPaise),
+          })}
         </p>
-        <Badge variant={PAYOUT_TONE[payout.status] ?? "neutral"}>{labelOr(t, `payoutStatus.${payout.status}`, payout.status)}</Badge>
+        <Badge variant={PAYOUT_TONE[payout.status] ?? "neutral"}>
+          {labelOr(t, `payoutStatus.${payout.status}`, payout.status)}
+        </Badge>
       </div>
       <p className="type-body-sm text-ctx-body">
-        {t("payouts.amounts", { gross: formatMoney(payout.grossPaise), deducted: formatMoney(payout.deductedPaise) })}
+        {t("payouts.amounts", {
+          gross: formatMoney(payout.grossPaise),
+          deducted: formatMoney(payout.deductedPaise),
+        })}
         {payout.utr ? ` · ${t("payouts.utr", { utr: payout.utr })}` : ""}
       </p>
       {payout.failureReason ? (
-        <p className="type-body-sm [overflow-wrap:anywhere] text-error-ink">{payout.failureReason}</p>
+        <p className="type-body-sm [overflow-wrap:anywhere] text-error-ink">
+          {payout.failureReason}
+        </p>
       ) : null}
       <p className="type-body-sm text-ctx-muted">
-        {formatDateTimeIst(payout.createdAt, locale)} · {t("payouts.provider", { provider: payout.provider })}
+        {formatDateTimeIst(payout.createdAt, locale)} ·{" "}
+        {t("payouts.provider", { provider: payout.provider })}
       </p>
       {isRetryable(payout.status) ? (
         <div>
           <ReasonAction
             label={t("payouts.retry")}
             reason="none"
-            confirmText={payout.status === "failed" ? t("payouts.retryFailedConfirm") : t("payouts.retrySendingConfirm")}
+            confirmText={
+              payout.status === "failed"
+                ? t("payouts.retryFailedConfirm")
+                : t("payouts.retrySendingConfirm")
+            }
             onSubmit={async () => {
               await api.retry(payout.id);
               onChanged();
@@ -94,12 +114,18 @@ export function PayoutRow({
 export function PayoutsTab({ api }: { api: Pick<AdminPayoutsApi, "payouts" | "retry"> }) {
   const t = useTranslations("adminPayouts");
   const [status, setStatus] = useState<PayoutStatus | "">("");
-  const list = usePagedList<Payout>(status, (cursor) => api.payouts({ status: status || undefined, cursor }));
+  const list = usePagedList<Payout>(status, (cursor) =>
+    api.payouts({ status: status || undefined, cursor }),
+  );
   return (
     <div className="flex flex-col gap-6">
       <Field label={t("filter.status")} className="max-w-xs">
         {(p) => (
-          <Select {...p} value={status} onChange={(e) => setStatus(e.target.value as PayoutStatus | "")}>
+          <Select
+            {...p}
+            value={status}
+            onChange={(e) => setStatus(e.target.value as PayoutStatus | "")}
+          >
             <option value="">{t("filter.any")}</option>
             {PAYOUT_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -138,15 +164,26 @@ export function EarningsTab({ api }: { api: Pick<AdminPayoutsApi, "earnings"> })
   const [pandit, setPandit] = useState("");
   const panditOk = pandit.trim() === "" || UUID_RE.test(pandit.trim());
   const panditId = panditOk && pandit.trim() ? pandit.trim() : undefined;
-  const list = usePagedList<AdminEarning>(`${status}|${kind}|${panditId ?? ""}`, (cursor) =>
-    api.earnings({ status: status || undefined, kind: kind || undefined, panditId, cursor }),
+  const list = usePagedList<AdminEarning>(
+    `${status}|${kind}|${panditId ?? ""}`,
+    (cursor) =>
+      api.earnings({
+        status: status || undefined,
+        kind: kind || undefined,
+        panditId,
+        cursor,
+      }),
   );
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label={t("filter.status")}>
           {(p) => (
-            <Select {...p} value={status} onChange={(e) => setStatus(e.target.value as EarningStatus | "")}>
+            <Select
+              {...p}
+              value={status}
+              onChange={(e) => setStatus(e.target.value as EarningStatus | "")}
+            >
               <option value="">{t("filter.any")}</option>
               {EARNING_STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -158,15 +195,24 @@ export function EarningsTab({ api }: { api: Pick<AdminPayoutsApi, "earnings"> })
         </Field>
         <Field label={t("filter.kind")}>
           {(p) => (
-            <Select {...p} value={kind} onChange={(e) => setKind(e.target.value as EarningKind | "")}>
+            <Select
+              {...p}
+              value={kind}
+              onChange={(e) => setKind(e.target.value as EarningKind | "")}
+            >
               <option value="">{t("filter.any")}</option>
               <option value="earning">{t("earnings.kind.earning")}</option>
               <option value="bonus">{t("earnings.kind.bonus")}</option>
             </Select>
           )}
         </Field>
-        <Field label={t("filter.pandit")} error={panditOk ? undefined : t("filter.panditProblem")}>
-          {(p) => <Input {...p} value={pandit} onChange={(e) => setPandit(e.target.value)} />}
+        <Field
+          label={t("filter.pandit")}
+          error={panditOk ? undefined : t("filter.panditProblem")}
+        >
+          {(p) => (
+            <Input {...p} value={pandit} onChange={(e) => setPandit(e.target.value)} />
+          )}
         </Field>
       </div>
       <ListFrame
@@ -183,10 +229,20 @@ export function EarningsTab({ api }: { api: Pick<AdminPayoutsApi, "earnings"> })
                 <Card className="flex flex-col gap-1" data-testid={`earning-${e.id}`}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="type-label [overflow-wrap:anywhere] text-ctx-heading">
-                      {e.kind === "bonus" ? t("earnings.kind.bonus") : [e.pujaName, e.bookingCode].filter(Boolean).join(" · ")}{" "}
+                      {e.kind === "bonus"
+                        ? t("earnings.kind.bonus")
+                        : [e.pujaName, e.bookingCode].filter(Boolean).join(" · ")}{" "}
                       · {formatMoney(e.amountPaise)}
                     </p>
-                    <Badge variant={e.status === "paid" ? "success" : e.status === "failed" ? "error" : "neutral"}>
+                    <Badge
+                      variant={
+                        e.status === "paid"
+                          ? "success"
+                          : e.status === "failed"
+                            ? "error"
+                            : "neutral"
+                      }
+                    >
                       {labelOr(t, `earningStatus.${e.status}`, e.status)}
                     </Badge>
                   </div>
@@ -201,7 +257,9 @@ export function EarningsTab({ api }: { api: Pick<AdminPayoutsApi, "earnings"> })
                       : ""}
                   </p>
                   <p className="type-body-sm text-ctx-muted">
-                    {t("earnings.payableAt", { date: formatDateTimeIst(e.payableAt, locale) })}
+                    {t("earnings.payableAt", {
+                      date: formatDateTimeIst(e.payableAt, locale),
+                    })}
                   </p>
                 </Card>
               </li>
@@ -213,16 +271,26 @@ export function EarningsTab({ api }: { api: Pick<AdminPayoutsApi, "earnings"> })
   );
 }
 
-export function DeductionsTab({ api }: { api: Pick<AdminPayoutsApi, "deductions" | "waive"> }) {
+export function DeductionsTab({
+  api,
+}: {
+  api: Pick<AdminPayoutsApi, "deductions" | "waive">;
+}) {
   const t = useTranslations("adminPayouts");
   const locale = useLocale();
   const [status, setStatus] = useState<DeductionStatus | "">("open");
-  const list = usePagedList<Deduction>(status, (cursor) => api.deductions({ status: status || undefined, cursor }));
+  const list = usePagedList<Deduction>(status, (cursor) =>
+    api.deductions({ status: status || undefined, cursor }),
+  );
   return (
     <div className="flex flex-col gap-6">
       <Field label={t("filter.status")} className="max-w-xs">
         {(p) => (
-          <Select {...p} value={status} onChange={(e) => setStatus(e.target.value as DeductionStatus | "")}>
+          <Select
+            {...p}
+            value={status}
+            onChange={(e) => setStatus(e.target.value as DeductionStatus | "")}
+          >
             <option value="">{t("filter.any")}</option>
             {DEDUCTION_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -246,9 +314,18 @@ export function DeductionsTab({ api }: { api: Pick<AdminPayoutsApi, "deductions"
                 <Card className="flex flex-col gap-2" data-testid={`deduction-${d.id}`}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="type-label text-ctx-heading">
-                      {labelOr(t, `deductions.reason.${d.reason}`, d.reason)} · {formatMoney(d.amountPaise)}
+                      {labelOr(t, `deductions.reason.${d.reason}`, d.reason)} ·{" "}
+                      {formatMoney(d.amountPaise)}
                     </p>
-                    <Badge variant={d.status === "open" ? "warning" : d.status === "recovered" ? "success" : "neutral"}>
+                    <Badge
+                      variant={
+                        d.status === "open"
+                          ? "warning"
+                          : d.status === "recovered"
+                            ? "success"
+                            : "neutral"
+                      }
+                    >
                       {labelOr(t, `deductionStatus.${d.status}`, d.status)}
                     </Badge>
                   </div>
@@ -260,7 +337,9 @@ export function DeductionsTab({ api }: { api: Pick<AdminPayoutsApi, "deductions"
                     })}
                   </p>
                   {d.waiveReason ? (
-                    <p className="type-body-sm text-ctx-muted">{t("deductions.waivedFor", { reason: d.waiveReason })}</p>
+                    <p className="type-body-sm text-ctx-muted">
+                      {t("deductions.waivedFor", { reason: d.waiveReason })}
+                    </p>
                   ) : null}
                   {d.status === "open" ? (
                     <div>
@@ -292,10 +371,15 @@ function BalanceCard({ balance }: { balance: LedgerBalance }) {
     <Card className="flex flex-col gap-3" data-testid="ledger-balance">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="type-h3 text-ctx-heading">{t("balanceTitle")}</h2>
-        <Badge variant={balance.balanced ? "success" : "error"}>{balance.balanced ? t("balanced") : t("unbalanced")}</Badge>
+        <Badge variant={balance.balanced ? "success" : "error"}>
+          {balance.balanced ? t("balanced") : t("unbalanced")}
+        </Badge>
       </div>
       <p className="type-body-sm text-ctx-body">
-        {t("totals", { debit: formatMoney(balance.totalDebitPaise), credit: formatMoney(balance.totalCreditPaise) })}
+        {t("totals", {
+          debit: formatMoney(balance.totalDebitPaise),
+          credit: formatMoney(balance.totalCreditPaise),
+        })}
       </p>
       <ul className="flex flex-col gap-1 type-body-sm text-ctx-body">
         {balance.accounts.map((a) => (
@@ -309,7 +393,11 @@ function BalanceCard({ balance }: { balance: LedgerBalance }) {
   );
 }
 
-export function LedgerTab({ api }: { api: Pick<AdminPayoutsApi, "ledger" | "ledgerBalance"> }) {
+export function LedgerTab({
+  api,
+}: {
+  api: Pick<AdminPayoutsApi, "ledger" | "ledgerBalance">;
+}) {
   const t = useTranslations("adminPayouts.ledger");
   const locale = useLocale();
   const describe = useIdentityErrorMessage();
@@ -321,7 +409,9 @@ export function LedgerTab({ api }: { api: Pick<AdminPayoutsApi, "ledger" | "ledg
   );
   return (
     <div className="flex flex-col gap-6">
-      {balance.status === "loading" ? <ListSkeleton rows={1} label={t("loading")} /> : null}
+      {balance.status === "loading" ? (
+        <ListSkeleton rows={1} label={t("loading")} />
+      ) : null}
       {balance.status === "error" ? (
         <ErrorNotice onRetry={reload} retryLabel={t("retry")}>
           {describe(balance.error)}
@@ -329,7 +419,9 @@ export function LedgerTab({ api }: { api: Pick<AdminPayoutsApi, "ledger" | "ledg
       ) : null}
       {balance.status === "ready" ? <BalanceCard balance={balance.data} /> : null}
       <Field label={t("account")} hint={t("accountHint")} className="max-w-sm">
-        {(p) => <Input {...p} value={account} onChange={(e) => setAccount(e.target.value)} />}
+        {(p) => (
+          <Input {...p} value={account} onChange={(e) => setAccount(e.target.value)} />
+        )}
       </Field>
       <ListFrame
         state={list.state}
@@ -344,13 +436,18 @@ export function LedgerTab({ api }: { api: Pick<AdminPayoutsApi, "ledger" | "ledg
               <li key={e.id}>
                 <Card className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="type-label [overflow-wrap:anywhere] text-ctx-heading">{e.account}</p>
+                    <p className="type-label [overflow-wrap:anywhere] text-ctx-heading">
+                      {e.account}
+                    </p>
                     <p className="type-body-sm text-ctx-muted">
-                      {e.refType} · {shortId(e.refId)} · {formatDateTimeIst(e.createdAt, locale)}
+                      {e.refType} · {shortId(e.refId)} ·{" "}
+                      {formatDateTimeIst(e.createdAt, locale)}
                     </p>
                   </div>
                   <p className="type-label text-ctx-heading">
-                    {e.debitPaise > 0 ? t("debit", { amount: formatMoney(e.debitPaise) }) : t("credit", { amount: formatMoney(e.creditPaise) })}
+                    {e.debitPaise > 0
+                      ? t("debit", { amount: formatMoney(e.debitPaise) })
+                      : t("credit", { amount: formatMoney(e.creditPaise) })}
                   </p>
                 </Card>
               </li>

@@ -2,7 +2,11 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { ErrorNotice, SuccessNotice, useIdentityErrorMessage } from "@/components/account/feedback";
+import {
+  ErrorNotice,
+  SuccessNotice,
+  useIdentityErrorMessage,
+} from "@/components/account/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -78,20 +82,70 @@ export function PayoutsConfigTab({
         <h2 className="type-h3 text-ctx-heading">{t("title")}</h2>
         <p className="type-body-sm text-ctx-body">{t("body")}</p>
         <form onSubmit={save} noValidate className="grid gap-4 sm:grid-cols-3">
-          <Field label={t("share")} hint={t("shareHint")} error={shown && bps === null ? t("problem.share") : undefined} required>
-            {(p) => <Input {...p} inputMode="decimal" value={share} onChange={(e) => setShare(e.target.value)} />}
+          <Field
+            label={t("share")}
+            hint={t("shareHint")}
+            error={shown && bps === null ? t("problem.share") : undefined}
+            required
+          >
+            {(p) => (
+              <Input
+                {...p}
+                inputMode="decimal"
+                value={share}
+                onChange={(e) => setShare(e.target.value)}
+              />
+            )}
           </Field>
-          <Field label={t("hold")} hint={t("holdHint")} error={shown && hours === null ? t("problem.hold") : undefined} required>
-            {(p) => <Input {...p} inputMode="numeric" value={hold} onChange={(e) => setHold(e.target.value)} />}
+          <Field
+            label={t("hold")}
+            hint={t("holdHint")}
+            error={shown && hours === null ? t("problem.hold") : undefined}
+            required
+          >
+            {(p) => (
+              <Input
+                {...p}
+                inputMode="numeric"
+                value={hold}
+                onChange={(e) => setHold(e.target.value)}
+              />
+            )}
           </Field>
-          <Field label={t("min")} hint={t("minHint")} error={shown && minPaise === null ? t("problem.min") : undefined} required>
-            {(p) => <Input {...p} inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} />}
+          <Field
+            label={t("min")}
+            hint={t("minHint")}
+            error={shown && minPaise === null ? t("problem.min") : undefined}
+            required
+          >
+            {(p) => (
+              <Input
+                {...p}
+                inputMode="decimal"
+                value={min}
+                onChange={(e) => setMin(e.target.value)}
+              />
+            )}
           </Field>
           <Field label={t("note")} className="sm:col-span-3">
-            {(p) => <Textarea {...p} rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />}
+            {(p) => (
+              <Textarea
+                {...p}
+                rows={2}
+                maxLength={300}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            )}
           </Field>
           <div className="sm:col-span-3">
-            <Button type="submit" variant="primary-light" size="sm" loading={busy} loadingLabel={t("saving")}>
+            <Button
+              type="submit"
+              variant="primary-light"
+              size="sm"
+              loading={busy}
+              loadingLabel={t("saving")}
+            >
               {t("save")}
             </Button>
           </div>
@@ -105,7 +159,10 @@ export function PayoutsConfigTab({
         </h2>
         <ul className="flex flex-col gap-2" data-testid="config-versions">
           {config.versions.map((v) => (
-            <li key={v.version} className="flex flex-wrap items-center justify-between gap-2 type-body-sm text-ctx-body">
+            <li
+              key={v.version}
+              className="flex flex-wrap items-center justify-between gap-2 type-body-sm text-ctx-body"
+            >
               <span>
                 {t("versionRow", {
                   version: v.version,
@@ -117,7 +174,9 @@ export function PayoutsConfigTab({
               </span>
               <span className="flex gap-2">
                 {v.isActive ? <Badge variant="success">{t("active")}</Badge> : null}
-                {v.isPlaceholder ? <Badge variant="warning">{t("placeholder")}</Badge> : null}
+                {v.isPlaceholder ? (
+                  <Badge variant="warning">{t("placeholder")}</Badge>
+                ) : null}
               </span>
             </li>
           ))}

@@ -4,8 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { HiringLanding } from "@/components/hiring/hiring-landing";
 import { routing } from "@/i18n/routing";
-import { SHOW_SAMPLE_CONTENT } from "@/lib/sample-content";
-import { localeAlternates, noIndex } from "@/lib/seo";
+import { localeAlternates } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -16,9 +15,7 @@ export async function generateMetadata({
   return {
     title: t("title"),
     description: t("description"),
-    ...(SHOW_SAMPLE_CONTENT
-      ? { robots: noIndex }
-      : { alternates: localeAlternates(locale, "/become-a-pandit") }),
+    alternates: localeAlternates(locale, "/become-a-pandit"),
   };
 }
 

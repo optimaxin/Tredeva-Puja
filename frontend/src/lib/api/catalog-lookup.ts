@@ -2,11 +2,7 @@
  * Public catalog reads for admin pickers (deity, puja, festival ids on a library video). The
  * routes are the public Phase 4 ones, so no extra permission is needed.
  */
-import type {
-  DeitySummary,
-  FestivalSummary,
-  PujaSummary,
-} from "@/lib/catalog/types";
+import type { DeitySummary, FestivalSummary, PujaSummary } from "@/lib/catalog/types";
 import { createSender, query, type ApiOptions } from "./send";
 
 export function createCatalogLookupApi(options: ApiOptions = {}) {

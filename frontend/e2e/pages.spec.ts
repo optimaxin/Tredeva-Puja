@@ -1,12 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/**
- * Marketing / catalogue pages. Which assertions apply depends on how the app under test
- * was built: NEXT_PUBLIC_SHOW_SAMPLE_CONTENT=true (dev / staging: sample catalogue) or unset
- * (production: honest "launching soon" states, no invented data). Run the suite in both
- * modes; each test skips itself in the mode it does not apply to.
- */
-const SAMPLE = process.env.NEXT_PUBLIC_SHOW_SAMPLE_CONTENT === "true";
+/** Marketing / catalogue pages: honest "launching soon" states, no invented data. */
 
 const noOverflow = (page: Page) =>
   page.evaluate(
@@ -94,9 +88,7 @@ test.describe("all modes", () => {
   });
 });
 
-test.describe("production mode (no sample content)", () => {
-  test.skip(SAMPLE, "production-mode assertions");
-
+test.describe("launching-soon pages", () => {
   test("/pujas is an honest launching-soon page with no prices, ratings or sample tags", async ({
     page,
   }) => {
@@ -168,123 +160,5 @@ test.describe("production mode (no sample content)", () => {
   test("/about is indexable in production", async ({ page }) => {
     await page.goto("/en/about");
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
-  });
-});
-
-test.describe("sample mode", () => {
-  test.skip(!SAMPLE, "sample-mode assertions");
-
-  test("catalogue shows six pujas, tagged as sample, and noindex", async ({ page }) => {
-    await page.goto("/en/pujas");
-    await expect(page.getByText("Sample content").first()).toBeVisible();
-    await expect(page.getByRole("status")).toContainText("6 pujas");
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-      "content",
-      /noindex/,
-    );
-  });
-
-  test("category chips and the city select really filter", async ({ page }) => {
-    await page.goto("/en/pujas");
-    await page.getByRole("button", { name: "Life events" }).click();
-    await expect(page.getByRole("status")).toContainText("3 pujas");
-    await page.getByLabel("City").selectOption("varanasi");
-    await expect(page.getByRole("status")).toContainText("2 pujas");
-    await page.getByRole("button", { name: "Clear filters" }).first().click();
-    await expect(page.getByRole("status")).toContainText("6 pujas");
-  });
-
-  test("Hindi catalogue filters too", async ({ page }) => {
-    await page.goto("/hi/pujas");
-    await page.getByRole("button", { name: "देव आराधना" }).click();
-    await expect(page.getByRole("status")).toContainText("2 पूजाएँ");
-  });
-
-  for (const locale of ["en", "hi"]) {
-    test(`/${locale}/pujas/satyanarayan detail renders every section`, async ({
-      page,
-    }) => {
-      const res = await page.goto(`/${locale}/pujas/satyanarayan`);
-      expect(res?.status()).toBe(200);
-      await expect(page.getByRole("heading", { level: 1 })).toContainText(
-        locale === "en" ? "Satyanarayan Puja" : "सत्यनारायण पूजा",
-      );
-      await expect(
-        page.getByText(locale === "en" ? "Sample content" : "नमूना सामग्री").first(),
-      ).toBeVisible();
-      await expect(page.locator("h2, h3").filter({ hasText: /₹/ })).toHaveCount(0);
-      // JSON-LD carries structure only: no Product, Offer or AggregateRating.
-      const ld = await page.locator('script[type="application/ld+json"]').innerText();
-      expect(ld).toContain("BreadcrumbList");
-      expect(ld).not.toMatch(/Product|Offer|AggregateRating/);
-      await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-        "content",
-        /noindex/,
-      );
-      expect(await noOverflow(page)).toBeLessThanOrEqual(0);
-    });
-  }
-
-  test("Book CTA leads to the booking page, which needs sign-in (and a verified phone)", async ({
-    page,
-    isMobile,
-  }) => {
-    await page.goto("/en/pujas/vivah");
-    const cta = isMobile
-      ? page.getByRole("region", { name: "Booking bar" }).getByRole("link")
-      : page.getByRole("link", { name: "Book this puja" });
-    await cta.click();
-    // Signed out: PhoneGate sends the visitor to sign in and back here afterwards; when auth
-    // is not configured it shows the "not available" state in place. Either way no booking content.
-    await expect(page).toHaveURL(
-      /\/en\/(pujas\/vivah\/book|sign-in\?next=%2Fpujas%2Fvivah%2Fbook)$/,
-    );
-    await expect(page.getByRole("heading", { level: 1 })).not.toContainText("opens soon");
-  });
-
-  test("mobile: sticky bar replaces the bottom nav and does not cover the footer", async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(!isMobile, "mobile only");
-    await page.goto("/en/pujas/satyanarayan");
-    await expect(page.getByRole("navigation", { name: "Quick navigation" })).toHaveCount(
-      0,
-    );
-    const bar = page.getByRole("region", { name: "Booking bar" });
-    await expect(bar).toBeVisible();
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    const barBox = await bar.boundingBox();
-    const footerBox = await page.locator("footer").boundingBox();
-    expect(barBox && footerBox && barBox.y + barBox.height <= footerBox.y + 1).toBe(true);
-  });
-
-  test("temples page shows tagged sample temples with their pujas", async ({ page }) => {
-    await page.goto("/en/temples");
-    await expect(page.getByText("Shri Neelkanth Mandir")).toBeVisible();
-    await expect(page.getByText("Rudrabhishek")).toBeVisible();
-    await expect(page.getByText("Sample content").first()).toBeVisible();
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-      "content",
-      /noindex/,
-    );
-  });
-
-  test("chadava page shows tagged sample temples with offerings, and is noindex", async ({
-    page,
-  }) => {
-    await page.goto("/en/chadava");
-    await expect(page.getByText("Shri Neelkanth Mandir")).toBeVisible();
-    await expect(page.getByText("Bilva and flowers")).toBeVisible();
-    await expect(page.getByText("Sample content").first()).toBeVisible();
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-      "content",
-      /noindex/,
-    );
-  });
-
-  test("sitemap lists only the home page in sample builds", async ({ request }) => {
-    const xml = await (await request.get("/sitemap.xml")).text();
-    expect(xml).not.toContain("/chadava<");
   });
 });

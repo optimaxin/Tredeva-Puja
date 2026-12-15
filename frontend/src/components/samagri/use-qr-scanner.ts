@@ -76,7 +76,9 @@ export function useQrScanner(onDetect: (raw: string) => void | Promise<void>) {
     } catch (e) {
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
-      setState(e instanceof DOMException && e.name === "NotAllowedError" ? "denied" : "error");
+      setState(
+        e instanceof DOMException && e.name === "NotAllowedError" ? "denied" : "error",
+      );
     }
   }, [stop]);
 

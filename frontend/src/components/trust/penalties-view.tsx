@@ -23,7 +23,11 @@ const TONE: Record<PenaltyKind, "warning" | "error"> = {
 };
 
 /** /pandit/penalties: warnings and penalties with the reason. Never who proposed or approved them. */
-export function PenaltiesView({ api = panditPenaltiesApi }: { api?: Pick<PanditPenaltiesApi, "list"> }) {
+export function PenaltiesView({
+  api = panditPenaltiesApi,
+}: {
+  api?: Pick<PanditPenaltiesApi, "list">;
+}) {
   const t = useTranslations("panditPenalties");
   const locale = useLocale();
   const list = usePagedList<PanditPenalty>("penalties", (cursor) => api.list({ cursor }));
@@ -43,11 +47,16 @@ export function PenaltiesView({ api = panditPenaltiesApi }: { api?: Pick<PanditP
                 <Card className="flex flex-col gap-3" data-testid={`penalty-${p.id}`}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="type-h3 text-ctx-heading">
-                      {labelOr(t, `kind.${p.kind}`, p.kind)} · {t("step", { step: p.step })}
+                      {labelOr(t, `kind.${p.kind}`, p.kind)} ·{" "}
+                      {t("step", { step: p.step })}
                     </h2>
-                    <Badge variant={TONE[p.kind] ?? "warning"}>{formatDateTimeIst(p.decidedAt, locale)}</Badge>
+                    <Badge variant={TONE[p.kind] ?? "warning"}>
+                      {formatDateTimeIst(p.decidedAt, locale)}
+                    </Badge>
                   </div>
-                  <p className="type-body [overflow-wrap:anywhere] whitespace-pre-wrap text-ctx-body">{p.reason}</p>
+                  <p className="type-body [overflow-wrap:anywhere] whitespace-pre-wrap text-ctx-body">
+                    {p.reason}
+                  </p>
                   {p.deductionPaise > 0 ? (
                     <p className="type-body-sm text-ctx-muted">
                       {t("deduction", { amount: formatMoney(p.deductionPaise) })}

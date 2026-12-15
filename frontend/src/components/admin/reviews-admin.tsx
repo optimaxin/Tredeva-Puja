@@ -3,7 +3,12 @@
 import { StarIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
-import { ErrorNotice, ListSkeleton, SuccessNotice, useIdentityErrorMessage } from "@/components/account/feedback";
+import {
+  ErrorNotice,
+  ListSkeleton,
+  SuccessNotice,
+  useIdentityErrorMessage,
+} from "@/components/account/feedback";
 import { useResource } from "@/components/account/use-resource";
 import { labelOr, UUID_RE, parseCount } from "@/components/phase9/labels";
 import { ListFrame } from "@/components/phase9/list-frame";
@@ -62,7 +67,11 @@ function ReviewsList({ api }: { api: Api }) {
         </Field>
         <Field label={t("filter.status")}>
           {(p) => (
-            <Select {...p} value={status} onChange={(e) => setStatus(e.target.value as ReviewStatus | "")}>
+            <Select
+              {...p}
+              value={status}
+              onChange={(e) => setStatus(e.target.value as ReviewStatus | "")}
+            >
               <option value="">{t("filter.any")}</option>
               {REVIEW_STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -72,8 +81,13 @@ function ReviewsList({ api }: { api: Api }) {
             </Select>
           )}
         </Field>
-        <Field label={t("filter.pandit")} error={panditOk ? undefined : t("filter.panditProblem")}>
-          {(p) => <Input {...p} value={pandit} onChange={(e) => setPandit(e.target.value)} />}
+        <Field
+          label={t("filter.pandit")}
+          error={panditOk ? undefined : t("filter.panditProblem")}
+        >
+          {(p) => (
+            <Input {...p} value={pandit} onChange={(e) => setPandit(e.target.value)} />
+          )}
         </Field>
       </div>
       <ListFrame
@@ -90,10 +104,15 @@ function ReviewsList({ api }: { api: Api }) {
                 <Card className="flex flex-col gap-3" data-testid={`review-${r.id}`}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="flex items-center gap-1 type-label text-ctx-heading">
-                      <StarIcon aria-hidden="true" className="size-5 fill-saffron text-saffron" />
+                      <StarIcon
+                        aria-hidden="true"
+                        className="size-5 fill-saffron text-saffron"
+                      />
                       {t("stars", { count: r.rating })}
                     </p>
-                    <Badge variant={r.status === "published" ? "success" : "neutral"}>{t(`status.${r.status}`)}</Badge>
+                    <Badge variant={r.status === "published" ? "success" : "neutral"}>
+                      {t(`status.${r.status}`)}
+                    </Badge>
                   </div>
                   {r.tags.length > 0 ? (
                     <p className="type-body-sm text-ctx-body">
@@ -101,13 +120,21 @@ function ReviewsList({ api }: { api: Api }) {
                     </p>
                   ) : null}
                   {r.text ? (
-                    <p className="type-body [overflow-wrap:anywhere] whitespace-pre-wrap text-ctx-body">{r.text}</p>
+                    <p className="type-body [overflow-wrap:anywhere] whitespace-pre-wrap text-ctx-body">
+                      {r.text}
+                    </p>
                   ) : null}
                   <p className="type-body-sm text-ctx-muted">
-                    {t("meta", { pandit: shortId(r.panditId), booking: shortId(r.bookingId), date: formatDateTimeIst(r.createdAt, locale) })}
+                    {t("meta", {
+                      pandit: shortId(r.panditId),
+                      booking: shortId(r.bookingId),
+                      date: formatDateTimeIst(r.createdAt, locale),
+                    })}
                   </p>
                   {r.status === "hidden" && r.hiddenReason ? (
-                    <p className="type-body-sm text-ctx-muted">{t("hiddenReason", { reason: r.hiddenReason })}</p>
+                    <p className="type-body-sm text-ctx-muted">
+                      {t("hiddenReason", { reason: r.hiddenReason })}
+                    </p>
                   ) : null}
                   <div>
                     {r.status === "published" ? (
@@ -184,22 +211,43 @@ function ConfigTab({ api }: { api: Pick<AdminReviewsApi, "config" | "saveConfig"
 
   return (
     <div className="flex flex-col gap-4">
-      {state.data.isPlaceholder ? <PlaceholderBanner title={t("placeholderTitle")} body={t("placeholderBody")} /> : null}
+      {state.data.isPlaceholder ? (
+        <PlaceholderBanner title={t("placeholderTitle")} body={t("placeholderBody")} />
+      ) : null}
       <Card className="flex flex-col gap-4" data-testid="reviews-config">
         <h2 className="type-h3 text-ctx-heading">{t("title")}</h2>
         <p className="type-body-sm text-ctx-body">{t("body")}</p>
         <form onSubmit={save} noValidate className="flex flex-col gap-4 sm:max-w-xs">
-          <Field label={t("points")} error={shown && parsed === null ? t("problem") : undefined} required>
-            {(p) => <Input {...p} inputMode="numeric" value={value} onChange={(e) => setPoints(e.target.value)} />}
+          <Field
+            label={t("points")}
+            error={shown && parsed === null ? t("problem") : undefined}
+            required
+          >
+            {(p) => (
+              <Input
+                {...p}
+                inputMode="numeric"
+                value={value}
+                onChange={(e) => setPoints(e.target.value)}
+              />
+            )}
           </Field>
           {error ? <ErrorNotice>{describe(error)}</ErrorNotice> : null}
           <div>
-            <Button type="submit" variant="primary-light" size="sm" loading={busy} loadingLabel={t("saving")}>
+            <Button
+              type="submit"
+              variant="primary-light"
+              size="sm"
+              loading={busy}
+              loadingLabel={t("saving")}
+            >
               {t("save")}
             </Button>
           </div>
         </form>
-        <p className="type-body-sm text-ctx-muted">{t("version", { version: state.data.version })}</p>
+        <p className="type-body-sm text-ctx-muted">
+          {t("version", { version: state.data.version })}
+        </p>
         <SuccessNotice message={notice} />
       </Card>
     </div>
@@ -218,8 +266,16 @@ export function ReviewsAdmin({ api = adminReviewsApi }: { api?: Api }) {
       <Tabs
         label={t("tabs.label")}
         tabs={[
-          { key: "reviews", label: t("tabs.reviews"), render: () => <ReviewsList api={api} /> },
-          { key: "config", label: t("tabs.config"), render: () => <ConfigTab api={api} /> },
+          {
+            key: "reviews",
+            label: t("tabs.reviews"),
+            render: () => <ReviewsList api={api} />,
+          },
+          {
+            key: "config",
+            label: t("tabs.config"),
+            render: () => <ConfigTab api={api} />,
+          },
         ]}
       />
     </div>

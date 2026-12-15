@@ -22,7 +22,8 @@ export function joinWindow(info: LiveInfo, nowMs: number): JoinWindow {
   const closes = ms(info.closesAt);
   if (closes !== null && nowMs >= closes) return { kind: "closed" };
   const opens = ms(info.opensAt);
-  if (opens !== null && nowMs < opens) return { kind: "not-open", msUntilOpen: opens - nowMs };
+  if (opens !== null && nowMs < opens)
+    return { kind: "not-open", msUntilOpen: opens - nowMs };
   return info.canJoin ? { kind: "open" } : { kind: "blocked" };
 }
 
@@ -47,7 +48,10 @@ export function countdownParts(msLeft: number): CountdownParts {
 export function formatCountdown(msLeft: number): string {
   const { days, hours, minutes, seconds } = countdownParts(msLeft);
   const pad = (n: number) => String(n).padStart(2, "0");
-  const clock = hours > 0 || days > 0 ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
+  const clock =
+    hours > 0 || days > 0
+      ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+      : `${pad(minutes)}:${pad(seconds)}`;
   return days > 0 ? `${days}d ${clock}` : clock;
 }
 

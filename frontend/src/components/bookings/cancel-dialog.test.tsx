@@ -45,7 +45,9 @@ describe("CancelDialog", () => {
   });
 
   it("says nothing was charged for an unpaid booking", async () => {
-    setup(cancelPreview({ amountPaise: 0, percentBps: 0, capturedPaise: 0, rule: "none" }));
+    setup(
+      cancelPreview({ amountPaise: 0, percentBps: 0, capturedPaise: 0, rule: "none" }),
+    );
     expect(await screen.findByTestId("refund-none")).toHaveTextContent(
       "You have not been charged",
     );
@@ -63,7 +65,9 @@ describe("CancelDialog", () => {
   });
 
   it("shows the share the policy gives, from percentBps", async () => {
-    setup(cancelPreview({ amountPaise: 187425, percentBps: 7500, rule: "after_assignment" }));
+    setup(
+      cancelPreview({ amountPaise: 187425, percentBps: 7500, rule: "after_assignment" }),
+    );
     expect(await screen.findByTestId("refund-preview")).toHaveTextContent("₹1,874.25");
     expect(screen.getByText("75% of the ₹2,499 you paid.")).toBeInTheDocument();
   });

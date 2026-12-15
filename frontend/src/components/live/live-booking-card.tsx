@@ -7,7 +7,12 @@ import { ErrorNotice, useIdentityErrorMessage } from "@/components/account/feedb
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
-import { customerLiveApi, panditLiveApi, type LiveApi, type LiveRole } from "@/lib/api/live";
+import {
+  customerLiveApi,
+  panditLiveApi,
+  type LiveApi,
+  type LiveRole,
+} from "@/lib/api/live";
 import { formatDateTimeIst } from "@/lib/bookings/time";
 import type { LiveInfo } from "@/lib/live/types";
 
@@ -64,7 +69,10 @@ export function LiveBookingCard({
   }, [live, bookingId, open]);
 
   if (!info) return null;
-  const base = role === "pandit" ? `/pandit/jobs/${bookingId}/live` : `/account/bookings/${bookingId}/live`;
+  const base =
+    role === "pandit"
+      ? `/pandit/jobs/${bookingId}/live`
+      : `/account/bookings/${bookingId}/live`;
   const over = info.state === "ended" || info.state === "failed";
   const recordingReady = role === "customer" && info.recording.state === "ready";
   // Nothing to say about a finished session without a recording.

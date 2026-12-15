@@ -13,7 +13,12 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/firebase/sign-in", () => ({ startPhoneLink: h.startPhoneLink }));
-vi.mock("@/lib/session", () => ({ useSession: () => ({ verifyPhone: h.verifyPhone, mergePhoneAccount: h.mergePhoneAccount }) }));
+vi.mock("@/lib/session", () => ({
+  useSession: () => ({
+    verifyPhone: h.verifyPhone,
+    mergePhoneAccount: h.mergePhoneAccount,
+  }),
+}));
 
 import { PhoneVerification } from "./phone-verification";
 
@@ -319,6 +324,8 @@ describe("PhoneVerification: number already on another account", () => {
     await sendCode(user);
     await user.type(await screen.findByLabelText(/6-digit code/i), "123456");
     await user.click(screen.getByRole("button", { name: "Verify number" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/sign in with that account/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /sign in with that account/i,
+    );
   });
 });

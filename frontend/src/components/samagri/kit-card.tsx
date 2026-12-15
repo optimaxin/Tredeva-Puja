@@ -23,16 +23,24 @@ export function SamagriKitCard({ kit }: { kit: BookingSamagriKit }) {
           )}
           {t("title")}
         </h2>
-        <Badge variant={collected ? "success" : "warning"}>{t(`status.${kit.status}`)}</Badge>
+        <Badge variant={collected ? "success" : "warning"}>
+          {t(`status.${kit.status}`)}
+        </Badge>
       </div>
       <p className="type-body text-ctx-body">
-        {pickText(kit.nameEn, kit.nameHi, locale)} · {collected ? t("collectedBody") : t("pendingBody")}
+        {pickText(kit.nameEn, kit.nameHi, locale)} ·{" "}
+        {collected ? t("collectedBody") : t("pendingBody")}
       </p>
       {kit.items.length > 0 ? (
-        <ul className="flex flex-col gap-1 type-body-sm text-ctx-body" aria-label={t("items")}>
+        <ul
+          className="flex flex-col gap-1 type-body-sm text-ctx-body"
+          aria-label={t("items")}
+        >
           {kit.items.map((i, n) => (
             <li key={`${i.nameEn}-${n}`} className="flex justify-between gap-3">
-              <span className="min-w-0 [overflow-wrap:anywhere]">{pickText(i.nameEn, i.nameHi, locale)}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {pickText(i.nameEn, i.nameHi, locale)}
+              </span>
               <span className="text-ctx-muted">
                 {i.qty} {i.unit}
               </span>

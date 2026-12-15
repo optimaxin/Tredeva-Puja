@@ -17,7 +17,9 @@ export function BookingTimeline({ events }: { events: BookingEvent[] }) {
   const label = (event: BookingEvent): string => {
     const key = eventLabelKey(event.event);
     if (key) return t(`timelineEvent.${key as (typeof EVENT_LABELS)[number]}`);
-    return isBookingStatus(event.toStatus) ? t(`status.${event.toStatus}`) : event.toStatus;
+    return isBookingStatus(event.toStatus)
+      ? t(`status.${event.toStatus}`)
+      : event.toStatus;
   };
   const ordered = [...events].sort((a, b) => a.at.localeCompare(b.at));
   if (ordered.length === 0)
@@ -47,9 +49,7 @@ export function BookingTimeline({ events }: { events: BookingEvent[] }) {
               />
             ) : null}
             <div className="min-w-0">
-              <p className="type-label text-ctx-heading">
-                {label(event)}
-              </p>
+              <p className="type-label text-ctx-heading">{label(event)}</p>
               <p className="type-body-sm text-ctx-muted">
                 {formatDateTimeIst(event.at, locale)}
               </p>

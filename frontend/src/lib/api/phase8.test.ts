@@ -5,7 +5,10 @@ import { createLibraryApi } from "./library";
 import { createAdminSubscriptionsApi, createSubscriptionsApi } from "./subscriptions";
 
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 
 function setup(respond: (r: Request) => Response | Promise<Response> = () => json({})) {
   const calls: Request[] = [];
@@ -60,7 +63,9 @@ describe("admin library API", () => {
     await api.uploadUrl("v1", { contentType: "video/mp4", sizeBytes: 5 });
     await api.confirmUpload("v1");
     await api.retryTranscode("v1");
-    await api.saveMarkers("v1", [{ kind: "step", startMs: 0, titleHi: "क", titleEn: "A" }]);
+    await api.saveMarkers("v1", [
+      { kind: "step", startMs: 0, titleHi: "क", titleEn: "A" },
+    ]);
     await api.uploadPoster("v1", new Blob(["x"], { type: "image/png" }));
     await api.publish("v1");
     await api.unpublish("v1");
@@ -138,25 +143,49 @@ describe("subscriptions API", () => {
     const { options, calls, bodyOf } = setup();
     const api = createSubscriptionsApi(options);
     await api.subscribe("premium_monthly", "key-1");
-    await api.verify("s 1", { razorpayPaymentId: "p", razorpaySubscriptionId: "s", razorpaySignature: "g" });
+    await api.verify("s 1", {
+      razorpayPaymentId: "p",
+      razorpaySubscriptionId: "s",
+      razorpaySignature: "g",
+    });
     await api.cancel("s1");
     await api.cancel("s1", false);
     await api.me();
     await api.charges();
     expect(calls[0]!.headers.get("Idempotency-Key")).toBe("key-1");
     expect(await bodyOf(0)).toEqual({ planCode: "premium_monthly" });
-    expect(`${calls[1]!.method} ${url(calls[1]!)}`).toBe("POST /subscriptions/s%201/verify");
-    expect(await bodyOf(1)).toEqual({ razorpayPaymentId: "p", razorpaySubscriptionId: "s", razorpaySignature: "g" });
+    expect(`${calls[1]!.method} ${url(calls[1]!)}`).toBe(
+      "POST /subscriptions/s%201/verify",
+    );
+    expect(await bodyOf(1)).toEqual({
+      razorpayPaymentId: "p",
+      razorpaySubscriptionId: "s",
+      razorpaySignature: "g",
+    });
     expect(await bodyOf(2)).toEqual({ atCycleEnd: true });
     expect(await bodyOf(3)).toEqual({ atCycleEnd: false });
   });
   it("plans tolerates a bare array and { items }", async () => {
-    const plan = { code: "premium_monthly", period: "monthly", amountPaise: 9900, currency: "INR", perks: [] };
-    expect(await createSubscriptionsApi(setup(() => json([plan])).options).plans()).toEqual([plan]);
-    expect(await createSubscriptionsApi(setup(() => json({ items: [plan] })).options).plans()).toEqual([plan]);
+    const plan = {
+      code: "premium_monthly",
+      period: "monthly",
+      amountPaise: 9900,
+      currency: "INR",
+      perks: [],
+    };
+    expect(
+      await createSubscriptionsApi(setup(() => json([plan])).options).plans(),
+    ).toEqual([plan]);
+    expect(
+      await createSubscriptionsApi(setup(() => json({ items: [plan] })).options).plans(),
+    ).toEqual([plan]);
   });
   it("admin routes include grants and plans lists", async () => {
-    const { options, calls, bodyOf } = setup((r) => (r.url.endsWith("premium-grants") && r.method === "GET" ? json({ items: [{ id: "g1" }] }) : json([])));
+    const { options, calls, bodyOf } = setup((r) =>
+      r.url.endsWith("premium-grants") && r.method === "GET"
+        ? json({ items: [{ id: "g1" }] })
+        : json([]),
+    );
     const a = createAdminSubscriptionsApi(options);
     expect(await a.grants()).toEqual([{ id: "g1" }]);
     expect(await a.plans()).toEqual([]);

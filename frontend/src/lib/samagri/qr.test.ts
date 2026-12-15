@@ -60,7 +60,7 @@ describe("encodeQr", () => {
     const m = encodeQr(payload);
     const word = readFormat(m) ^ 0x5412;
     expect(word >> 13).toBe(0); // level M = 00
-    let rem = word >> 10 << 10;
+    let rem = (word >> 10) << 10;
     for (let i = 14; i >= 10; i--) if ((rem >> i) & 1) rem ^= 0x537 << (i - 10);
     expect(rem).toBe(0);
     expect(encodeQr(payload)).toEqual(m);

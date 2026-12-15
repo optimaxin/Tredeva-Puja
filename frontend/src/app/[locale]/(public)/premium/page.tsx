@@ -72,7 +72,12 @@ export default async function Page({ params }: PageProps<"/[locale]/premium">) {
           />
         </div>
       </Section>
-      <Section variant="ivory" size="compact" className="pb-24" innerClassName="flex flex-col gap-10">
+      <Section
+        variant="ivory"
+        size="compact"
+        className="pb-24"
+        innerClassName="flex flex-col gap-10"
+      >
         <PremiumView plans={plans.status === "ok" ? plans.data : []} />
       </Section>
     </>

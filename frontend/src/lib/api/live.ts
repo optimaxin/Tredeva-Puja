@@ -21,7 +21,9 @@ import { createSender, enc, query, type ApiOptions } from "./send";
 export type LiveRole = "customer" | "pandit";
 
 export const liveBase = (role: LiveRole, bookingId: string): string =>
-  role === "pandit" ? `/pandit/jobs/${enc(bookingId)}/live` : `/bookings/${enc(bookingId)}/live`;
+  role === "pandit"
+    ? `/pandit/jobs/${enc(bookingId)}/live`
+    : `/bookings/${enc(bookingId)}/live`;
 
 export function createLiveApi(role: LiveRole, options: ApiOptions = {}) {
   const send = createSender(options);
@@ -32,9 +34,13 @@ export function createLiveApi(role: LiveRole, options: ApiOptions = {}) {
         json: audioOnly ? { audioOnly: true } : {},
       }),
     networkCheck: (bookingId: string, input: NetworkMeasurement) =>
-      send<NetworkCheckAnswer>("POST", `${liveBase("customer", bookingId)}/network-check`, {
-        json: input,
-      }),
+      send<NetworkCheckAnswer>(
+        "POST",
+        `${liveBase("customer", bookingId)}/network-check`,
+        {
+          json: input,
+        },
+      ),
     setRecordingConsent: (bookingId: string, consent: boolean) =>
       send<LiveInfo>("PUT", `${liveBase(role, bookingId)}/recording-consent`, {
         json: { consent },
@@ -57,9 +63,13 @@ export function createAdminLiveApi(options: ApiOptions = {}) {
     get: (bookingId: string) =>
       send<AdminLiveDetail>("GET", `/admin/live-sessions/${enc(bookingId)}`),
     deleteRecording: (bookingId: string, reason: string) =>
-      send<AdminLiveDetail>("POST", `/admin/live-sessions/${enc(bookingId)}/recording/delete`, {
-        json: { reason },
-      }),
+      send<AdminLiveDetail>(
+        "POST",
+        `/admin/live-sessions/${enc(bookingId)}/recording/delete`,
+        {
+          json: { reason },
+        },
+      ),
   };
 }
 export type AdminLiveApi = ReturnType<typeof createAdminLiveApi>;

@@ -11,7 +11,11 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
-import { ErrorNotice, ListSkeleton, useIdentityErrorMessage } from "@/components/account/feedback";
+import {
+  ErrorNotice,
+  ListSkeleton,
+  useIdentityErrorMessage,
+} from "@/components/account/feedback";
 import { useResource } from "@/components/account/use-resource";
 import { useNow } from "@/components/bookings/use-now";
 import { Button } from "@/components/ui/button";
@@ -64,7 +68,8 @@ export function VideoJoinView({
   const { state, reload, refresh } = useResource(load);
   const onChanged = useCallback(() => void refresh().catch(() => undefined), [refresh]);
   const room = useVideoRoom(bookingId, live, loader);
-  const inRoom = room.phase !== "idle" && room.phase !== "ended" && room.phase !== "error";
+  const inRoom =
+    room.phase !== "idle" && room.phase !== "ended" && room.phase !== "error";
 
   let body: React.ReactNode;
   if (state.status === "loading") body = <ListSkeleton rows={2} label={t("loading")} />;
@@ -72,7 +77,11 @@ export function VideoJoinView({
     const e = state.error;
     const notOnline = isIdentityApiError(e) && e.code === "LIVE_NOT_ONLINE_BOOKING";
     body = notOnline ? (
-      <StatusCard title={t("notOnline.title")} body={t("notOnline.body")} backHref={backHref} />
+      <StatusCard
+        title={t("notOnline.title")}
+        body={t("notOnline.body")}
+        backHref={backHref}
+      />
     ) : (
       <ErrorNotice onRetry={reload} retryLabel={t("retry")}>
         {t("loadError")} {describe(e)}
@@ -83,7 +92,11 @@ export function VideoJoinView({
   } else if (room.phase === "ended") {
     body = (
       <StatusCard title={t("ended.title")} body={t("ended.body")} backHref={backHref}>
-        <Button variant="secondary-light" size="sm" onClick={() => window.location.reload()}>
+        <Button
+          variant="secondary-light"
+          size="sm"
+          onClick={() => window.location.reload()}
+        >
           {t("ended.rejoin")}
         </Button>
       </StatusCard>
@@ -111,9 +124,7 @@ export function VideoJoinView({
       >
         ← {t("back")}
       </Link>
-      {room.phase === "error" ? (
-        <JoinError error={room.error} />
-      ) : null}
+      {room.phase === "error" ? <JoinError error={room.error} /> : null}
       {body}
     </div>
   );
@@ -218,7 +229,11 @@ function Gate({
     );
   if (win.kind === "blocked")
     return (
-      <StatusCard title={t("blocked.title")} body={t("blocked.body")} backHref={backHref} />
+      <StatusCard
+        title={t("blocked.title")}
+        body={t("blocked.body")}
+        backHref={backHref}
+      />
     );
   return (
     <ReadyToJoin
@@ -250,8 +265,10 @@ function ReadyToJoin({
   const t = useTranslations("liveVideo");
   const describe = useIdentityErrorMessage();
   const [mode, setMode] = useState<RecommendedMode | null>(null);
-  const mine = role === "pandit" ? info.recording.panditConsent : info.recording.customerConsent;
-  const other = role === "pandit" ? info.recording.customerConsent : info.recording.panditConsent;
+  const mine =
+    role === "pandit" ? info.recording.panditConsent : info.recording.customerConsent;
+  const other =
+    role === "pandit" ? info.recording.customerConsent : info.recording.panditConsent;
   const [consent, setConsent] = useState(mine);
   const [consentBusy, setConsentBusy] = useState(false);
   const [consentError, setConsentError] = useState<unknown>(null);
@@ -278,7 +295,12 @@ function ReadyToJoin({
         <p className="mt-1 type-body-sm text-ctx-body">{t("ready.body")}</p>
       </div>
 
-      <PreCallCheck bookingId={bookingId} api={api} onResult={setMode} measure={measure} />
+      <PreCallCheck
+        bookingId={bookingId}
+        api={api}
+        onResult={setMode}
+        measure={measure}
+      />
 
       {info.recording.enabled ? (
         <fieldset className="flex flex-col gap-2" data-testid="recording-consent">
@@ -291,7 +313,9 @@ function ReadyToJoin({
               onChange={(e) => void changeConsent(e.target.checked)}
               className="mt-0.5 size-6 shrink-0 accent-gold"
             />
-            <span>{t(role === "pandit" ? "consent.labelPandit" : "consent.labelCustomer")}</span>
+            <span>
+              {t(role === "pandit" ? "consent.labelPandit" : "consent.labelCustomer")}
+            </span>
           </label>
           <p className="type-body-sm text-ctx-muted">
             {consent && other
@@ -300,7 +324,9 @@ function ReadyToJoin({
                 ? t("consent.waitingOther")
                 : t("consent.off")}
           </p>
-          {started ? <p className="type-body-sm text-ctx-muted">{t("consent.locked")}</p> : null}
+          {started ? (
+            <p className="type-body-sm text-ctx-muted">{t("consent.locked")}</p>
+          ) : null}
           {consentError ? <ErrorNotice>{describe(consentError)}</ErrorNotice> : null}
         </fieldset>
       ) : null}

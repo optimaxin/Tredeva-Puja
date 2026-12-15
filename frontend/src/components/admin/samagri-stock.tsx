@@ -2,7 +2,12 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
-import { ErrorNotice, ListSkeleton, SuccessNotice, useIdentityErrorMessage } from "@/components/account/feedback";
+import {
+  ErrorNotice,
+  ListSkeleton,
+  SuccessNotice,
+  useIdentityErrorMessage,
+} from "@/components/account/feedback";
 import { useResource } from "@/components/account/use-resource";
 import { labelOr } from "@/components/phase9/labels";
 import { ListFrame } from "@/components/phase9/list-frame";
@@ -62,7 +67,11 @@ function KitPointSelects({
   const locale = useLocale();
   return (
     <>
-      <Field label={t("kit")} required={required} error={shown && required && !kitId ? t("problem") : undefined}>
+      <Field
+        label={t("kit")}
+        required={required}
+        error={shown && required && !kitId ? t("problem") : undefined}
+      >
         {(p) => (
           <Select {...p} value={kitId} onChange={(e) => onKit(e.target.value)}>
             <option value="">{required ? t("choose") : t("any")}</option>
@@ -74,7 +83,11 @@ function KitPointSelects({
           </Select>
         )}
       </Field>
-      <Field label={t("point")} required={required} error={shown && required && !pointId ? t("problem") : undefined}>
+      <Field
+        label={t("point")}
+        required={required}
+        error={shown && required && !pointId ? t("problem") : undefined}
+      >
         {(p) => (
           <Select {...p} value={pointId} onChange={(e) => onPoint(e.target.value)}>
             <option value="">{required ? t("choose") : t("any")}</option>
@@ -111,7 +124,8 @@ function StockForm({
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const n = mode === "receive" ? parseIntIn(qty, 1, 100_000) : parseIntIn(qty, -100_000, 100_000);
+  const n =
+    mode === "receive" ? parseIntIn(qty, 1, 100_000) : parseIntIn(qty, -100_000, 100_000);
   const qtyOk = n !== null && (mode === "receive" || n !== 0);
   const noteOk = mode === "receive" || note.trim() !== "";
 
@@ -124,8 +138,18 @@ function StockForm({
     try {
       const r =
         mode === "receive"
-          ? await api.receive({ kitId, pickupPointId: pointId, quantity: n, ...(note.trim() ? { note: note.trim() } : {}) })
-          : await api.adjust({ kitId, pickupPointId: pointId, delta: n, note: note.trim() });
+          ? await api.receive({
+              kitId,
+              pickupPointId: pointId,
+              quantity: n,
+              ...(note.trim() ? { note: note.trim() } : {}),
+            })
+          : await api.adjust({
+              kitId,
+              pickupPointId: pointId,
+              delta: n,
+              note: note.trim(),
+            });
       setNotice(t("done", { count: r.onHand }));
       setQty("");
       setNote("");
@@ -144,27 +168,64 @@ function StockForm({
       <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
         <Field label={t("mode")}>
           {(p) => (
-            <Select {...p} value={mode} onChange={(e) => setMode(e.target.value as "receive" | "adjust")}>
+            <Select
+              {...p}
+              value={mode}
+              onChange={(e) => setMode(e.target.value as "receive" | "adjust")}
+            >
               <option value="receive">{t("receive")}</option>
               <option value="adjust">{t("adjust")}</option>
             </Select>
           )}
         </Field>
         <div className="hidden sm:block" />
-        <KitPointSelects options={options} kitId={kitId} pointId={pointId} onKit={setKitId} onPoint={setPointId} required shown={shown} />
+        <KitPointSelects
+          options={options}
+          kitId={kitId}
+          pointId={pointId}
+          onKit={setKitId}
+          onPoint={setPointId}
+          required
+          shown={shown}
+        />
         <Field
           label={mode === "receive" ? t("quantity") : t("delta")}
           hint={mode === "adjust" ? t("deltaHint") : undefined}
           error={shown && !qtyOk ? t("problem.quantity") : undefined}
           required
         >
-          {(p) => <Input {...p} inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value)} />}
+          {(p) => (
+            <Input
+              {...p}
+              inputMode="numeric"
+              value={qty}
+              onChange={(e) => setQty(e.target.value)}
+            />
+          )}
         </Field>
-        <Field label={t("note")} error={shown && !noteOk ? t("problem.note") : undefined} required={mode === "adjust"}>
-          {(p) => <Textarea {...p} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />}
+        <Field
+          label={t("note")}
+          error={shown && !noteOk ? t("problem.note") : undefined}
+          required={mode === "adjust"}
+        >
+          {(p) => (
+            <Textarea
+              {...p}
+              rows={2}
+              maxLength={500}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          )}
         </Field>
         <div className="sm:col-span-2">
-          <Button type="submit" variant="primary-light" size="sm" loading={busy} loadingLabel={t("saving")}>
+          <Button
+            type="submit"
+            variant="primary-light"
+            size="sm"
+            loading={busy}
+            loadingLabel={t("saving")}
+          >
             {mode === "receive" ? t("submitReceive") : t("submitAdjust")}
           </Button>
         </div>
@@ -175,7 +236,11 @@ function StockForm({
   );
 }
 
-export function StockTab({ api }: { api: Pick<AdminSamagriApi, "kits" | "pickupPoints" | "stock" | "receive" | "adjust"> }) {
+export function StockTab({
+  api,
+}: {
+  api: Pick<AdminSamagriApi, "kits" | "pickupPoints" | "stock" | "receive" | "adjust">;
+}) {
   const t = useTranslations("adminSamagri.stock");
   const describe = useIdentityErrorMessage();
   const locale = useLocale();
@@ -189,7 +254,9 @@ export function StockTab({ api }: { api: Pick<AdminSamagriApi, "kits" | "pickupP
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [api, kitId, pointId, version],
   );
-  const { state: stock, reload: reloadStock } = useResource<{ items: StockRow[] }>(loadStock);
+  const { state: stock, reload: reloadStock } = useResource<{ items: StockRow[] }>(
+    loadStock,
+  );
 
   if (options.status === "loading") return <ListSkeleton rows={2} label={t("loading")} />;
   if (options.status === "error")
@@ -208,9 +275,19 @@ export function StockTab({ api }: { api: Pick<AdminSamagriApi, "kits" | "pickupP
   };
   return (
     <div className="flex flex-col gap-6">
-      <StockForm options={options.data} api={api} onDone={() => setVersion((n) => n + 1)} />
+      <StockForm
+        options={options.data}
+        api={api}
+        onDone={() => setVersion((n) => n + 1)}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
-        <KitPointSelects options={options.data} kitId={kitId} pointId={pointId} onKit={setKitId} onPoint={setPointId} />
+        <KitPointSelects
+          options={options.data}
+          kitId={kitId}
+          pointId={pointId}
+          onKit={setKitId}
+          onPoint={setPointId}
+        />
       </div>
       {stock.status === "loading" ? <ListSkeleton rows={2} label={t("loading")} /> : null}
       {stock.status === "error" ? (
@@ -218,19 +295,26 @@ export function StockTab({ api }: { api: Pick<AdminSamagriApi, "kits" | "pickupP
           {describe(stock.error)}
         </ErrorNotice>
       ) : null}
-      {stock.status === "ready" && stock.data.items.length === 0 ? <p className="type-body text-ctx-muted">{t("empty")}</p> : null}
+      {stock.status === "ready" && stock.data.items.length === 0 ? (
+        <p className="type-body text-ctx-muted">{t("empty")}</p>
+      ) : null}
       {stock.status === "ready" && stock.data.items.length > 0 ? (
         <ul className="flex flex-col gap-3" data-testid="stock-list">
           {stock.data.items.map((s) => (
             <li key={`${s.kitId}:${s.pickupPointId}`}>
               <Card className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="type-label [overflow-wrap:anywhere] text-ctx-heading">{kitName(s.kitId)}</p>
+                  <p className="type-label [overflow-wrap:anywhere] text-ctx-heading">
+                    {kitName(s.kitId)}
+                  </p>
                   <p className="type-body-sm text-ctx-muted">
-                    {pointName(s.pickupPointId)} · {formatDateTimeIst(s.updatedAt, locale)}
+                    {pointName(s.pickupPointId)} ·{" "}
+                    {formatDateTimeIst(s.updatedAt, locale)}
                   </p>
                 </div>
-                <Badge variant={s.onHand > 0 ? "success" : "warning"}>{t("onHand", { count: s.onHand })}</Badge>
+                <Badge variant={s.onHand > 0 ? "success" : "warning"}>
+                  {t("onHand", { count: s.onHand })}
+                </Badge>
               </Card>
             </li>
           ))}
@@ -247,7 +331,15 @@ const UNIT_TONE: Record<UnitStatus, "success" | "warning" | "neutral" | "error">
   void: "error",
 };
 
-function IssueForm({ options, api, onDone }: { options: Options; api: Pick<AdminSamagriApi, "issue">; onDone: () => void }) {
+function IssueForm({
+  options,
+  api,
+  onDone,
+}: {
+  options: Options;
+  api: Pick<AdminSamagriApi, "issue">;
+  onDone: () => void;
+}) {
   const t = useTranslations("adminSamagri.units.issue");
   const describe = useIdentityErrorMessage();
   const [kitId, setKitId] = useState("");
@@ -282,12 +374,38 @@ function IssueForm({ options, api, onDone }: { options: Options; api: Pick<Admin
       <h2 className="type-h3 text-ctx-heading">{t("title")}</h2>
       <p className="type-body-sm text-ctx-body">{t("body")}</p>
       <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-3">
-        <KitPointSelects options={options} kitId={kitId} pointId={pointId} onKit={setKitId} onPoint={setPointId} required shown={shown} />
-        <Field label={t("count")} hint={t("countHint")} error={shown && n === null ? t("problem") : undefined} required>
-          {(p) => <Input {...p} inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} />}
+        <KitPointSelects
+          options={options}
+          kitId={kitId}
+          pointId={pointId}
+          onKit={setKitId}
+          onPoint={setPointId}
+          required
+          shown={shown}
+        />
+        <Field
+          label={t("count")}
+          hint={t("countHint")}
+          error={shown && n === null ? t("problem") : undefined}
+          required
+        >
+          {(p) => (
+            <Input
+              {...p}
+              inputMode="numeric"
+              value={count}
+              onChange={(e) => setCount(e.target.value)}
+            />
+          )}
         </Field>
         <div className="sm:col-span-3">
-          <Button type="submit" variant="primary-light" size="sm" loading={busy} loadingLabel={t("issuing")}>
+          <Button
+            type="submit"
+            variant="primary-light"
+            size="sm"
+            loading={busy}
+            loadingLabel={t("issuing")}
+          >
             {t("submit")}
           </Button>
         </div>
@@ -298,7 +416,15 @@ function IssueForm({ options, api, onDone }: { options: Options; api: Pick<Admin
   );
 }
 
-function UnitCard({ unit, api, reload }: { unit: KitUnit; api: Pick<AdminSamagriApi, "label" | "voidUnit">; reload: () => void }) {
+function UnitCard({
+  unit,
+  api,
+  reload,
+}: {
+  unit: KitUnit;
+  api: Pick<AdminSamagriApi, "label" | "voidUnit">;
+  reload: () => void;
+}) {
   const t = useTranslations("adminSamagri.units");
   const locale = useLocale();
   const describe = useIdentityErrorMessage();
@@ -319,12 +445,18 @@ function UnitCard({ unit, api, reload }: { unit: KitUnit; api: Pick<AdminSamagri
   return (
     <Card className="flex flex-col gap-3" data-testid={`unit-${unit.id}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-mono type-label tracking-widest text-ctx-heading">{unit.code}</p>
-        <Badge variant={UNIT_TONE[unit.status] ?? "neutral"}>{labelOr(t, `status.${unit.status}`, unit.status)}</Badge>
+        <p className="type-label font-mono tracking-widest text-ctx-heading">
+          {unit.code}
+        </p>
+        <Badge variant={UNIT_TONE[unit.status] ?? "neutral"}>
+          {labelOr(t, `status.${unit.status}`, unit.status)}
+        </Badge>
       </div>
       <p className="type-body-sm text-ctx-muted">
         {t("issuedOn", { date: formatDateTimeIst(unit.createdAt, locale) })}
-        {unit.pickedUpAt ? ` · ${t("pickedUpOn", { date: formatDateTimeIst(unit.pickedUpAt, locale) })}` : ""}
+        {unit.pickedUpAt
+          ? ` · ${t("pickedUpOn", { date: formatDateTimeIst(unit.pickedUpAt, locale) })}`
+          : ""}
         {unit.voidReason ? ` · ${t("voidedFor", { reason: unit.voidReason })}` : ""}
       </p>
       {error ? <ErrorNotice>{describe(error)}</ErrorNotice> : null}
@@ -333,7 +465,12 @@ function UnitCard({ unit, api, reload }: { unit: KitUnit; api: Pick<AdminSamagri
         <Button variant="primary-light" size="sm" onClick={() => void print()}>
           {t("print")}
         </Button>
-        <Button variant="secondary-light" size="sm" aria-expanded={showQr} onClick={() => setShowQr((v) => !v)}>
+        <Button
+          variant="secondary-light"
+          size="sm"
+          aria-expanded={showQr}
+          onClick={() => setShowQr((v) => !v)}
+        >
           {showQr ? t("hideQr") : t("showQr")}
         </Button>
         {unit.status === "issued" ? (
@@ -348,7 +485,14 @@ function UnitCard({ unit, api, reload }: { unit: KitUnit; api: Pick<AdminSamagri
           />
         ) : null}
       </div>
-      {showQr ? <QrCode value={unit.payload} label={t("qrLabel", { code: unit.code })} size={176} className="rounded border border-ctx-line" /> : null}
+      {showQr ? (
+        <QrCode
+          value={unit.payload}
+          label={t("qrLabel", { code: unit.code })}
+          size={176}
+          className="rounded border border-ctx-line"
+        />
+      ) : null}
     </Card>
   );
 }
@@ -356,7 +500,10 @@ function UnitCard({ unit, api, reload }: { unit: KitUnit; api: Pick<AdminSamagri
 export function UnitsTab({
   api,
 }: {
-  api: Pick<AdminSamagriApi, "kits" | "pickupPoints" | "units" | "issue" | "label" | "voidUnit">;
+  api: Pick<
+    AdminSamagriApi,
+    "kits" | "pickupPoints" | "units" | "issue" | "label" | "voidUnit"
+  >;
 }) {
   const t = useTranslations("adminSamagri.units");
   const describe = useIdentityErrorMessage();
@@ -365,7 +512,12 @@ export function UnitsTab({
   const [pointId, setPointId] = useState("");
   const [status, setStatus] = useState<UnitStatus | "">("");
   const list = usePagedList<KitUnit>(`${kitId}|${pointId}|${status}`, (cursor) =>
-    api.units({ kitId: kitId || undefined, pickupPointId: pointId || undefined, status: status || undefined, cursor }),
+    api.units({
+      kitId: kitId || undefined,
+      pickupPointId: pointId || undefined,
+      status: status || undefined,
+      cursor,
+    }),
   );
   if (options.status === "loading") return <ListSkeleton rows={2} label={t("loading")} />;
   if (options.status === "error")
@@ -378,10 +530,20 @@ export function UnitsTab({
     <div className="flex flex-col gap-6">
       <IssueForm options={options.data} api={api} onDone={list.reload} />
       <div className="grid gap-4 sm:grid-cols-3">
-        <KitPointSelects options={options.data} kitId={kitId} pointId={pointId} onKit={setKitId} onPoint={setPointId} />
+        <KitPointSelects
+          options={options.data}
+          kitId={kitId}
+          pointId={pointId}
+          onKit={setKitId}
+          onPoint={setPointId}
+        />
         <Field label={t("filterStatus")}>
           {(p) => (
-            <Select {...p} value={status} onChange={(e) => setStatus(e.target.value as UnitStatus | "")}>
+            <Select
+              {...p}
+              value={status}
+              onChange={(e) => setStatus(e.target.value as UnitStatus | "")}
+            >
               <option value="">{t("any")}</option>
               {UNIT_STATUSES.map((s) => (
                 <option key={s} value={s}>

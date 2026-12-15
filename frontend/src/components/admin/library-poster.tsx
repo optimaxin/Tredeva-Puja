@@ -71,7 +71,15 @@ export function LibraryPoster({
           e.target.value = "";
         }}
       />
-      <Button variant="secondary-light" size="sm" className="self-start" disabled={busy} loading={busy} loadingLabel={t("uploading")} onClick={() => input.current?.click()}>
+      <Button
+        variant="secondary-light"
+        size="sm"
+        className="self-start"
+        disabled={busy}
+        loading={busy}
+        loadingLabel={t("uploading")}
+        onClick={() => input.current?.click()}
+      >
         <ImageIcon aria-hidden="true" className="size-5" />
         {video.posterUrl ? t("replace") : t("choose")}
       </Button>

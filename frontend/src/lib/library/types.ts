@@ -125,13 +125,7 @@ export const BOOKMARK_LABEL_MAX = 120;
 // ---------------------------------------------------------------------------------------
 
 export type VideoStatus =
-  | "draft"
-  | "uploading"
-  | "processing"
-  | "ready"
-  | "published"
-  | "failed"
-  | "archived";
+  "draft" | "uploading" | "processing" | "ready" | "published" | "failed" | "archived";
 export const VIDEO_STATUSES: readonly VideoStatus[] = [
   "draft",
   "uploading",

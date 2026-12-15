@@ -68,13 +68,18 @@ export function SubscriptionDetailAdmin({
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href="/admin/subscriptions" className="inline-flex min-h-11 items-center type-body-sm text-ctx-muted hover:text-ctx-heading">
+      <Link
+        href="/admin/subscriptions"
+        className="inline-flex min-h-11 items-center type-body-sm text-ctx-muted hover:text-ctx-heading"
+      >
         ← {t("back")}
       </Link>
       <SuccessNotice message={notice} />
       <Card className="flex flex-col gap-3" data-testid="sub-detail">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="type-h2 min-w-0 [overflow-wrap:anywhere] text-ctx-heading">{s.userName || s.userId}</h1>
+          <h1 className="min-w-0 type-h2 [overflow-wrap:anywhere] text-ctx-heading">
+            {s.userName || s.userId}
+          </h1>
           <Badge variant={SUB_VARIANT[s.status]}>{ts(s.status)}</Badge>
         </div>
         <dl className="grid gap-2 type-body-sm text-ctx-body">
@@ -85,28 +90,56 @@ export function SubscriptionDetailAdmin({
           <Row label={t("periodEnd")}>
             {s.currentPeriodEnd ? formatDateTimeIst(s.currentPeriodEnd, locale) : "—"}
           </Row>
-          <Row label={t("cancelAtCycleEnd")}>{s.cancelAtCycleEnd ? t("yes") : t("no")}</Row>
+          <Row label={t("cancelAtCycleEnd")}>
+            {s.cancelAtCycleEnd ? t("yes") : t("no")}
+          </Row>
         </dl>
         {error ? <ErrorNotice>{describe(error)}</ErrorNotice> : null}
         {live ? (
           confirm ? (
-            <div className="flex flex-col gap-2 rounded-lg border border-ctx-line p-3" role="group" aria-label={t("confirmTitle")}>
-              <p className="type-body-sm">{t(confirm === "cycle" ? "confirmCycle" : "confirmNow")}</p>
+            <div
+              className="flex flex-col gap-2 rounded-lg border border-ctx-line p-3"
+              role="group"
+              aria-label={t("confirmTitle")}
+            >
+              <p className="type-body-sm">
+                {t(confirm === "cycle" ? "confirmCycle" : "confirmNow")}
+              </p>
               <div className="flex flex-col gap-2 sm:flex-row">
-                <Button variant="primary-light" size="sm" onClick={() => void cancel(confirm === "cycle")} loading={busy} loadingLabel={t("working")}>
+                <Button
+                  variant="primary-light"
+                  size="sm"
+                  onClick={() => void cancel(confirm === "cycle")}
+                  loading={busy}
+                  loadingLabel={t("working")}
+                >
                   {t("confirm")}
                 </Button>
-                <Button variant="secondary-light" size="sm" onClick={() => setConfirm(null)} disabled={busy}>
+                <Button
+                  variant="secondary-light"
+                  size="sm"
+                  onClick={() => setConfirm(null)}
+                  disabled={busy}
+                >
                   {t("keep")}
                 </Button>
               </div>
             </div>
           ) : (
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button variant="secondary-light" size="sm" onClick={() => setConfirm("cycle")} disabled={s.cancelAtCycleEnd}>
+              <Button
+                variant="secondary-light"
+                size="sm"
+                onClick={() => setConfirm("cycle")}
+                disabled={s.cancelAtCycleEnd}
+              >
                 {t("cancelCycle")}
               </Button>
-              <Button variant="secondary-light" size="sm" onClick={() => setConfirm("now")}>
+              <Button
+                variant="secondary-light"
+                size="sm"
+                onClick={() => setConfirm("now")}
+              >
                 {t("cancelNow")}
               </Button>
             </div>
@@ -121,10 +154,23 @@ export function SubscriptionDetailAdmin({
         ) : (
           <ul className="flex flex-col divide-y divide-ctx-line">
             {s.charges.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2 type-body-sm">
+              <li
+                key={c.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-2 type-body-sm"
+              >
                 <span>{c.paidAt ? formatDateTimeIst(c.paidAt, locale) : "—"}</span>
                 <span className="tabular-nums">{formatMoney(c.amountPaise)}</span>
-                <Badge variant={c.status === "captured" ? "success" : c.status === "failed" ? "error" : "neutral"}>{c.status}</Badge>
+                <Badge
+                  variant={
+                    c.status === "captured"
+                      ? "success"
+                      : c.status === "failed"
+                        ? "error"
+                        : "neutral"
+                  }
+                >
+                  {c.status}
+                </Badge>
               </li>
             ))}
           </ul>
@@ -136,11 +182,18 @@ export function SubscriptionDetailAdmin({
           <h2 className="type-h3 text-ctx-heading">{t("grants")}</h2>
           <ul className="flex flex-col gap-2">
             {s.grants.map((g) => (
-              <li key={g.id} className="flex flex-wrap items-center justify-between gap-2 type-body-sm">
+              <li
+                key={g.id}
+                className="flex flex-wrap items-center justify-between gap-2 type-body-sm"
+              >
                 <span className="[overflow-wrap:anywhere]">
                   {formatDateTimeIst(g.until, locale)} · {g.reason}
                 </span>
-                <Button variant="ghost" size="sm" onClick={() => void api.revokeGrant(g.id).then(refresh).catch(setError)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void api.revokeGrant(g.id).then(refresh).catch(setError)}
+                >
                   {t("revokeGrant")}
                 </Button>
               </li>

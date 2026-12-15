@@ -139,15 +139,13 @@ describe("OfferingDetail and the receipt", () => {
     const user = userEvent.setup();
     const api = {
       offering: vi.fn().mockResolvedValue(view()),
-      receipt: vi
-        .fn()
-        .mockRejectedValue(
-          new IdentityApiError({
-            status: 404,
-            code: "RECEIPT_NOT_AVAILABLE",
-            message: "x",
-          }),
-        ),
+      receipt: vi.fn().mockRejectedValue(
+        new IdentityApiError({
+          status: 404,
+          code: "RECEIPT_NOT_AVAILABLE",
+          message: "x",
+        }),
+      ),
     };
     renderWithIntl(<OfferingDetail id="c1" api={api} />);
     await user.click(await screen.findByRole("button", { name: /Download receipt/ }));

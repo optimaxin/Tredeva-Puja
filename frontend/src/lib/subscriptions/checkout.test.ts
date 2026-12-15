@@ -8,12 +8,20 @@ import {
 } from "./checkout";
 import type { MySubscription } from "./types";
 
-const created = { subscriptionId: "s1", providerSubscriptionId: "sub_123", keyId: "rzp_test" };
+const created = {
+  subscriptionId: "s1",
+  providerSubscriptionId: "sub_123",
+  keyId: "rzp_test",
+};
 const NOT: MySubscription = { premium: false, source: null };
 const YES: MySubscription = { premium: true, source: "subscription" };
 
 describe("startSubscription", () => {
-  const base = { brandName: "Trideva", planCode: "premium_monthly", idempotencyKey: "k-1" };
+  const base = {
+    brandName: "Trideva",
+    planCode: "premium_monthly",
+    idempotencyKey: "k-1",
+  };
   it("creates the subscription then opens checkout with the provider subscription id", async () => {
     const checkout = vi.fn().mockResolvedValue({ kind: "success", payment: null });
     const api = { subscribe: vi.fn().mockResolvedValue(created) };
@@ -30,16 +38,31 @@ describe("startSubscription", () => {
     expect(r).toEqual({ kind: "paid-hint", created, verified: null });
   });
   it("forwards the Checkout callback to /verify as a hint and survives a failing verify", async () => {
-    const payment = { razorpayPaymentId: "pay_1", razorpaySubscriptionId: "sub_123", razorpaySignature: "sig" };
+    const payment = {
+      razorpayPaymentId: "pay_1",
+      razorpaySubscriptionId: "sub_123",
+      razorpaySignature: "sig",
+    };
     const checkout = vi.fn().mockResolvedValue({ kind: "success", payment });
-    const state = { id: "s1", planCode: "premium_monthly", status: "active", currentPeriodEnd: null };
+    const state = {
+      id: "s1",
+      planCode: "premium_monthly",
+      status: "active",
+      currentPeriodEnd: null,
+    };
     const verify = vi.fn().mockResolvedValue(state);
     const api = { subscribe: vi.fn().mockResolvedValue(created), verify };
     const r = await startSubscription({ ...base, api, checkout });
     expect(verify).toHaveBeenCalledWith("s1", payment);
     expect(r).toMatchObject({ kind: "paid-hint", verified: state });
-    const failing = { subscribe: vi.fn().mockResolvedValue(created), verify: vi.fn().mockRejectedValue(new Error("x")) };
-    expect(await startSubscription({ ...base, api: failing, checkout })).toMatchObject({ kind: "paid-hint", verified: null });
+    const failing = {
+      subscribe: vi.fn().mockResolvedValue(created),
+      verify: vi.fn().mockRejectedValue(new Error("x")),
+    };
+    expect(await startSubscription({ ...base, api: failing, checkout })).toMatchObject({
+      kind: "paid-hint",
+      verified: null,
+    });
   });
   it("reports a closed popup with the failure reason", async () => {
     const r = await startSubscription({
@@ -78,7 +101,11 @@ describe("openSubscriptionCheckout", () => {
   }
   it("settles success from the handler and passes subscription_id (no order_id)", async () => {
     const { R, state } = fakeRazorpay();
-    const p = openSubscriptionCheckout(R, { key: "k", subscription_id: "sub_1", name: "T" });
+    const p = openSubscriptionCheckout(R, {
+      key: "k",
+      subscription_id: "sub_1",
+      name: "T",
+    });
     (state.opts!.handler as (r: unknown) => void)({
       razorpay_payment_id: "pay_1",
       razorpay_subscription_id: "sub_1",
@@ -86,14 +113,22 @@ describe("openSubscriptionCheckout", () => {
     });
     await expect(p).resolves.toEqual({
       kind: "success",
-      payment: { razorpayPaymentId: "pay_1", razorpaySubscriptionId: "sub_1", razorpaySignature: "sig" },
+      payment: {
+        razorpayPaymentId: "pay_1",
+        razorpaySubscriptionId: "sub_1",
+        razorpaySignature: "sig",
+      },
     });
     expect(state.opts).toMatchObject({ subscription_id: "sub_1" });
     expect(state.opts).not.toHaveProperty("order_id");
   });
   it("remembers a failed attempt and reports it when the popup closes", async () => {
     const { R, state } = fakeRazorpay();
-    const p = openSubscriptionCheckout(R, { key: "k", subscription_id: "sub_1", name: "T" });
+    const p = openSubscriptionCheckout(R, {
+      key: "k",
+      subscription_id: "sub_1",
+      name: "T",
+    });
     state.failed!({ error: { description: "insufficient funds" } });
     (state.opts!.modal as { ondismiss: () => void }).ondismiss();
     await expect(p).resolves.toEqual({ kind: "closed", failure: "insufficient funds" });
@@ -102,7 +137,11 @@ describe("openSubscriptionCheckout", () => {
 
 describe("pollUntilPremium", () => {
   it("stops as soon as the viewer has premium", async () => {
-    const me = vi.fn().mockResolvedValueOnce(NOT).mockResolvedValueOnce(NOT).mockResolvedValue(YES);
+    const me = vi
+      .fn()
+      .mockResolvedValueOnce(NOT)
+      .mockResolvedValueOnce(NOT)
+      .mockResolvedValue(YES);
     const sleep = vi.fn().mockResolvedValue(undefined);
     const r = await pollUntilPremium({ me, sleep, now: () => 0, timeoutMs: 100_000 });
     expect(r.kind).toBe("premium");

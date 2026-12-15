@@ -17,8 +17,11 @@ export function isCompleted(positionMs: number, durationMs: number): boolean {
 }
 
 /** `completed` never goes back to false (the server rule, mirrored for the optimistic UI). */
-export const keepCompleted = (previous: boolean, positionMs: number, durationMs: number) =>
-  previous || isCompleted(positionMs, durationMs);
+export const keepCompleted = (
+  previous: boolean,
+  positionMs: number,
+  durationMs: number,
+) => previous || isCompleted(positionMs, durationMs);
 
 /**
  * Where playback should start, in ms.

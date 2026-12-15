@@ -23,7 +23,10 @@ import { STATUS_VARIANT } from "./library-admin";
 /** How often a processing video is re-read for its transcode state. */
 export const TRANSCODE_POLL_MS = 5000;
 
-type Api = Pick<AdminLibraryApi, "get" | "uploadUrl" | "confirmUpload" | "retryTranscode">;
+type Api = Pick<
+  AdminLibraryApi,
+  "get" | "uploadUrl" | "confirmUpload" | "retryTranscode"
+>;
 
 type Stage =
   | { step: "idle" }
@@ -119,7 +122,10 @@ export function LibrarySourceUpload({
     }
   }
 
-  const busy = stage.step === "presigning" || stage.step === "uploading" || stage.step === "confirming";
+  const busy =
+    stage.step === "presigning" ||
+    stage.step === "uploading" ||
+    stage.step === "confirming";
   const tc = video.transcode;
   const fraction = stage.step === "uploading" ? stage.fraction : 0;
 
@@ -160,10 +166,12 @@ export function LibrarySourceUpload({
       </div>
 
       <div role="status" aria-live="polite" className="flex flex-col gap-2">
-        {stage.step === "presigning" ? <p className="type-body-sm">{t("presigning")}</p> : null}
+        {stage.step === "presigning" ? (
+          <p className="type-body-sm">{t("presigning")}</p>
+        ) : null}
         {stage.step === "uploading" ? (
           <div className="flex flex-col gap-1">
-            <p className="type-body-sm text-ctx-body [overflow-wrap:anywhere]">
+            <p className="type-body-sm [overflow-wrap:anywhere] text-ctx-body">
               {t("uploading", { name: stage.name, percent: Math.round(fraction * 100) })}
             </p>
             <progress
@@ -184,7 +192,9 @@ export function LibrarySourceUpload({
             </Button>
           </div>
         ) : null}
-        {stage.step === "confirming" ? <p className="type-body-sm">{t("confirming")}</p> : null}
+        {stage.step === "confirming" ? (
+          <p className="type-body-sm">{t("confirming")}</p>
+        ) : null}
       </div>
       {stage.step === "problem" ? (
         <ErrorNotice>
@@ -202,17 +212,26 @@ export function LibrarySourceUpload({
       ) : null}
 
       {tc ? (
-        <div className="flex flex-col gap-2 rounded-lg border border-ctx-line p-3" data-testid="transcode">
+        <div
+          className="flex flex-col gap-2 rounded-lg border border-ctx-line p-3"
+          data-testid="transcode"
+        >
           <p className="type-label text-ctx-heading">
             {t("transcode.title")}: {t(`transcode.${tc.state}`)}
           </p>
-          <p className="type-body-sm text-ctx-muted">{t("transcode.attempts", { count: tc.attempts })}</p>
+          <p className="type-body-sm text-ctx-muted">
+            {t("transcode.attempts", { count: tc.attempts })}
+          </p>
           {tc.lastError ? (
-            <p className="type-body-sm text-error-ink [overflow-wrap:anywhere]">{tc.lastError}</p>
+            <p className="type-body-sm [overflow-wrap:anywhere] text-error-ink">
+              {tc.lastError}
+            </p>
           ) : null}
           {video.renditions.length > 0 ? (
             <p className="type-body-sm text-ctx-body">
-              {t("renditions", { list: video.renditions.map((r) => `${r.height}p`).join(", ") })}
+              {t("renditions", {
+                list: video.renditions.map((r) => `${r.height}p`).join(", "),
+              })}
             </p>
           ) : null}
           {tc.state === "failed" || video.status === "failed" ? (

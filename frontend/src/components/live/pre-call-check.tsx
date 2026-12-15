@@ -5,11 +5,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { LiveApi } from "@/lib/api/live";
-import {
-  localVerdict,
-  measureNetwork,
-  recommendedFor,
-} from "@/lib/live/network";
+import { localVerdict, measureNetwork, recommendedFor } from "@/lib/live/network";
 import type {
   NetworkCheckAnswer,
   NetworkMeasurement,
@@ -124,7 +120,10 @@ export function PreCallCheck({
       className="flex flex-col gap-3 rounded-lg border border-ctx-line p-4"
       data-testid="precall"
     >
-      <h3 id="precall-title" className="flex items-center gap-2 type-label text-ctx-heading">
+      <h3
+        id="precall-title"
+        className="flex items-center gap-2 type-label text-ctx-heading"
+      >
         <GaugeIcon aria-hidden="true" className="size-5 text-ctx-accent" />
         {t("title")}
       </h3>

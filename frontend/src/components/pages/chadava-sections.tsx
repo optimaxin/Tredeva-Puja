@@ -17,7 +17,6 @@ import { Card } from "@/components/ui/card";
 import { Reveal, RevealStagger } from "@/components/ui/reveal";
 import { Section } from "@/components/ui/section";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { sampleTemples, type SampleTemple } from "@/content/sample/pages";
 import { TempleDirectory } from "@/components/temples/temple-directory";
 import type { DeityLabel } from "@/components/temples/temple-card";
 import { Link } from "@/i18n/navigation";
@@ -25,9 +24,7 @@ import type { TempleSummary } from "@/lib/temples/types";
 import { cn } from "@/lib/utils";
 import { OfferingJourney } from "./chadava-scene";
 import { Faq, type FaqItem } from "./faq";
-import { formatRupees, pick } from "./format";
 import { IllusSeal, IllusSplit, TempleSilhouette } from "./illustrations";
-import { SampleNote, SampleTag } from "./sample-tag";
 
 /** Keys of the FAQ in messages `pages.chadava.faq` (q1/a1 ... q7/a7). */
 export const CHADAVA_FAQ_KEYS = ["1", "2", "3", "4", "5", "6", "7"] as const;
@@ -297,100 +294,18 @@ const typeCards = [
   { key: "dan", Icon: HandCoinsIcon },
 ] as const satisfies readonly { key: string; Icon: LucideIcon }[];
 
-function TempleCardBig({ temple, locale }: { temple: SampleTemple; locale: string }) {
-  const t = useTranslations("pages.chadava.list");
-  const tf = useTranslations("pages.pujas.filters");
-  return (
-    <Card
-      variant="plain"
-      flush
-      interactive
-      className="flex h-full flex-col overflow-hidden"
-    >
-      <div
-        aria-hidden="true"
-        className="relative flex aspect-[16/9] items-end justify-center overflow-hidden bg-grad-hero text-gold"
-      >
-        <Mandala className="absolute top-1/2 left-1/2 size-[130%] -translate-x-1/2 -translate-y-1/2 opacity-[0.15]" />
-        <TempleSilhouette className="relative h-[92%] w-auto" />
-        <GrainTexture opacity={0.04} />
-      </div>
-      <div className="flex flex-1 flex-col gap-4 p-7 md:p-9">
-        <Badge variant="gold" className="self-start">
-          {t("verified")}
-        </Badge>
-        <h3 className="type-h3 text-ctx-heading md:text-[2.25rem] md:leading-[1.1]">
-          {pick(temple.name, locale)}
-        </h3>
-        <p className="type-body-sm text-ctx-muted">
-          {tf(temple.city)} · {pick(temple.deity, locale)}
-        </p>
-        <p className="type-body text-ctx-body">{pick(temple.note, locale)}</p>
-        <div className="mt-auto flex flex-col gap-2 border-t border-ctx-line pt-4">
-          <p className="type-label text-ctx-muted">{t("offerings")}</p>
-          <ul className="flex flex-col gap-2">
-            {temple.offerings.map((o) => (
-              <li
-                key={o.name.en}
-                className="flex items-baseline justify-between gap-4 type-body-sm text-ctx-heading"
-              >
-                <span>{pick(o.name, locale)}</span>
-                <span className="type-numeral text-xl text-ctx-accent">
-                  {formatRupees(o.amount, locale)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-function TempleCardSmall({ temple, locale }: { temple: SampleTemple; locale: string }) {
-  const t = useTranslations("pages.chadava.list");
-  const tf = useTranslations("pages.pujas.filters");
-  const from = Math.min(...temple.offerings.map((o) => o.amount));
-  return (
-    <Card variant="cream" interactive className="flex h-full gap-5">
-      <TempleSilhouette
-        aria-hidden="true"
-        className="hidden h-20 w-auto shrink-0 text-gold-ink sm:block"
-      />
-      <div className="flex flex-col gap-2">
-        <h3 className="type-h3 text-ctx-heading">{pick(temple.name, locale)}</h3>
-        <p className="type-body-sm text-ctx-muted">
-          {tf(temple.city)} · {pick(temple.deity, locale)}
-        </p>
-        <p className="type-body-sm text-ctx-heading">
-          {t("offeringsFrom")}{" "}
-          <span className="type-numeral text-xl text-ctx-accent">
-            {formatRupees(from, locale)}
-          </span>
-        </p>
-      </div>
-    </Card>
-  );
-}
-
 /**
- * What can be offered (kinds of offering, no prices) and, below it, the temples: sample
- * cards in sample mode, an honest "none listed yet, chadava opens soon" otherwise.
+ * What can be offered (kinds of offering, no prices) and, below it, the temples: the real
+ * directory, or an honest "none listed yet, chadava opens soon".
  */
 export function ChadavaTypes({
-  sample,
-  locale,
   live,
 }: {
-  /** Invented sample temples (dev only; never once the API answered, decision 13). */
-  sample: boolean;
-  locale: string;
   /** Set when the API answered: the real directory, or the honest "none yet" state. */
   live?: { temples: TempleSummary[]; deities: DeityLabel[] };
 }) {
   const t = useTranslations("pages.chadava.types");
   const tl = useTranslations("pages.chadava.list");
-  const [big, ...small] = sampleTemples;
 
   return (
     <Section
@@ -462,28 +377,6 @@ export function ChadavaTypes({
             />
           </Reveal>
           <TempleDirectory temples={live.temples} deities={live.deities} />
-        </div>
-      ) : sample && !live ? (
-        <div className="flex flex-col gap-10">
-          <Reveal className="flex flex-col items-start gap-4">
-            <SampleTag />
-            <SectionHeading
-              eyebrow={tl("eyebrow")}
-              title={tl("sampleTitle")}
-              lead={tl("sampleLead")}
-            />
-            <SampleNote />
-          </Reveal>
-          <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
-            <Reveal className="lg:col-span-7 lg:row-span-3">
-              <TempleCardBig temple={big} locale={locale} />
-            </Reveal>
-            {small.map((temple, i) => (
-              <Reveal key={temple.id} delay={100 * (i + 1)} className="lg:col-span-5">
-                <TempleCardSmall temple={temple} locale={locale} />
-              </Reveal>
-            ))}
-          </div>
         </div>
       ) : (
         <Reveal className="grid items-center gap-6 border-t border-ctx-line pt-10 md:grid-cols-12 md:gap-8">

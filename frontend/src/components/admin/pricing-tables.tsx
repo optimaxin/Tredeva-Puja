@@ -178,7 +178,11 @@ function CityBandForm({
         </Field>
         <Field
           label={t("matchValue")}
-          hint={isDefault ? t("defaultHint") : t(f.matchType === "city" ? "matchHint.city" : "matchHint.pincode_prefix")}
+          hint={
+            isDefault
+              ? t("defaultHint")
+              : t(f.matchType === "city" ? "matchHint.city" : "matchHint.pincode_prefix")
+          }
           error={badMatch && f.matchValue !== "" ? t("matchError") : undefined}
           required={!isDefault}
         >

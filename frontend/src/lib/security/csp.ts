@@ -160,7 +160,6 @@ export function contentSecurityPolicy(isDev: boolean = isDevDefault): string {
   return reportUri ? `${policy}; report-uri ${reportUri}` : policy;
 }
 
-
 /** Header name for the current mode (CSP_ENFORCE=true enforces, anything else only reports). */
 export function cspHeaderName(): string {
   return process.env.CSP_ENFORCE === "true"

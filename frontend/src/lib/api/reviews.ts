@@ -69,7 +69,8 @@ export function createReviewsApi(options: ApiOptions = {}) {
     create: (bookingId: string, input: CreateReviewInput) =>
       send<ReviewView>("POST", `/bookings/${enc(bookingId)}/review`, { json: input }),
     /** 404 REVIEW_NOT_FOUND (none yet) or BOOKING_NOT_FOUND (not yours). */
-    get: (bookingId: string) => send<ReviewView>("GET", `/bookings/${enc(bookingId)}/review`),
+    get: (bookingId: string) =>
+      send<ReviewView>("GET", `/bookings/${enc(bookingId)}/review`),
   };
 }
 export type ReviewsApi = ReturnType<typeof createReviewsApi>;
@@ -89,7 +90,8 @@ export interface ReviewScript {
   createdAt: string;
 }
 
-export type ReviewCallStatus = "pending" | "in_progress" | "done" | "unreachable" | "skipped";
+export type ReviewCallStatus =
+  "pending" | "in_progress" | "done" | "unreachable" | "skipped";
 export const REVIEW_CALL_STATUSES: readonly ReviewCallStatus[] = [
   "pending",
   "in_progress",
@@ -187,7 +189,8 @@ export function createAdminReviewsApi(options: ApiOptions = {}) {
     getCall: (id: string) => send<ReviewCall>("GET", call(id)),
     /** 409 REVIEW_CALL_NOT_PENDING when someone else took it. */
     claim: (id: string) => send<ClaimedCall>("POST", `${call(id)}/claim`, { json: {} }),
-    release: (id: string) => send<ReviewCall>("POST", `${call(id)}/release`, { json: {} }),
+    release: (id: string) =>
+      send<ReviewCall>("POST", `${call(id)}/release`, { json: {} }),
     skip: (id: string) => send<ReviewCall>("POST", `${call(id)}/skip`, { json: {} }),
     outcome: (id: string, input: CallOutcomeInput) =>
       send<ReviewCall>("POST", `${call(id)}/outcome`, { json: input }),

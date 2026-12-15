@@ -7,9 +7,17 @@ import { renderWithIntl } from "@/test/intl";
 import { PremiumView } from "./premium-view";
 
 const session = vi.hoisted(() => ({
-  value: { status: "authenticated", me: { displayName: "A", email: null, phone: "+911", phoneVerified: true } } as {
+  value: {
+    status: "authenticated",
+    me: { displayName: "A", email: null, phone: "+911", phoneVerified: true },
+  } as {
     status: string;
-    me: { displayName: string | null; email: string | null; phone: string | null; phoneVerified: boolean } | null;
+    me: {
+      displayName: string | null;
+      email: string | null;
+      phone: string | null;
+      phoneVerified: boolean;
+    } | null;
   },
 }));
 vi.mock("@/lib/session", () => ({ useSession: () => session.value }));
@@ -18,10 +26,26 @@ vi.mock("@/components/auth/phone-verification", () => ({
 }));
 
 const plans: Plan[] = [
-  { code: "premium_monthly", period: "monthly", amountPaise: 9900, currency: "INR", perks: [] },
-  { code: "premium_yearly", period: "yearly", amountPaise: 79900, currency: "INR", perks: [] },
+  {
+    code: "premium_monthly",
+    period: "monthly",
+    amountPaise: 9900,
+    currency: "INR",
+    perks: [],
+  },
+  {
+    code: "premium_yearly",
+    period: "yearly",
+    amountPaise: 79900,
+    currency: "INR",
+    perks: [],
+  },
 ];
-const created = { subscriptionId: "s1", providerSubscriptionId: "sub_1", keyId: "rzp_test" };
+const created = {
+  subscriptionId: "s1",
+  providerSubscriptionId: "sub_1",
+  keyId: "rzp_test",
+};
 
 function makeApi(over: Record<string, unknown> = {}) {
   return {
@@ -32,16 +56,28 @@ function makeApi(over: Record<string, unknown> = {}) {
     ...over,
   };
 }
-const ok = { kind: "success" as const, payment: { razorpayPaymentId: "p", razorpaySubscriptionId: "sub_1", razorpaySignature: "sig" } };
+const ok = {
+  kind: "success" as const,
+  payment: {
+    razorpayPaymentId: "p",
+    razorpaySubscriptionId: "sub_1",
+    razorpaySignature: "sig",
+  },
+};
 
 beforeEach(() => {
-  session.value = { status: "authenticated", me: { displayName: "A", email: null, phone: "+911", phoneVerified: true } };
+  session.value = {
+    status: "authenticated",
+    me: { displayName: "A", email: null, phone: "+911", phoneVerified: true },
+  };
 });
 
 describe("PremiumView", () => {
   it("shows both plans with prices, the yearly saving and the per-month equivalent", () => {
     renderWithIntl(<PremiumView plans={plans} api={makeApi()} checkout={vi.fn()} />);
-    expect(within(screen.getByTestId("plan-monthly")).getByText(/₹99/)).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("plan-monthly")).getByText(/₹99/),
+    ).toBeInTheDocument();
     const yearly = screen.getByTestId("plan-yearly");
     expect(within(yearly).getByText(/₹799/)).toBeInTheDocument();
     expect(yearly).toHaveTextContent("Save 33%");
@@ -53,26 +89,46 @@ describe("PremiumView", () => {
     renderWithIntl(<PremiumView plans={plans} api={makeApi()} checkout={vi.fn()} />);
     const link = within(screen.getByTestId("plan-monthly")).getByRole("link");
     expect(link.getAttribute("href")).toContain("/sign-in");
-    expect(screen.queryByRole("button", { name: "Choose this plan" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Choose this plan" }),
+    ).not.toBeInTheDocument();
   });
 
   it("subscribes with an idempotency key, opens checkout, verifies as a hint and confirms by polling", async () => {
     const api = makeApi();
     const checkout = vi.fn().mockResolvedValue(ok);
-    const poll = vi.fn().mockResolvedValue({ kind: "premium", me: { premium: true, source: "subscription" } });
-    renderWithIntl(<PremiumView plans={plans} api={api} checkout={checkout} poll={poll} />);
+    const poll = vi
+      .fn()
+      .mockResolvedValue({
+        kind: "premium",
+        me: { premium: true, source: "subscription" },
+      });
+    renderWithIntl(
+      <PremiumView plans={plans} api={api} checkout={checkout} poll={poll} />,
+    );
     await userEvent.click(within(screen.getByTestId("plan-yearly")).getByRole("button"));
-    expect(await screen.findByTestId("premium-active")).toHaveTextContent("You are a premium member");
+    expect(await screen.findByTestId("premium-active")).toHaveTextContent(
+      "You are a premium member",
+    );
     expect(api.subscribe).toHaveBeenCalledWith("premium_yearly", expect.any(String));
     expect(api.subscribe.mock.calls[0]![1].length).toBeGreaterThan(8);
-    expect(checkout).toHaveBeenCalledWith(expect.objectContaining({ subscription_id: "sub_1", key: "rzp_test" }));
+    expect(checkout).toHaveBeenCalledWith(
+      expect.objectContaining({ subscription_id: "sub_1", key: "rzp_test" }),
+    );
     expect(api.verify).toHaveBeenCalledWith("s1", ok.payment);
     expect(poll).toHaveBeenCalledTimes(1);
   });
 
   it("success is never declared from the popup callback alone: a timed-out poll says confirmation is late", async () => {
     const poll = vi.fn().mockResolvedValue({ kind: "timeout" });
-    renderWithIntl(<PremiumView plans={plans} api={makeApi()} checkout={vi.fn().mockResolvedValue(ok)} poll={poll} />);
+    renderWithIntl(
+      <PremiumView
+        plans={plans}
+        api={makeApi()}
+        checkout={vi.fn().mockResolvedValue(ok)}
+        poll={poll}
+      />,
+    );
     await userEvent.click(within(screen.getByTestId("plan-monthly")).getByRole("button"));
     expect(await screen.findByText(/taking longer to confirm/)).toBeInTheDocument();
     expect(screen.queryByTestId("premium-active")).not.toBeInTheDocument();
@@ -84,7 +140,9 @@ describe("PremiumView", () => {
     renderWithIntl(<PremiumView plans={plans} api={api} checkout={checkout} />);
     const btn = () => within(screen.getByTestId("plan-monthly")).getByRole("button");
     await userEvent.click(btn());
-    expect(await screen.findByText(/Checkout was closed before payment/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Checkout was closed before payment/),
+    ).toBeInTheDocument();
     await userEvent.click(btn());
     await waitFor(() => expect(api.subscribe).toHaveBeenCalledTimes(2));
     expect(api.subscribe.mock.calls[0]![1]).toBe(api.subscribe.mock.calls[1]![1]);
@@ -94,13 +152,27 @@ describe("PremiumView", () => {
     const api = makeApi({
       subscribe: vi
         .fn()
-        .mockRejectedValueOnce(new IdentityApiError({ status: 503, code: "SUBSCRIPTIONS_NOT_CONFIGURED", message: "x" }))
+        .mockRejectedValueOnce(
+          new IdentityApiError({
+            status: 503,
+            code: "SUBSCRIPTIONS_NOT_CONFIGURED",
+            message: "x",
+          }),
+        )
         .mockResolvedValue(created),
     });
-    renderWithIntl(<PremiumView plans={plans} api={api} checkout={vi.fn().mockResolvedValue({ kind: "closed", failure: "declined" })} />);
+    renderWithIntl(
+      <PremiumView
+        plans={plans}
+        api={api}
+        checkout={vi.fn().mockResolvedValue({ kind: "closed", failure: "declined" })}
+      />,
+    );
     const btn = () => within(screen.getByTestId("plan-monthly")).getByRole("button");
     await userEvent.click(btn());
-    expect(await screen.findByRole("alert")).toHaveTextContent("Subscriptions are not available");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Subscriptions are not available",
+    );
     await userEvent.click(btn());
     await screen.findByText(/did not go through: declined/);
     expect(api.subscribe.mock.calls[0]![1]).not.toBe(api.subscribe.mock.calls[1]![1]);
@@ -108,25 +180,43 @@ describe("PremiumView", () => {
 
   it("SUBSCRIPTION_EXISTS links to the account page", async () => {
     const api = makeApi({
-      subscribe: vi.fn().mockRejectedValue(new IdentityApiError({ status: 409, code: "SUBSCRIPTION_EXISTS", message: "x" })),
+      subscribe: vi
+        .fn()
+        .mockRejectedValue(
+          new IdentityApiError({
+            status: 409,
+            code: "SUBSCRIPTION_EXISTS",
+            message: "x",
+          }),
+        ),
     });
     renderWithIntl(<PremiumView plans={plans} api={api} checkout={vi.fn()} />);
     await userEvent.click(within(screen.getByTestId("plan-monthly")).getByRole("button"));
     const alert = await screen.findByRole("alert");
-    expect(within(alert).getByRole("link")).toHaveAttribute("href", "/account/subscription");
+    expect(within(alert).getByRole("link")).toHaveAttribute(
+      "href",
+      "/account/subscription",
+    );
   });
 
   it("an unverified phone shows verification and disables the plan buttons", () => {
-    session.value = { status: "authenticated", me: { displayName: "A", email: null, phone: null, phoneVerified: false } };
+    session.value = {
+      status: "authenticated",
+      me: { displayName: "A", email: null, phone: null, phoneVerified: false },
+    };
     renderWithIntl(<PremiumView plans={plans} api={makeApi()} checkout={vi.fn()} />);
     expect(screen.getByTestId("phone-verification")).toBeInTheDocument();
     expect(within(screen.getByTestId("plan-monthly")).getByRole("button")).toBeDisabled();
   });
 
   it("an existing premium member sees that, and cannot start another subscription", async () => {
-    const api = makeApi({ me: vi.fn().mockResolvedValue({ premium: true, source: "subscription" }) });
+    const api = makeApi({
+      me: vi.fn().mockResolvedValue({ premium: true, source: "subscription" }),
+    });
     renderWithIntl(<PremiumView plans={plans} api={api} checkout={vi.fn()} />);
-    expect(await screen.findByTestId("premium-active")).toHaveTextContent("already have premium");
+    expect(await screen.findByTestId("premium-active")).toHaveTextContent(
+      "already have premium",
+    );
     expect(within(screen.getByTestId("plan-monthly")).getByRole("button")).toBeDisabled();
   });
 

@@ -99,7 +99,10 @@ export function VideoPlayerSection({
   });
 
   const steps = useMemo(() => sortByStart(video.markers.steps), [video.markers.steps]);
-  const mantras = useMemo(() => sortByStart(video.markers.mantras), [video.markers.mantras]);
+  const mantras = useMemo(
+    () => sortByStart(video.markers.mantras),
+    [video.markers.mantras],
+  );
   const stepIndex = activeStepIndex(steps, player.positionMs);
   const mantra = activeMantra(mantras, player.positionMs);
 
@@ -115,7 +118,8 @@ export function VideoPlayerSection({
   const [muted, setMuted] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   useEffect(() => {
-    const onChange = () => setFullscreen(document.fullscreenElement === containerRef.current);
+    const onChange = () =>
+      setFullscreen(document.fullscreenElement === containerRef.current);
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
@@ -128,8 +132,7 @@ export function VideoPlayerSection({
   const toggleFullscreen = () => {
     const c = containerRef.current;
     const v = videoRef.current as
-      | (HTMLVideoElement & { webkitEnterFullscreen?: () => void })
-      | null;
+      (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
     if (document.fullscreenElement) void document.exitFullscreen();
     else if (c?.requestFullscreen) void c.requestFullscreen().catch(() => undefined);
     else v?.webkitEnterFullscreen?.(); // iPhone: only the video itself can go fullscreen
@@ -180,7 +183,10 @@ export function VideoPlayerSection({
     }
   };
 
-  const gated = player.status === "paywall" || player.status === "signin" || player.status === "unavailable";
+  const gated =
+    player.status === "paywall" ||
+    player.status === "signin" ||
+    player.status === "unavailable";
   const returnTo = `/library/${video.slug}`;
   const durationMs = player.durationMs || video.durationSeconds * 1000;
 
@@ -247,7 +253,9 @@ export function VideoPlayerSection({
                     key={s.id}
                     aria-hidden="true"
                     className="pointer-events-none absolute top-1/2 h-2 w-0.5 -translate-y-1/2 bg-saffron"
-                    style={{ left: `${Math.min(100, (s.startMs / Math.max(1, durationMs)) * 100)}%` }}
+                    style={{
+                      left: `${Math.min(100, (s.startMs / Math.max(1, durationMs)) * 100)}%`,
+                    }}
                   />
                 ))}
               </div>
@@ -262,7 +270,10 @@ export function VideoPlayerSection({
                     <PlayIcon aria-hidden="true" className="size-6" />
                   )}
                 </ControlButton>
-                <ControlButton onClick={toggleMute} label={muted ? t("unmute") : t("mute")}>
+                <ControlButton
+                  onClick={toggleMute}
+                  label={muted ? t("unmute") : t("mute")}
+                >
                   {muted ? (
                     <VolumeXIcon aria-hidden="true" className="size-6" />
                   ) : (
@@ -298,7 +309,9 @@ export function VideoPlayerSection({
                 ) : null}
                 <ControlButton
                   onClick={toggleLanguage}
-                  label={t("language", { language: language === "hi" ? t("languageHi") : t("languageEn") })}
+                  label={t("language", {
+                    language: language === "hi" ? t("languageHi") : t("languageEn"),
+                  })}
                   pressed={language === "en"}
                 >
                   <LanguagesIcon aria-hidden="true" className="size-6" />
@@ -334,7 +347,9 @@ export function VideoPlayerSection({
             steps={steps}
             activeIndex={stepIndex}
             onSeek={player.seekToMs}
-            onPrevious={() => player.seekToMs(previousStepStart(steps, player.positionMs))}
+            onPrevious={() =>
+              player.seekToMs(previousStepStart(steps, player.positionMs))
+            }
             onNext={() => {
               const next = nextStepStart(steps, player.positionMs);
               if (next !== null) player.seekToMs(next);

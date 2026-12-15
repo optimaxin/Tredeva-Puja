@@ -23,9 +23,19 @@ export function VideoDetailView({
   const description = pickText(video.descriptionEn, video.descriptionHi, locale);
   return (
     <>
-      <Section variant="dark" gradient size="compact" underNav innerClassName="flex flex-col gap-4 pb-4">
-        <Breadcrumbs items={[{ label: t("detail.crumb"), href: "/library" }, { label: title }]} />
-        <h1 className="type-h1 max-w-3xl text-ctx-heading [overflow-wrap:anywhere]">{title}</h1>
+      <Section
+        variant="dark"
+        gradient
+        size="compact"
+        underNav
+        innerClassName="flex flex-col gap-4 pb-4"
+      >
+        <Breadcrumbs
+          items={[{ label: t("detail.crumb"), href: "/library" }, { label: title }]}
+        />
+        <h1 className="max-w-3xl type-h1 [overflow-wrap:anywhere] text-ctx-heading">
+          {title}
+        </h1>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={video.access === "premium" ? "gold" : "glass"}>
             {video.access === "premium" ? t("card.premium") : t("card.free")}
@@ -47,10 +57,18 @@ export function VideoDetailView({
         </div>
       </Section>
 
-      <Section variant="ivory" size="compact" className="pb-24" innerClassName="flex flex-col gap-10">
+      <Section
+        variant="ivory"
+        size="compact"
+        className="pb-24"
+        innerClassName="flex flex-col gap-10"
+      >
         <VideoPlayerSection video={video} />
         {description ? (
-          <section aria-labelledby="about-title" className="flex max-w-[680px] flex-col gap-3">
+          <section
+            aria-labelledby="about-title"
+            className="flex max-w-[680px] flex-col gap-3"
+          >
             <h2 id="about-title" className="type-h3 text-ctx-heading">
               {t("detail.about")}
             </h2>

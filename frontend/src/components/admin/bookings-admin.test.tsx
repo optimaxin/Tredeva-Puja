@@ -107,7 +107,10 @@ describe("BookingsAdmin", () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.bookings.get.mockResolvedValue(
-      adminDetail({ status: "pandit_assigned", panditId: "9a8b7c6d-0000-4000-8000-000000000001" }),
+      adminDetail({
+        status: "pandit_assigned",
+        panditId: "9a8b7c6d-0000-4000-8000-000000000001",
+      }),
     );
     renderWithIntl(<BookingsAdmin api={api as never} />);
     await user.click(await screen.findByRole("button", { name: "Open" }));
@@ -134,7 +137,9 @@ describe("BookingsAdmin", () => {
   it("offers neither action on a finished booking", async () => {
     const user = userEvent.setup();
     const api = makeApi();
-    api.bookings.get.mockResolvedValue(adminDetail({ status: "completed", canCancel: false }));
+    api.bookings.get.mockResolvedValue(
+      adminDetail({ status: "completed", canCancel: false }),
+    );
     renderWithIntl(<BookingsAdmin api={api as never} />);
     await user.click(await screen.findByRole("button", { name: "Open" }));
     await screen.findByRole("heading", { name: "Progress" });
@@ -176,7 +181,13 @@ describe("BookingsAdmin", () => {
   it("lists the cancel reason on cancelled rows", async () => {
     const api = makeApi();
     api.bookings.list.mockResolvedValue({
-      items: [adminSummary({ status: "cancelled", cancelledBy: "customer", cancelReason: "Plans changed" })],
+      items: [
+        adminSummary({
+          status: "cancelled",
+          cancelledBy: "customer",
+          cancelReason: "Plans changed",
+        }),
+      ],
       nextCursor: null,
     });
     renderWithIntl(<BookingsAdmin api={api as never} />);
@@ -260,7 +271,9 @@ describe("BookingsAdmin", () => {
       const user = userEvent.setup();
       const api = makeApi();
       await open(user, api);
-      await user.click(await screen.findByRole("button", { name: "Refund this booking" }));
+      await user.click(
+        await screen.findByRole("button", { name: "Refund this booking" }),
+      );
       expect(screen.getByTestId("refundable-remaining")).toHaveTextContent(
         "Still refundable: ₹2,499",
       );
@@ -290,7 +303,9 @@ describe("BookingsAdmin", () => {
         new IdentityApiError({ status: 503, code: "NETWORK_ERROR", message: "x" }),
       );
       await open(user, api);
-      await user.click(await screen.findByRole("button", { name: "Refund this booking" }));
+      await user.click(
+        await screen.findByRole("button", { name: "Refund this booking" }),
+      );
       await user.type(screen.getByLabelText(/Amount to refund/), "500");
       await user.type(screen.getByLabelText(/Reason/), "Late");
       const submit = screen.getByRole("button", { name: "Create refund" });
@@ -302,7 +317,9 @@ describe("BookingsAdmin", () => {
       expect(retry).toBe(first);
 
       // A refund of the same shape after success is a new attempt.
-      await user.click(await screen.findByRole("button", { name: "Refund this booking" }));
+      await user.click(
+        await screen.findByRole("button", { name: "Refund this booking" }),
+      );
       await user.type(screen.getByLabelText(/Amount to refund/), "500");
       await user.type(screen.getByLabelText(/Reason/), "Late");
       await user.click(screen.getByRole("button", { name: "Create refund" }));
@@ -318,7 +335,9 @@ describe("BookingsAdmin", () => {
         new IdentityApiError({ status: 503, code: "NETWORK_ERROR", message: "x" }),
       );
       await open(user, api);
-      await user.click(await screen.findByRole("button", { name: "Refund this booking" }));
+      await user.click(
+        await screen.findByRole("button", { name: "Refund this booking" }),
+      );
       await user.type(screen.getByLabelText(/Amount to refund/), "500");
       await user.type(screen.getByLabelText(/Reason/), "Late");
       await user.click(screen.getByRole("button", { name: "Create refund" }));
@@ -345,7 +364,9 @@ describe("BookingsAdmin", () => {
         createdAt: "2026-11-27T05:00:00.000Z",
       });
       await open(user, api);
-      await user.click(await screen.findByRole("button", { name: "Refund this booking" }));
+      await user.click(
+        await screen.findByRole("button", { name: "Refund this booking" }),
+      );
       await user.type(screen.getByLabelText(/Amount to refund/), "2000");
       await user.type(screen.getByLabelText(/Reason/), "Bad service");
       await user.click(screen.getByRole("button", { name: "Create refund" }));
@@ -361,7 +382,9 @@ describe("BookingsAdmin", () => {
       const user = userEvent.setup();
       const api = makeApi();
       await open(user, api);
-      await user.click(await screen.findByRole("button", { name: "Refund this booking" }));
+      await user.click(
+        await screen.findByRole("button", { name: "Refund this booking" }),
+      );
       await user.type(screen.getByLabelText(/Amount to refund/), "12.345");
       await user.type(screen.getByLabelText(/Reason/), "x");
       expect(screen.getByText(/Enter an amount greater than zero/)).toBeInTheDocument();
@@ -380,7 +403,9 @@ describe("BookingsAdmin", () => {
         new IdentityApiError({ status: 409, code, message: "x" }),
       );
       await open(user, api);
-      await user.click(await screen.findByRole("button", { name: "Refund this booking" }));
+      await user.click(
+        await screen.findByRole("button", { name: "Refund this booking" }),
+      );
       await user.type(screen.getByLabelText(/Amount to refund/), "9000");
       await user.type(screen.getByLabelText(/Reason/), "x");
       await user.click(screen.getByRole("button", { name: "Create refund" }));

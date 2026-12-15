@@ -14,26 +14,22 @@ vi.mock("@/lib/session", () => ({
 
 function makeApi(items = [chatMessage()], over = {}) {
   return {
-    messages: vi
-      .fn()
-      .mockResolvedValue({
-        items,
-        nextCursor: null,
-        open: true,
-        closesAt: null,
-        ...over,
+    messages: vi.fn().mockResolvedValue({
+      items,
+      nextCursor: null,
+      open: true,
+      closesAt: null,
+      ...over,
+    }),
+    send: vi.fn().mockImplementation(async (bookingId: string, body: string) =>
+      chatMessage({
+        id: "http-1",
+        bookingId,
+        body,
+        mine: true,
+        senderRole: "customer",
       }),
-    send: vi
-      .fn()
-      .mockImplementation(async (bookingId: string, body: string) =>
-        chatMessage({
-          id: "http-1",
-          bookingId,
-          body,
-          mine: true,
-          senderRole: "customer",
-        }),
-      ),
+    ),
   };
 }
 

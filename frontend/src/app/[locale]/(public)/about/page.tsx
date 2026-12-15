@@ -9,8 +9,7 @@ import {
   AboutStory,
 } from "@/components/pages/about-sections";
 import { routing } from "@/i18n/routing";
-import { SHOW_SAMPLE_CONTENT } from "@/lib/sample-content";
-import { localeAlternates, noIndex } from "@/lib/seo";
+import { localeAlternates } from "@/lib/seo";
 import { COMPANY_NAME } from "@/lib/brand";
 import { getAppUrl, SITE_NAME } from "@/lib/site";
 
@@ -20,14 +19,11 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: "pages.about.meta" });
-  // The page carries only principles (no sample data), so in production it is indexable.
-  // Sample/staging builds stay noindex like every other page that can show sample content.
+  // The page carries only principles, so it is indexable.
   return {
     title: t("title"),
     description: t("description"),
-    ...(SHOW_SAMPLE_CONTENT
-      ? { robots: noIndex }
-      : { alternates: localeAlternates(locale, "/about") }),
+    alternates: localeAlternates(locale, "/about"),
   };
 }
 

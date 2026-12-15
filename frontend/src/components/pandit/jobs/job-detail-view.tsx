@@ -251,7 +251,9 @@ export function JobDetailView({
             <p className="type-body-sm text-ctx-body">{t("kit.body")}</p>
             <div>
               <Button asChild variant="secondary-light" size="sm">
-                <Link href={`/pandit/jobs/${encodeURIComponent(job.bookingId)}/kit`}>{t("kit.cta")}</Link>
+                <Link href={`/pandit/jobs/${encodeURIComponent(job.bookingId)}/kit`}>
+                  {t("kit.cta")}
+                </Link>
               </Button>
             </div>
           </Card>

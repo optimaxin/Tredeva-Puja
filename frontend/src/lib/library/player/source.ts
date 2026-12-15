@@ -29,7 +29,11 @@ export function playbackSource(answer: PlaybackAnswer): PlaybackSource {
     if (!answer.stream?.token || !isTrustedStreamUrl(answer.hlsUrl)) {
       throw new Error("untrusted stream source");
     }
-    return { url: answer.hlsUrl, provider: "cloudflare-stream", expiresAt: answer.expiresAt };
+    return {
+      url: answer.hlsUrl,
+      provider: "cloudflare-stream",
+      expiresAt: answer.expiresAt,
+    };
   }
   return {
     url: answer.hlsUrl,

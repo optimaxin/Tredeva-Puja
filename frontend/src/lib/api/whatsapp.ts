@@ -15,7 +15,8 @@ export function createWhatsappApi(options: ApiOptions = {}) {
   const send = createSender(options);
   return {
     get: () => send<WhatsappConsent>("GET", "/me/whatsapp"),
-    set: (optIn: boolean) => send<WhatsappConsent>("PUT", "/me/whatsapp", { json: { optIn } }),
+    set: (optIn: boolean) =>
+      send<WhatsappConsent>("PUT", "/me/whatsapp", { json: { optIn } }),
   };
 }
 

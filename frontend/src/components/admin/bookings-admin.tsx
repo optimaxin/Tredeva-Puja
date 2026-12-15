@@ -423,7 +423,8 @@ function BookingPanel({
           <ul className="flex flex-col gap-2 type-body-sm text-ctx-body">
             {b.payments.map((p) => (
               <li key={p.id} className="[overflow-wrap:anywhere]">
-                {p.provider} · {p.status} · {formatMoney(p.amountPaise)} · {p.providerOrderId}
+                {p.provider} · {p.status} · {formatMoney(p.amountPaise)} ·{" "}
+                {p.providerOrderId}
                 {p.providerPaymentId ? ` · ${p.providerPaymentId}` : ""}
                 {p.capturedAt ? ` · ${formatDateTimeIst(p.capturedAt, locale)}` : ""}
               </li>
@@ -449,8 +450,8 @@ function BookingPanel({
         <ul className="flex flex-col gap-2 type-body-sm text-ctx-body">
           {b.adminEvents.map((e, i) => (
             <li key={`${e.at}-${e.event}-${i}`} className="[overflow-wrap:anywhere]">
-              {formatDateTimeIst(e.at, locale)} · {e.event} ·{" "}
-              {e.fromStatus ?? "-"} → {e.toStatus} · {e.actorRole}
+              {formatDateTimeIst(e.at, locale)} · {e.event} · {e.fromStatus ?? "-"} →{" "}
+              {e.toStatus} · {e.actorRole}
               {e.actorUserId ? ` ${shortId(e.actorUserId)}` : ""}
               {e.reason ? ` · ${e.reason}` : ""}
             </li>

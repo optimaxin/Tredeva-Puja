@@ -216,7 +216,9 @@ describe("BookingFlow: review", () => {
     await reachReview(user);
     await waitFor(() => expect(api.refundPolicy).toHaveBeenCalled());
     const box = screen.getByTestId("cancellation-policy");
-    expect(box).toHaveTextContent("Cancel before a pandit is assigned for the best refund.");
+    expect(box).toHaveTextContent(
+      "Cancel before a pandit is assigned for the best refund.",
+    );
     expect(box).not.toHaveTextContent("%");
   });
 
@@ -383,7 +385,12 @@ describe("BookingFlow: payment", () => {
       booking: detail({
         status: "payment_pending",
         refunds: [
-          { id: "r1", amountPaise: 249900, status: "requested", createdAt: "2026-11-26T05:00:00Z" },
+          {
+            id: "r1",
+            amountPaise: 249900,
+            status: "requested",
+            createdAt: "2026-11-26T05:00:00Z",
+          },
         ],
       }),
     });
@@ -394,14 +401,12 @@ describe("BookingFlow: payment", () => {
     expect(notice).toHaveTextContent(
       "Your payment could not confirm this booking. A full refund has been started and will reach your account in 5-7 working days. You can book again.",
     );
-    expect(within(notice).getByRole("link", { name: "Back to the puja" })).toHaveAttribute(
-      "href",
-      "/pujas/ganesh-puja",
-    );
-    expect(within(notice).getByRole("link", { name: "View booking details" })).toHaveAttribute(
-      "href",
-      "/account/bookings/b1",
-    );
+    expect(
+      within(notice).getByRole("link", { name: "Back to the puja" }),
+    ).toHaveAttribute("href", "/pujas/ganesh-puja");
+    expect(
+      within(notice).getByRole("link", { name: "View booking details" }),
+    ).toHaveAttribute("href", "/account/bookings/b1");
     expect(push).not.toHaveBeenCalled();
     expect(screen.queryByText("Please wait…")).toBeNull();
     expect(screen.getByRole("button", { name: "Pay ₹2,499" })).toBeDisabled();
@@ -430,12 +435,16 @@ describe("BookingFlow: payment", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
     const days = screen.getByRole("group", { name: "Date" });
     await user.click(days.querySelector("button")!);
-    await user.click(await screen.findByRole("button", { name: /\d{1,2}:\d{2}\s?[ap]m$/i }));
+    await user.click(
+      await screen.findByRole("button", { name: /\d{1,2}:\d{2}\s?[ap]m$/i }),
+    );
     await user.click(screen.getByRole("button", { name: "Continue" }));
     await user.click(screen.getByRole("button", { name: "Continue" }));
     const box = await screen.findByTestId("review-not-bookable");
     expect(box).toHaveTextContent("This puja can’t be booked right now.");
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-    expect(screen.getAllByRole("link", { name: "Back to the puja" }).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("link", { name: "Back to the puja" }).length,
+    ).toBeGreaterThan(0);
   });
 });

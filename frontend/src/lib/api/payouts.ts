@@ -7,7 +7,8 @@ import type { Page } from "./reviews";
 import { createSender, enc, query, type ApiOptions } from "./send";
 
 export type EarningKind = "earning" | "bonus";
-export type EarningStatus = "held" | "payable" | "batched" | "paid" | "failed" | "cancelled";
+export type EarningStatus =
+  "held" | "payable" | "batched" | "paid" | "failed" | "cancelled";
 export const EARNING_STATUSES: readonly EarningStatus[] = [
   "held",
   "payable",
@@ -17,7 +18,12 @@ export const EARNING_STATUSES: readonly EarningStatus[] = [
   "cancelled",
 ];
 export type BatchStatus = "draft" | "approved" | "completed" | "cancelled";
-export const BATCH_STATUSES: readonly BatchStatus[] = ["draft", "approved", "completed", "cancelled"];
+export const BATCH_STATUSES: readonly BatchStatus[] = [
+  "draft",
+  "approved",
+  "completed",
+  "cancelled",
+];
 export type PayoutStatus =
   | "scheduled"
   | "sending"
@@ -38,7 +44,11 @@ export const PAYOUT_STATUSES: readonly PayoutStatus[] = [
   "cancelled",
 ];
 export type DeductionStatus = "open" | "recovered" | "waived";
-export const DEDUCTION_STATUSES: readonly DeductionStatus[] = ["open", "recovered", "waived"];
+export const DEDUCTION_STATUSES: readonly DeductionStatus[] = [
+  "open",
+  "recovered",
+  "waived",
+];
 
 /** `GET /pandit/earnings` items (no customer data). */
 export interface PanditEarningItem {
@@ -172,7 +182,12 @@ export interface LedgerEntry {
   createdAt: string;
 }
 export interface LedgerBalance {
-  accounts: { account: string; debitPaise: number; creditPaise: number; balancePaise: number }[];
+  accounts: {
+    account: string;
+    debitPaise: number;
+    creditPaise: number;
+    balancePaise: number;
+  }[];
   totalDebitPaise: number;
   totalCreditPaise: number;
   balanced: boolean;
@@ -184,7 +199,10 @@ export function createPanditEarningsApi(options: ApiOptions = {}) {
     earnings: (params: { cursor?: string | null } = {}) =>
       send<PanditEarnings>("GET", `/pandit/earnings${query({ cursor: params.cursor })}`),
     payouts: (params: { cursor?: string | null } = {}) =>
-      send<Page<PanditPayoutItem>>("GET", `/pandit/earnings/payouts${query({ cursor: params.cursor })}`),
+      send<Page<PanditPayoutItem>>(
+        "GET",
+        `/pandit/earnings/payouts${query({ cursor: params.cursor })}`,
+      ),
   };
 }
 export type PanditEarningsApi = ReturnType<typeof createPanditEarningsApi>;
@@ -204,21 +222,30 @@ export function createAdminPayoutsApi(options: ApiOptions = {}) {
     buildBatch: () => send<PayoutBatch>("POST", `${base}/batches`, { json: {} }),
     batch: (id: string) => send<BatchDetail>("GET", `${base}/batches/${enc(id)}`),
     /** Money moves only now. 409 BATCH_NOT_DRAFT. */
-    approve: (id: string) => send<BatchDetail>("POST", `${base}/batches/${enc(id)}/approve`, { json: {} }),
+    approve: (id: string) =>
+      send<BatchDetail>("POST", `${base}/batches/${enc(id)}/approve`, { json: {} }),
     cancel: (id: string, reason?: string) =>
       send<BatchDetail>("POST", `${base}/batches/${enc(id)}/cancel`, {
         json: reason?.trim() ? { reason: reason.trim() } : {},
       }),
-    payouts: (params: { status?: PayoutStatus; panditId?: string; batchId?: string } & Cur = {}) =>
-      send<Page<Payout>>("GET", `${base}/payouts${query({ ...params })}`),
-    retry: (id: string) => send<Payout>("POST", `${base}/payouts/${enc(id)}/retry`, { json: {} }),
+    payouts: (
+      params: { status?: PayoutStatus; panditId?: string; batchId?: string } & Cur = {},
+    ) => send<Page<Payout>>("GET", `${base}/payouts${query({ ...params })}`),
+    retry: (id: string) =>
+      send<Payout>("POST", `${base}/payouts/${enc(id)}/retry`, { json: {} }),
     earnings: (
-      params: { status?: EarningStatus; kind?: EarningKind; panditId?: string } & Cur = {},
+      params: {
+        status?: EarningStatus;
+        kind?: EarningKind;
+        panditId?: string;
+      } & Cur = {},
     ) => send<Page<AdminEarning>>("GET", `${base}/earnings${query({ ...params })}`),
     deductions: (params: { status?: DeductionStatus; panditId?: string } & Cur = {}) =>
       send<Page<Deduction>>("GET", `${base}/deductions${query({ ...params })}`),
     waive: (id: string, reason: string) =>
-      send<Deduction>("POST", `${base}/deductions/${enc(id)}/waive`, { json: { reason } }),
+      send<Deduction>("POST", `${base}/deductions/${enc(id)}/waive`, {
+        json: { reason },
+      }),
     ledger: (params: { account?: string; refId?: string } & Cur = {}) =>
       send<Page<LedgerEntry>>("GET", `${base}/ledger${query({ ...params })}`),
     ledgerBalance: () => send<LedgerBalance>("GET", `${base}/ledger/balance`),

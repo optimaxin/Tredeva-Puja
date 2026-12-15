@@ -54,10 +54,15 @@ describe("WhatsappCard", () => {
   });
 
   it("disables opting in without a verified phone and says why", async () => {
-    const api = { get: vi.fn(async () => consent({ hasVerifiedPhone: false })), set: vi.fn() };
+    const api = {
+      get: vi.fn(async () => consent({ hasVerifiedPhone: false })),
+      set: vi.fn(),
+    };
     renderWithIntl(<WhatsappCard api={api} />);
     expect(await screen.findByRole("checkbox")).toBeDisabled();
-    expect(screen.getByText(/Verify your phone number in your profile/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Verify your phone number in your profile/),
+    ).toBeInTheDocument();
   });
 
   it("shows an error and keeps the old state when saving fails", async () => {

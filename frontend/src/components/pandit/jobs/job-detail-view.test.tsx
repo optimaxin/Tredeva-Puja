@@ -27,28 +27,24 @@ function makeApi(initial = job()) {
       .mockResolvedValue(
         job({ status: "pandit_en_route", canDepart: false, canArrive: true }),
       ),
-    arrive: vi
-      .fn()
-      .mockResolvedValue(
-        job({
-          status: "pandit_arrived",
-          canDepart: false,
-          canArrive: false,
-          canStart: true,
-          otp: { locked: false, attemptsLeft: 5 },
-        }),
-      ),
-    start: vi
-      .fn()
-      .mockResolvedValue(
-        job({
-          status: "in_progress",
-          canDepart: false,
-          canStart: false,
-          canComplete: true,
-          otp: null,
-        }),
-      ),
+    arrive: vi.fn().mockResolvedValue(
+      job({
+        status: "pandit_arrived",
+        canDepart: false,
+        canArrive: false,
+        canStart: true,
+        otp: { locked: false, attemptsLeft: 5 },
+      }),
+    ),
+    start: vi.fn().mockResolvedValue(
+      job({
+        status: "in_progress",
+        canDepart: false,
+        canStart: false,
+        canComplete: true,
+        otp: null,
+      }),
+    ),
     complete: vi
       .fn()
       .mockResolvedValue(

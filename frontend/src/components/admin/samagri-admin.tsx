@@ -19,7 +19,11 @@ export function SamagriAdmin({ api = adminSamagriApi }: { api?: AdminSamagriApi 
         label={t("tabs.label")}
         tabs={[
           { key: "kits", label: t("tabs.kits"), render: () => <KitsTab api={api} /> },
-          { key: "points", label: t("tabs.points"), render: () => <PointsTab api={api} /> },
+          {
+            key: "points",
+            label: t("tabs.points"),
+            render: () => <PointsTab api={api} />,
+          },
           { key: "stock", label: t("tabs.stock"), render: () => <StockTab api={api} /> },
           { key: "units", label: t("tabs.units"), render: () => <UnitsTab api={api} /> },
         ]}

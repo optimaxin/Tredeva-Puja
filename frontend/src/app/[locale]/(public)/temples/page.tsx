@@ -10,7 +10,6 @@ import {
 } from "@/components/pages/temples-sections";
 import { routing } from "@/i18n/routing";
 import { getDeities } from "@/lib/catalog/api";
-import { SHOW_SAMPLE_CONTENT } from "@/lib/sample-content";
 import { localeAlternates, noIndex } from "@/lib/seo";
 import { getAppUrl } from "@/lib/site";
 import { getAllTemples } from "@/lib/temples/api";
@@ -24,10 +23,10 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: "pages.temples.meta" });
-  // Indexable only when real temples exist and this is not a sample build; until then it is a
+  // Indexable only when real temples exist; until then it is a
   // "coming soon" page and stays out of search results.
   const temples = await getAllTemples();
-  if (!SHOW_SAMPLE_CONTENT && temples.status === "ok" && temples.data.length > 0) {
+  if (temples.status === "ok" && temples.data.length > 0) {
     return {
       title: t("titleLive"),
       description: t("descriptionLive"),
@@ -77,7 +76,7 @@ export default async function Page({ params }: PageProps<"/[locale]/temples">) {
       <TemplesHero live={hasTemples} />
       <TemplesCompare />
       <TemplesHow live={hasTemples} />
-      <TemplesList sample={SHOW_SAMPLE_CONTENT && !live} locale={locale} live={live} />
+      <TemplesList live={live} />
     </>
   );
 }

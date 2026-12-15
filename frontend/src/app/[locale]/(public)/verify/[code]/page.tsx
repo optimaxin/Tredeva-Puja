@@ -23,7 +23,12 @@ export default async function Page({ params }: PageProps<"/[locale]/verify/[code
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "verify" });
   return (
-    <Section variant="ivory" underNav size="compact" innerClassName="flex max-w-2xl flex-col gap-6">
+    <Section
+      variant="ivory"
+      underNav
+      size="compact"
+      innerClassName="flex max-w-2xl flex-col gap-6"
+    >
       <header>
         <h1 className="type-h1 text-ctx-heading">{t("title")}</h1>
         <p className="mt-4 type-lead text-ctx-body">{t("lead")}</p>

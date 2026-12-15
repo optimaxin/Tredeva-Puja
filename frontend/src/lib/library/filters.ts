@@ -51,7 +51,8 @@ export function filtersToSearch(f: LibraryFilters): string {
   return s ? `?${s}` : "";
 }
 
-export const hasActiveFilters = (f: LibraryFilters): boolean => KEYS.some((k) => f[k] !== "");
+export const hasActiveFilters = (f: LibraryFilters): boolean =>
+  KEYS.some((k) => f[k] !== "");
 
 export const activeFilterCount = (f: LibraryFilters): number =>
   KEYS.filter((k) => k !== "q" && f[k] !== "").length;

@@ -6,7 +6,12 @@
 import type { Page } from "./reviews";
 import { createSender, enc, query, type ApiOptions } from "./send";
 
-export const TRUST_KINDS = ["contact_sharing", "review_call", "anomaly", "mystery_shop"] as const;
+export const TRUST_KINDS = [
+  "contact_sharing",
+  "review_call",
+  "anomaly",
+  "mystery_shop",
+] as const;
 export type TrustKind = (typeof TRUST_KINDS)[number];
 
 export interface TrustRules {
@@ -60,7 +65,11 @@ export interface CreateShopInput {
 }
 
 export type PenaltyStatus = "proposed" | "approved" | "rejected";
-export const PENALTY_STATUSES: readonly PenaltyStatus[] = ["proposed", "approved", "rejected"];
+export const PENALTY_STATUSES: readonly PenaltyStatus[] = [
+  "proposed",
+  "approved",
+  "rejected",
+];
 export type PenaltyKind = "warning" | "suspension" | "deactivation";
 export interface Penalty {
   id: string;
@@ -96,15 +105,20 @@ export function createTrustOpsApi(options: ApiOptions = {}) {
   type Cur = { cursor?: string | null };
   return {
     rules: () => send<TrustRulesView>("GET", `${base}/rules`),
-    saveRules: (input: TrustRules) => send<TrustRulesView>("PUT", `${base}/rules`, { json: input }),
-    runAnomalies: () => send<AnomalyRunResult>("POST", `${base}/anomalies/run`, { json: {} }),
-    shops: (params: { status?: ShopStatus; shopper?: string; pandit?: string } & Cur = {}) =>
-      send<Page<MysteryShop>>("GET", `${base}/mystery-shops${query({ ...params })}`),
+    saveRules: (input: TrustRules) =>
+      send<TrustRulesView>("PUT", `${base}/rules`, { json: input }),
+    runAnomalies: () =>
+      send<AnomalyRunResult>("POST", `${base}/anomalies/run`, { json: {} }),
+    shops: (
+      params: { status?: ShopStatus; shopper?: string; pandit?: string } & Cur = {},
+    ) => send<Page<MysteryShop>>("GET", `${base}/mystery-shops${query({ ...params })}`),
     createShop: (input: CreateShopInput) =>
       send<MysteryShop>("POST", `${base}/mystery-shops`, { json: input }),
     /** 403 NOT_YOUR_SHOP, 409 MYSTERY_SHOP_NOT_ASSIGNED. */
     shopOutcome: (id: string, input: { outcome: ShopOutcome; notes?: string }) =>
-      send<MysteryShop>("POST", `${base}/mystery-shops/${enc(id)}/outcome`, { json: input }),
+      send<MysteryShop>("POST", `${base}/mystery-shops/${enc(id)}/outcome`, {
+        json: input,
+      }),
     cancelShop: (id: string) =>
       send<MysteryShop>("POST", `${base}/mystery-shops/${enc(id)}/cancel`, { json: {} }),
     penalties: (params: { status?: PenaltyStatus; pandit?: string } & Cur = {}) =>
@@ -124,7 +138,10 @@ export function createPanditPenaltiesApi(options: ApiOptions = {}) {
   const send = createSender(options);
   return {
     list: (params: { cursor?: string | null } = {}) =>
-      send<Page<PanditPenalty>>("GET", `/pandit/penalties${query({ cursor: params.cursor })}`),
+      send<Page<PanditPenalty>>(
+        "GET",
+        `/pandit/penalties${query({ cursor: params.cursor })}`,
+      ),
   };
 }
 export type PanditPenaltiesApi = ReturnType<typeof createPanditPenaltiesApi>;

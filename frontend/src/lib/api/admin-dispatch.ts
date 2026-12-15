@@ -85,7 +85,8 @@ export type TrustSeverity = "normal" | "high";
 export const TRUST_STATUSES = ["open", "reviewed", "dismissed"] as const;
 
 /** Phase 9c widened the kinds (`docs/PHASE9_CONTRACT.md` 9c decision 1). */
-export type TrustFlagKind = "contact_sharing" | "review_call" | "anomaly" | "mystery_shop";
+export type TrustFlagKind =
+  "contact_sharing" | "review_call" | "anomaly" | "mystery_shop";
 export const TRUST_FLAG_KINDS: readonly TrustFlagKind[] = [
   "contact_sharing",
   "review_call",
@@ -165,7 +166,11 @@ export function createAdminDispatchApi(options: ApiOptions = {}) {
     },
     trust: {
       list: (
-        params: { status?: TrustFlagStatus; kind?: TrustFlagKind; cursor?: string | null } = {},
+        params: {
+          status?: TrustFlagStatus;
+          kind?: TrustFlagKind;
+          cursor?: string | null;
+        } = {},
       ) =>
         send<TrustFlagPage>(
           "GET",

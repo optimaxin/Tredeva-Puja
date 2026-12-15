@@ -41,7 +41,9 @@ describe("measureNetwork", () => {
     return vi.fn(async (_url: string, init?: RequestInit) => {
       if (opts.fail) throw new TypeError("offline");
       const bytes = Number(new URL(_url, "http://x").searchParams.get("bytes") ?? 0);
-      return new Response(init?.method === "POST" ? "{}" : new Uint8Array(bytes || 0), { status: 200 });
+      return new Response(init?.method === "POST" ? "{}" : new Uint8Array(bytes || 0), {
+        status: 200,
+      });
     }) as unknown as typeof fetch;
   }
   it("derives rtt, downlink and uplink from timings", async () => {
@@ -53,7 +55,11 @@ describe("measureNetwork", () => {
     expect(r.upKbps).toBe(kbps(131_072, 100));
   });
   it("reports a dead network as zeros instead of throwing", async () => {
-    const r = await measureNetwork({ fetch: fakeFetch({ fail: true }), now: () => 0, url: "/p" });
+    const r = await measureNetwork({
+      fetch: fakeFetch({ fail: true }),
+      now: () => 0,
+      url: "/p",
+    });
     expect(r).toEqual({ downKbps: 0, upKbps: 0, rttMs: 9999 });
     expect(localVerdict(r)).toBe("poor");
   });
@@ -77,28 +83,47 @@ describe("joinWindow", () => {
     closesAt: "2026-12-01T13:00:00Z",
     canJoin: false,
     room: "booking-1",
-    recording: { enabled: true, customerConsent: false, panditConsent: false, state: "none" },
+    recording: {
+      enabled: true,
+      customerConsent: false,
+      panditConsent: false,
+      state: "none",
+    },
     ...over,
   });
   it("counts down before it opens", () => {
-    expect(joinWindow(info(), NOW)).toEqual({ kind: "not-open", msUntilOpen: 30 * 60_000 });
+    expect(joinWindow(info(), NOW)).toEqual({
+      kind: "not-open",
+      msUntilOpen: 30 * 60_000,
+    });
   });
   it("is open inside the window when the server says canJoin", () => {
-    expect(joinWindow(info({ canJoin: true, state: "open" }), NOW + 40 * 60_000)).toEqual({ kind: "open" });
+    expect(joinWindow(info({ canJoin: true, state: "open" }), NOW + 40 * 60_000)).toEqual(
+      { kind: "open" },
+    );
   });
   it("is blocked inside the window when canJoin is false", () => {
     expect(joinWindow(info(), NOW + 40 * 60_000)).toEqual({ kind: "blocked" });
   });
   it("is closed after closesAt and for ended or failed sessions", () => {
-    expect(joinWindow(info({ canJoin: true }), Date.parse("2026-12-01T13:00:00Z"))).toEqual({ kind: "closed" });
+    expect(
+      joinWindow(info({ canJoin: true }), Date.parse("2026-12-01T13:00:00Z")),
+    ).toEqual({ kind: "closed" });
     expect(joinWindow(info({ state: "ended" }), NOW)).toEqual({ kind: "closed" });
     expect(joinWindow(info({ state: "failed" }), NOW)).toEqual({ kind: "closed" });
   });
   it("tolerates missing times (the server's canJoin decides)", () => {
-    expect(joinWindow(info({ opensAt: null, closesAt: null, canJoin: true }), NOW)).toEqual({ kind: "open" });
+    expect(
+      joinWindow(info({ opensAt: null, closesAt: null, canJoin: true }), NOW),
+    ).toEqual({ kind: "open" });
   });
   it("formats the countdown", () => {
-    expect(countdownParts(3_723_000)).toEqual({ days: 0, hours: 1, minutes: 2, seconds: 3 });
+    expect(countdownParts(3_723_000)).toEqual({
+      days: 0,
+      hours: 1,
+      minutes: 2,
+      seconds: 3,
+    });
     expect(formatCountdown(90_000)).toBe("01:30");
     expect(formatCountdown(3_723_000)).toBe("01:02:03");
     expect(formatCountdown(90_000_000)).toBe("1d 01:00:00");
@@ -140,19 +165,30 @@ describe("quality monitor", () => {
 });
 
 describe("publish error classification", () => {
-  const denied = (message: string) => Object.assign(new Error(message), { name: "NotAllowedError" });
+  const denied = (message: string) =>
+    Object.assign(new Error(message), { name: "NotAllowedError" });
   it("recognises permission refusals", () => {
     expect(isPermissionDenied(denied("x"))).toBe(true);
     expect(isPermissionDenied(new Error("x"))).toBe(false);
   });
   it("names the device when the message does", () => {
-    expect(classifyPublishError(denied("Permission denied (video)"), { camera: true })).toBe("camera-denied");
-    expect(classifyPublishError(denied("microphone blocked"), { camera: true })).toBe("mic-denied");
-    expect(classifyPublishError(denied("denied"), { camera: true })).toBe("devices-denied");
+    expect(
+      classifyPublishError(denied("Permission denied (video)"), { camera: true }),
+    ).toBe("camera-denied");
+    expect(classifyPublishError(denied("microphone blocked"), { camera: true })).toBe(
+      "mic-denied",
+    );
+    expect(classifyPublishError(denied("denied"), { camera: true })).toBe(
+      "devices-denied",
+    );
     expect(classifyPublishError(denied("denied"), { camera: false })).toBe("mic-denied");
   });
   it("separates a missing device from other failures", () => {
-    expect(classifyPublishError(Object.assign(new Error("x"), { name: "NotFoundError" }), { camera: true })).toBe("no-device");
+    expect(
+      classifyPublishError(Object.assign(new Error("x"), { name: "NotFoundError" }), {
+        camera: true,
+      }),
+    ).toBe("no-device");
     expect(classifyPublishError(new Error("boom"), { camera: true })).toBe("other");
   });
 });

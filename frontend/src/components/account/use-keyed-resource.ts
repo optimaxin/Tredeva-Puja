@@ -35,7 +35,8 @@ export function useKeyedResource<T>(key: string, load: () => Promise<T>) {
   }, [key, attempt]);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
-  const current = settled && settled.key === key && settled.attempt === attempt ? settled : null;
+  const current =
+    settled && settled.key === key && settled.attempt === attempt ? settled : null;
   const state: KeyedState<T> = !current
     ? { status: "loading" }
     : current.ok

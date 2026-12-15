@@ -45,7 +45,10 @@ export function LibraryMarkersEditor({
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const durationMs = video.durationSeconds ? video.durationSeconds * 1000 : null;
-  const validation = useMemo(() => validateDrafts(drafts, durationMs), [drafts, durationMs]);
+  const validation = useMemo(
+    () => validateDrafts(drafts, durationMs),
+    [drafts, durationMs],
+  );
   const byKey = useMemo(() => {
     const m = new Map<string, ProblemCode[]>();
     for (const p of validation.problems) m.set(p.key, [...(m.get(p.key) ?? []), p.code]);
@@ -112,33 +115,77 @@ export function LibraryMarkersEditor({
               >
                 <Field label={t("start")} hint={t("timeHint")}>
                   {(p) => (
-                    <Input {...p} inputMode="numeric" value={d.start} onChange={(e) => update(d.key, { start: e.target.value })} />
+                    <Input
+                      {...p}
+                      inputMode="numeric"
+                      value={d.start}
+                      onChange={(e) => update(d.key, { start: e.target.value })}
+                    />
                   )}
                 </Field>
                 <Field label={kind === "mantra" ? t("end") : t("endOptional")}>
                   {(p) => (
-                    <Input {...p} inputMode="numeric" value={d.end} onChange={(e) => update(d.key, { end: e.target.value })} />
+                    <Input
+                      {...p}
+                      inputMode="numeric"
+                      value={d.end}
+                      onChange={(e) => update(d.key, { end: e.target.value })}
+                    />
                   )}
                 </Field>
                 {kind === "step" ? (
                   <>
                     <Field label={t("titleHi")}>
-                      {(p) => <Input {...p} lang="hi" value={d.titleHi} onChange={(e) => update(d.key, { titleHi: e.target.value })} />}
+                      {(p) => (
+                        <Input
+                          {...p}
+                          lang="hi"
+                          value={d.titleHi}
+                          onChange={(e) => update(d.key, { titleHi: e.target.value })}
+                        />
+                      )}
                     </Field>
                     <Field label={t("titleEn")}>
-                      {(p) => <Input {...p} value={d.titleEn} onChange={(e) => update(d.key, { titleEn: e.target.value })} />}
+                      {(p) => (
+                        <Input
+                          {...p}
+                          value={d.titleEn}
+                          onChange={(e) => update(d.key, { titleEn: e.target.value })}
+                        />
+                      )}
                     </Field>
                   </>
                 ) : (
                   <>
                     <Field label={t("textHi")} className="sm:col-span-2">
-                      {(p) => <Input {...p} lang="hi" value={d.textHi} onChange={(e) => update(d.key, { textHi: e.target.value })} />}
+                      {(p) => (
+                        <Input
+                          {...p}
+                          lang="hi"
+                          value={d.textHi}
+                          onChange={(e) => update(d.key, { textHi: e.target.value })}
+                        />
+                      )}
                     </Field>
                     <Field label={t("transliteration")}>
-                      {(p) => <Input {...p} value={d.transliteration} onChange={(e) => update(d.key, { transliteration: e.target.value })} />}
+                      {(p) => (
+                        <Input
+                          {...p}
+                          value={d.transliteration}
+                          onChange={(e) =>
+                            update(d.key, { transliteration: e.target.value })
+                          }
+                        />
+                      )}
                     </Field>
                     <Field label={t("textEn")}>
-                      {(p) => <Input {...p} value={d.textEn} onChange={(e) => update(d.key, { textEn: e.target.value })} />}
+                      {(p) => (
+                        <Input
+                          {...p}
+                          value={d.textEn}
+                          onChange={(e) => update(d.key, { textEn: e.target.value })}
+                        />
+                      )}
                     </Field>
                   </>
                 )}

@@ -10,7 +10,11 @@ import {
   type HlsErrorLike,
 } from "@/lib/library/player/hls-errors";
 import { createProgressSaver, type ProgressSaver } from "@/lib/library/player/progress";
-import { AUTO_LEVEL, qualityOptions, type QualityOption } from "@/lib/library/player/quality";
+import {
+  AUTO_LEVEL,
+  qualityOptions,
+  type QualityOption,
+} from "@/lib/library/player/quality";
 import { resumePositionMs } from "@/lib/library/player/resume";
 import {
   MAX_REFRESH_FAILURES,
@@ -114,7 +118,9 @@ export function usePlayer({
     authRef.current = authenticated;
   });
   const scheduleRef = useRef<() => void>(() => {});
-  const refreshRef = useRef<(why: "expiry" | "forbidden") => Promise<void>>(async () => {});
+  const refreshRef = useRef<(why: "expiry" | "forbidden") => Promise<void>>(
+    async () => {},
+  );
 
   // ---- 1. ask for playback -------------------------------------------------------------
   useEffect(() => {
@@ -138,8 +144,13 @@ export function usePlayer({
             setPlans(details?.plans ?? []);
             return setStatus("paywall");
           }
-          if (e.status === 401 || e.code === "UNAUTHENTICATED") return setStatus("signin");
-          if (e.code === "VIDEO_NOT_READY" || e.code === "VIDEO_NOT_FOUND" || e.status === 404)
+          if (e.status === 401 || e.code === "UNAUTHENTICATED")
+            return setStatus("signin");
+          if (
+            e.code === "VIDEO_NOT_READY" ||
+            e.code === "VIDEO_NOT_FOUND" ||
+            e.status === 404
+          )
             return setStatus("unavailable");
         }
         setError(e);
@@ -156,7 +167,8 @@ export function usePlayer({
     (reason: "pause" | "unload" | "ended") => {
       const v = videoRef.current;
       if (!v || !authRef.current) return;
-      const duration = (Number.isFinite(v.duration) ? v.duration : durationSeconds) * 1000;
+      const duration =
+        (Number.isFinite(v.duration) ? v.duration : durationSeconds) * 1000;
       const payload = saver.current.offer({
         nowMs: now(),
         positionMs: v.currentTime * 1000,
@@ -222,7 +234,10 @@ export function usePlayer({
         if (plan.wasPlaying) void v.play?.()?.catch?.(() => undefined);
         scheduleProactive();
       } catch (e) {
-        if (isIdentityApiError(e) && (e.status === 402 || e.code === "PREMIUM_REQUIRED")) {
+        if (
+          isIdentityApiError(e) &&
+          (e.status === 402 || e.code === "PREMIUM_REQUIRED")
+        ) {
           // The subscription lapsed mid-play: the paywall, not an error.
           v.pause?.();
           setPlans((e.details as PremiumRequiredDetails | undefined)?.plans ?? []);
@@ -265,7 +280,8 @@ export function usePlayer({
     const onMeta = () => {
       if (Number.isFinite(video.duration) && video.duration > 0)
         setDurationMs(video.duration * 1000);
-      if (native.current && startSec > 0 && video.currentTime < 1) video.currentTime = startSec;
+      if (native.current && startSec > 0 && video.currentTime < 1)
+        video.currentTime = startSec;
     };
     const onTime = () => {
       setPositionMs(video.currentTime * 1000);
@@ -327,7 +343,10 @@ export function usePlayer({
       }
       if (disposed) return;
       if (Hls && Hls.isSupported()) {
-        const hls = new Hls({ startPosition: startSec > 0 ? startSec : -1, enableWorker: true });
+        const hls = new Hls({
+          startPosition: startSec > 0 ? startSec : -1,
+          enableWorker: true,
+        });
         hlsRef.current = hls;
         native.current = false;
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -411,7 +430,8 @@ export function usePlayer({
     (ms: number) => {
       const v = videoRef.current;
       if (!v) return;
-      const max = Number.isFinite(v.duration) && v.duration > 0 ? v.duration * 1000 : Infinity;
+      const max =
+        Number.isFinite(v.duration) && v.duration > 0 ? v.duration * 1000 : Infinity;
       const target = Math.max(0, Math.min(ms, max));
       v.currentTime = target / 1000;
       setPositionMs(target);

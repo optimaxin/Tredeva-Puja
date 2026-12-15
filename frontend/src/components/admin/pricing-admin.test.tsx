@@ -161,9 +161,7 @@ describe("PricingAdmin", () => {
     await user.click(
       await screen.findByRole("button", { name: "Add to Short-notice premiums" }),
     );
-    await user.click(
-      screen.getByRole("button", { name: "Add to Time-of-day premiums" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Add to Time-of-day premiums" }));
     await user.click(screen.getByRole("button", { name: "Save new version" }));
     await waitFor(() => expect(api.pricing.saveConfig).toHaveBeenCalled());
     const data = api.pricing.saveConfig.mock.calls[0]![0].data as PricingConfigData;
@@ -252,7 +250,10 @@ describe("PricingAdmin", () => {
         code: "VALIDATION_ERROR",
         message: "Configuration is not valid",
         details: [
-          { path: "urgencyRules.1.maxLeadMinutes", message: "must be strictly increasing" },
+          {
+            path: "urgencyRules.1.maxLeadMinutes",
+            message: "must be strictly increasing",
+          },
         ],
       }),
     );
@@ -280,9 +281,9 @@ describe("PricingAdmin", () => {
     expect(screen.getByLabelText("Free cancellation until (hours before)")).toHaveValue(
       "24",
     );
-    expect(screen.getByLabelText("Refund after the pandit is on the way (%)")).toHaveValue(
-      "25",
-    );
+    expect(
+      screen.getByLabelText("Refund after the pandit is on the way (%)"),
+    ).toHaveValue("25");
   });
 
   it("creates a city band: the body has no `active` and the multiplier is x1 to x3", async () => {

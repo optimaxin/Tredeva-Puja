@@ -16,7 +16,12 @@ export interface KitItem {
 export type KitStatus = "draft" | "active" | "retired";
 export const KIT_STATUSES: readonly KitStatus[] = ["draft", "active", "retired"];
 export type UnitStatus = "issued" | "picked_up" | "used" | "void";
-export const UNIT_STATUSES: readonly UnitStatus[] = ["issued", "picked_up", "used", "void"];
+export const UNIT_STATUSES: readonly UnitStatus[] = [
+  "issued",
+  "picked_up",
+  "used",
+  "void",
+];
 
 export interface Kit {
   id: string;
@@ -106,7 +111,9 @@ export interface BookingSamagriKit extends KitSummary {
 }
 
 /** `TK1.<12-char code>.<base64url signature>`: the QR payload (backend `kit-signing.ts`). */
-export function parseKitPayload(payload: string): { code: string; signature: string } | null {
+export function parseKitPayload(
+  payload: string,
+): { code: string; signature: string } | null {
   const m = /^TK1\.([A-HJ-NP-Z2-9]{12})\.([A-Za-z0-9_-]{86})$/.exec(payload.trim());
   return m ? { code: m[1]!, signature: m[2]! } : null;
 }
@@ -122,7 +129,10 @@ export function createVerifyApi(options: ApiOptions = {}) {
      */
     verify: async (code: string): Promise<VerifyResult> => {
       try {
-        return { valid: true, data: await send<VerifiedKit>("GET", `/verify/${enc(code)}`) };
+        return {
+          valid: true,
+          data: await send<VerifiedKit>("GET", `/verify/${enc(code)}`),
+        };
       } catch (e) {
         if (e instanceof IdentityApiError && e.status === 404) return { valid: false };
         throw e;
@@ -174,16 +184,35 @@ export function createAdminSamagriApi(options: ApiOptions = {}) {
       send<PickupPoint>("PATCH", `${base}/pickup-points/${enc(id)}`, { json: patch }),
     stock: (params: { kitId?: string; pickupPointId?: string } = {}) =>
       send<{ items: StockRow[] }>("GET", `${base}/stock${query({ ...params })}`),
-    receive: (input: { kitId: string; pickupPointId: string; quantity: number; note?: string }) =>
-      send<{ kitId: string; pickupPointId: string; onHand: number }>("POST", `${base}/stock/receive`, {
-        json: input,
-      }),
-    adjust: (input: { kitId: string; pickupPointId: string; delta: number; note: string }) =>
-      send<{ kitId: string; pickupPointId: string; onHand: number }>("POST", `${base}/stock/adjust`, {
-        json: input,
-      }),
-    units: (params: { kitId?: string; pickupPointId?: string; status?: UnitStatus } & Cur = {}) =>
-      send<Page<KitUnit>>("GET", `${base}/units${query({ ...params })}`),
+    receive: (input: {
+      kitId: string;
+      pickupPointId: string;
+      quantity: number;
+      note?: string;
+    }) =>
+      send<{ kitId: string; pickupPointId: string; onHand: number }>(
+        "POST",
+        `${base}/stock/receive`,
+        {
+          json: input,
+        },
+      ),
+    adjust: (input: {
+      kitId: string;
+      pickupPointId: string;
+      delta: number;
+      note: string;
+    }) =>
+      send<{ kitId: string; pickupPointId: string; onHand: number }>(
+        "POST",
+        `${base}/stock/adjust`,
+        {
+          json: input,
+        },
+      ),
+    units: (
+      params: { kitId?: string; pickupPointId?: string; status?: UnitStatus } & Cur = {},
+    ) => send<Page<KitUnit>>("GET", `${base}/units${query({ ...params })}`),
     /** 503 KIT_SIGNING_NOT_CONFIGURED, 409 INSUFFICIENT_STOCK | KIT_NOT_ACTIVE. */
     issue: (input: { kitId: string; pickupPointId: string; count: number }) =>
       send<{ items: KitUnit[] }>("POST", `${base}/units`, { json: input }),

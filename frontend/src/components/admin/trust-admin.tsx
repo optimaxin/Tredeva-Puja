@@ -79,7 +79,13 @@ function Categories({ evidence }: { evidence: Record<string, unknown> }) {
  * What a flag found. Contact-sharing flags list the matched categories; the Phase 9 kinds carry
  * counts and ids only, shown as `name: value` pairs (never free text).
  */
-function EvidenceSummary({ kind, evidence }: { kind: TrustFlagKind; evidence: Record<string, unknown> }) {
+function EvidenceSummary({
+  kind,
+  evidence,
+}: {
+  kind: TrustFlagKind;
+  evidence: Record<string, unknown>;
+}) {
   const t = useTranslations("admin.trust");
   if (kind === "contact_sharing") return <Categories evidence={evidence} />;
   const pairs = Object.entries(evidence).filter(
@@ -89,7 +95,10 @@ function EvidenceSummary({ kind, evidence }: { kind: TrustFlagKind; evidence: Re
   return (
     <>
       {pairs
-        .map(([k, v]) => `${labelOr(t, `evidence.${k}`, k)}: ${typeof v === "string" && v.length > 12 ? shortId(v) : String(v)}`)
+        .map(
+          ([k, v]) =>
+            `${labelOr(t, `evidence.${k}`, k)}: ${typeof v === "string" && v.length > 12 ? shortId(v) : String(v)}`,
+        )
         .join(", ")}
     </>
   );
@@ -255,7 +264,10 @@ function FlagPanel({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="type-h2 text-ctx-heading">
-              {flag.bookingCode ?? (flag.subjectPanditId ? t("aboutPandit", { id: shortId(flag.subjectPanditId) }) : t("unknownBooking"))}
+              {flag.bookingCode ??
+                (flag.subjectPanditId
+                  ? t("aboutPandit", { id: shortId(flag.subjectPanditId) })
+                  : t("unknownBooking"))}
             </h2>
             <p className="type-body-sm text-ctx-muted">
               {t(`kind.${flag.kind}`)} · {formatDateTimeIst(flag.createdAt, locale)}
@@ -273,30 +285,30 @@ function FlagPanel({
       </Card>
 
       {flag.kind === "contact_sharing" ? (
-      <Card className="flex flex-col gap-3" data-testid="flag-original">
-        <h3 className="flex items-center gap-2 type-h3 text-ctx-heading">
-          <ShieldAlertIcon aria-hidden="true" className="size-6 text-ctx-accent" />
-          {t("original")}
-        </h3>
-        <p className="type-body-sm text-ctx-muted">{t("auditNote")}</p>
-        {flag.message ? (
-          flag.message.body !== null ? (
-            <>
-              <p className="type-body-sm text-ctx-muted">
-                {t(`sender.${flag.message.senderRole}`)} ·{" "}
-                {formatDateTimeIst(flag.message.createdAt, locale)}
-              </p>
-              <p className="rounded-lg border border-ctx-line bg-cream p-4 type-body [overflow-wrap:anywhere] whitespace-pre-wrap text-ctx-body">
-                {flag.message.body}
-              </p>
-            </>
+        <Card className="flex flex-col gap-3" data-testid="flag-original">
+          <h3 className="flex items-center gap-2 type-h3 text-ctx-heading">
+            <ShieldAlertIcon aria-hidden="true" className="size-6 text-ctx-accent" />
+            {t("original")}
+          </h3>
+          <p className="type-body-sm text-ctx-muted">{t("auditNote")}</p>
+          {flag.message ? (
+            flag.message.body !== null ? (
+              <>
+                <p className="type-body-sm text-ctx-muted">
+                  {t(`sender.${flag.message.senderRole}`)} ·{" "}
+                  {formatDateTimeIst(flag.message.createdAt, locale)}
+                </p>
+                <p className="rounded-lg border border-ctx-line bg-cream p-4 type-body [overflow-wrap:anywhere] whitespace-pre-wrap text-ctx-body">
+                  {flag.message.body}
+                </p>
+              </>
+            ) : (
+              <p className="type-body-sm text-ctx-muted">{t("purged")}</p>
+            )
           ) : (
-            <p className="type-body-sm text-ctx-muted">{t("purged")}</p>
-          )
-        ) : (
-          <p className="type-body-sm text-ctx-muted">{t("noMessage")}</p>
-        )}
-      </Card>
+            <p className="type-body-sm text-ctx-muted">{t("noMessage")}</p>
+          )}
+        </Card>
       ) : null}
 
       {flag.status === "open" ? (

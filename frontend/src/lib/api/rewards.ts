@@ -112,10 +112,18 @@ export function createAdminRewardsApi(options: ApiOptions = {}) {
     config: () => send<LoyaltyConfigAnswer>("GET", `${base}/config`),
     saveConfig: (input: { paisePerPoint: number; referralPoints: number }) =>
       send<LoyaltyConfigVersion>("POST", `${base}/config`, { json: input }),
-    referrals: (params: { status?: "pending" | "rewarded"; userId?: string; cursor?: string | null } = {}) =>
-      send<Page<AdminReferral>>("GET", `${base}/referrals${query({ ...params })}`),
+    referrals: (
+      params: {
+        status?: "pending" | "rewarded";
+        userId?: string;
+        cursor?: string | null;
+      } = {},
+    ) => send<Page<AdminReferral>>("GET", `${base}/referrals${query({ ...params })}`),
     /** Needs an Idempotency-Key. 409 INSUFFICIENT_POINTS, 404 USER_NOT_FOUND. */
-    adjust: (input: { userId: string; points: number; reason: string }, idempotencyKey: string) =>
+    adjust: (
+      input: { userId: string; points: number; reason: string },
+      idempotencyKey: string,
+    ) =>
       send<{ applied: boolean; balance: number }>(
         "POST",
         `${base}/loyalty/adjust`,
@@ -123,7 +131,10 @@ export function createAdminRewardsApi(options: ApiOptions = {}) {
         { "Idempotency-Key": idempotencyKey },
       ),
     userLedger: (userId: string, params: { cursor?: string | null } = {}) =>
-      send<UserLedger>("GET", `${base}/loyalty/${enc(userId)}${query({ cursor: params.cursor })}`),
+      send<UserLedger>(
+        "GET",
+        `${base}/loyalty/${enc(userId)}${query({ cursor: params.cursor })}`,
+      ),
   };
 }
 export type AdminRewardsApi = ReturnType<typeof createAdminRewardsApi>;

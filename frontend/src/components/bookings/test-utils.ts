@@ -1,7 +1,4 @@
-import type {
-  AdminBookingDetail,
-  AdminBookingSummary,
-} from "@/lib/api/admin-bookings";
+import type { AdminBookingDetail, AdminBookingSummary } from "@/lib/api/admin-bookings";
 import type {
   BookingDetail,
   BookingSummary,

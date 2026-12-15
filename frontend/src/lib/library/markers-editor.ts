@@ -120,7 +120,8 @@ export function validateDrafts(
       if (!d.end.trim()) add(d.key, "end-required");
       if (!d.textHi.trim()) add(d.key, "text-required");
     } else if (!d.titleHi.trim() || !d.titleEn.trim()) add(d.key, "title-required");
-    if (startMs !== null && endMs !== null && endMs <= startMs) add(d.key, "end-before-start");
+    if (startMs !== null && endMs !== null && endMs <= startMs)
+      add(d.key, "end-before-start");
     else if (endMs !== null && durationMs !== null && endMs > durationMs + 1000)
       add(d.key, "beyond-duration");
   }
@@ -133,8 +134,7 @@ export function validateDrafts(
     for (let i = 0; i < rows.length - 1; i++) {
       const a = rows[i]!;
       const b = rows[i + 1]!;
-      const clash =
-        a.startMs === b.startMs || (a.endMs !== null && a.endMs > b.startMs!);
+      const clash = a.startMs === b.startMs || (a.endMs !== null && a.endMs > b.startMs!);
       if (clash) {
         add(a.draft.key, "overlap");
         add(b.draft.key, "overlap");
@@ -170,7 +170,9 @@ export function draftsToInput(drafts: readonly MarkerDraft[]): AdminMarkerInput[
         endMs: p.endMs,
         textHi: d.textHi.trim(),
         ...(d.textEn.trim() ? { textEn: d.textEn.trim() } : {}),
-        ...(d.transliteration.trim() ? { transliteration: d.transliteration.trim() } : {}),
+        ...(d.transliteration.trim()
+          ? { transliteration: d.transliteration.trim() }
+          : {}),
       });
     }
   }

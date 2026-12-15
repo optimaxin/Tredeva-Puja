@@ -4,10 +4,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IdentityApiError } from "@/lib/api/identity";
 import { renderWithIntl } from "@/test/intl";
 import { VideoPlayerSection } from "./video-player";
-import { FakeHls, fakeHlsLoader, resetHls, setTime, stubMedia, video } from "./test-utils";
+import {
+  FakeHls,
+  fakeHlsLoader,
+  resetHls,
+  setTime,
+  stubMedia,
+  video,
+} from "./test-utils";
 
 const session = vi.hoisted(() => ({ status: "authenticated" as string }));
-vi.mock("@/lib/session", () => ({ useSession: () => ({ status: session.status, me: { id: "u1" } }) }));
+vi.mock("@/lib/session", () => ({
+  useSession: () => ({ status: session.status, me: { id: "u1" } }),
+}));
 
 const answer = (over = {}) => ({
   hlsUrl: "https://cdn.test/p/v1/111.sig/master.m3u8",
@@ -47,9 +56,18 @@ beforeEach(() => {
 describe("playback gating", () => {
   it("402 shows the paywall card linking to /premium, never a player error", async () => {
     const api = makeApi({
-      playback: vi.fn().mockRejectedValue(
-        new IdentityApiError({ status: 402, code: "PREMIUM_REQUIRED", message: "x", details: { plans: [{ code: "premium_monthly", period: "monthly", amountPaise: 9900 }] } }),
-      ),
+      playback: vi
+        .fn()
+        .mockRejectedValue(
+          new IdentityApiError({
+            status: 402,
+            code: "PREMIUM_REQUIRED",
+            message: "x",
+            details: {
+              plans: [{ code: "premium_monthly", period: "monthly", amountPaise: 9900 }],
+            },
+          }),
+        ),
     });
     setup(api);
     const card = await screen.findByTestId("paywall-card");
@@ -61,7 +79,11 @@ describe("playback gating", () => {
 
   it("401 asks the viewer to sign in", async () => {
     const api = makeApi({
-      playback: vi.fn().mockRejectedValue(new IdentityApiError({ status: 401, code: "UNAUTHENTICATED", message: "x" })),
+      playback: vi
+        .fn()
+        .mockRejectedValue(
+          new IdentityApiError({ status: 401, code: "UNAUTHENTICATED", message: "x" }),
+        ),
     });
     setup(api);
     const card = await screen.findByTestId("signin-card");
@@ -70,7 +92,11 @@ describe("playback gating", () => {
 
   it("409 VIDEO_NOT_READY shows the unavailable card", async () => {
     const api = makeApi({
-      playback: vi.fn().mockRejectedValue(new IdentityApiError({ status: 409, code: "VIDEO_NOT_READY", message: "x" })),
+      playback: vi
+        .fn()
+        .mockRejectedValue(
+          new IdentityApiError({ status: 409, code: "VIDEO_NOT_READY", message: "x" }),
+        ),
     });
     setup(api);
     expect(await screen.findByTestId("unavailable-card")).toBeInTheDocument();
@@ -79,7 +105,9 @@ describe("playback gating", () => {
 
 describe("hls.js wiring", () => {
   it("loads the source, resumes with a 3 s rewind and offers qualities", async () => {
-    const api = makeApi({ playback: vi.fn().mockResolvedValue(answer({ startPositionMs: 120_000 })) });
+    const api = makeApi({
+      playback: vi.fn().mockResolvedValue(answer({ startPositionMs: 120_000 })),
+    });
     setup(api);
     await waitFor(() => expect(FakeHls.instances).toHaveLength(1));
     const hls = FakeHls.instances[0]!;
@@ -87,13 +115,19 @@ describe("hls.js wiring", () => {
     expect(hls.config.startPosition).toBe(117);
     await act(async () => hls.emit(FakeHls.Events.MANIFEST_PARSED, {}));
     const select = await screen.findByLabelText("Quality");
-    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Auto", "1080p", "720p", "480p"]);
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Auto", "1080p", "720p", "480p"]);
     await userEvent.selectOptions(select, "1");
     expect(hls.currentLevel).toBe(1);
   });
 
   it("starts from the beginning for a finished video", async () => {
-    const api = makeApi({ playback: vi.fn().mockResolvedValue(answer({ startPositionMs: 580_000 })) });
+    const api = makeApi({
+      playback: vi.fn().mockResolvedValue(answer({ startPositionMs: 580_000 })),
+    });
     setup(api);
     await waitFor(() => expect(FakeHls.instances).toHaveLength(1));
     expect(FakeHls.instances[0]!.config.startPosition).toBe(-1);
@@ -103,35 +137,71 @@ describe("hls.js wiring", () => {
     const t = { now: 1_000_000 };
     const api = makeApi();
     const view = renderWithIntl(
-      <VideoPlayerSection video={video()} api={api as never} loadHls={fakeHlsLoader} now={() => t.now} />,
+      <VideoPlayerSection
+        video={video()}
+        api={api as never}
+        loadHls={fakeHlsLoader}
+        now={() => t.now}
+      />,
     );
     await waitFor(() => expect(FakeHls.instances).toHaveLength(1));
     const hls = FakeHls.instances[0]!;
     const el = view.container.querySelector("video") as HTMLVideoElement;
     (el as unknown as { _t: number })._t = 42;
-    api.playback.mockResolvedValueOnce(answer({ hlsUrl: "https://cdn.test/p/v1/222.sig/master.m3u8" }));
-    await act(async () => hls.emit(FakeHls.Events.ERROR, { type: "networkError", fatal: false, response: { code: 403 } }));
+    api.playback.mockResolvedValueOnce(
+      answer({ hlsUrl: "https://cdn.test/p/v1/222.sig/master.m3u8" }),
+    );
+    await act(async () =>
+      hls.emit(FakeHls.Events.ERROR, {
+        type: "networkError",
+        fatal: false,
+        response: { code: 403 },
+      }),
+    );
     await waitFor(() => expect(hls.loaded).toHaveLength(2));
     expect(hls.loaded[1]).toContain("222.sig");
     expect(hls.startLoad).toHaveBeenCalledWith(42);
     // A second 403 right away is inside the cooldown: no new request.
-    await act(async () => hls.emit(FakeHls.Events.ERROR, { type: "networkError", fatal: false, response: { code: 403 } }));
+    await act(async () =>
+      hls.emit(FakeHls.Events.ERROR, {
+        type: "networkError",
+        fatal: false,
+        response: { code: 403 },
+      }),
+    );
     expect(api.playback).toHaveBeenCalledTimes(2);
   });
 
   it("a lapsed subscription during refresh becomes the paywall, not an error", async () => {
     const t = { now: 1_000_000 };
     const api = makeApi();
-    renderWithIntl(<VideoPlayerSection video={video()} api={api as never} loadHls={fakeHlsLoader} now={() => t.now} />);
+    renderWithIntl(
+      <VideoPlayerSection
+        video={video()}
+        api={api as never}
+        loadHls={fakeHlsLoader}
+        now={() => t.now}
+      />,
+    );
     await waitFor(() => expect(FakeHls.instances).toHaveLength(1));
-    api.playback.mockRejectedValueOnce(new IdentityApiError({ status: 402, code: "PREMIUM_REQUIRED", message: "x" }));
-    await act(async () => FakeHls.instances[0]!.emit(FakeHls.Events.ERROR, { type: "networkError", fatal: true, response: { code: 403 } }));
+    api.playback.mockRejectedValueOnce(
+      new IdentityApiError({ status: 402, code: "PREMIUM_REQUIRED", message: "x" }),
+    );
+    await act(async () =>
+      FakeHls.instances[0]!.emit(FakeHls.Events.ERROR, {
+        type: "networkError",
+        fatal: true,
+        response: { code: 403 },
+      }),
+    );
     expect(await screen.findByTestId("paywall-card")).toBeInTheDocument();
   });
 
   it("falls back to native HLS when hls.js is not supported", async () => {
     FakeHls.supported = false;
-    const canPlay = vi.spyOn(HTMLMediaElement.prototype, "canPlayType").mockReturnValue("maybe");
+    const canPlay = vi
+      .spyOn(HTMLMediaElement.prototype, "canPlayType")
+      .mockReturnValue("maybe");
     const { el } = setup();
     await waitFor(() => expect(el().getAttribute("src")).toBe(answer().hlsUrl));
     expect(FakeHls.instances).toHaveLength(0);
@@ -162,9 +232,13 @@ describe("markers, steps, progress", () => {
     const { el } = setup();
     await waitFor(() => expect(FakeHls.instances).toHaveLength(1));
     act(() => setTime(el(), 12));
-    expect(await screen.findByTestId("mantra-overlay")).toHaveTextContent("Salutations to Ganesha");
+    expect(await screen.findByTestId("mantra-overlay")).toHaveTextContent(
+      "Salutations to Ganesha",
+    );
     await userEvent.click(screen.getByRole("button", { name: /Mantra language/ }));
-    expect(screen.getByTestId("mantra-overlay")).not.toHaveTextContent("Salutations to Ganesha");
+    expect(screen.getByTestId("mantra-overlay")).not.toHaveTextContent(
+      "Salutations to Ganesha",
+    );
     expect(window.localStorage.getItem("library.mantraLanguage")).toBe("hi");
   });
 
@@ -173,7 +247,10 @@ describe("markers, steps, progress", () => {
     await waitFor(() => expect(FakeHls.instances).toHaveLength(1));
     act(() => setTime(el(), 70));
     const list = screen.getByTestId("step-list");
-    expect(within(list).getByText("Aarti").closest("button")).toHaveAttribute("aria-current", "step");
+    expect(within(list).getByText("Aarti").closest("button")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
     await userEvent.click(within(list).getByText("Sankalp"));
     expect(el().currentTime).toBe(0);
     await userEvent.click(within(list).getByText("Aarti"));
@@ -194,7 +271,14 @@ describe("markers, steps, progress", () => {
   it("saves progress at most every 10 s, and on pause", async () => {
     const t = { now: 0 };
     const api = makeApi();
-    const view = renderWithIntl(<VideoPlayerSection video={video()} api={api as never} loadHls={fakeHlsLoader} now={() => t.now} />);
+    const view = renderWithIntl(
+      <VideoPlayerSection
+        video={video()}
+        api={api as never}
+        loadHls={fakeHlsLoader}
+        now={() => t.now}
+      />,
+    );
     await waitFor(() => expect(FakeHls.instances).toHaveLength(1));
     const el = view.container.querySelector("video") as HTMLVideoElement;
     act(() => setTime(el, 1));
@@ -205,7 +289,11 @@ describe("markers, steps, progress", () => {
     t.now = 10_500;
     act(() => setTime(el, 11));
     expect(api.saveProgress).toHaveBeenCalledTimes(2);
-    expect(api.saveProgress).toHaveBeenLastCalledWith("ganesh-puja", { positionMs: 11_000, durationMs: 600_000, completed: false });
+    expect(api.saveProgress).toHaveBeenLastCalledWith("ganesh-puja", {
+      positionMs: 11_000,
+      durationMs: 600_000,
+      completed: false,
+    });
     t.now = 11_000;
     (el as unknown as { _t: number })._t = 30;
     act(() => void el.dispatchEvent(new Event("pause")));
@@ -214,12 +302,16 @@ describe("markers, steps, progress", () => {
 
   it("does not save progress when signed out", async () => {
     session.status = "anonymous";
-    const api = makeApi({ playback: vi.fn().mockResolvedValue(answer({ access: "free" })) });
+    const api = makeApi({
+      playback: vi.fn().mockResolvedValue(answer({ access: "free" })),
+    });
     const { el } = setup(api);
     await waitFor(() => expect(FakeHls.instances).toHaveLength(1));
     act(() => setTime(el(), 30));
     expect(api.saveProgress).not.toHaveBeenCalled();
-    expect(within(screen.getByTestId("bookmarks-panel")).getByRole("link")).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("bookmarks-panel")).getByRole("link"),
+    ).toBeInTheDocument();
   });
 });
 
@@ -227,8 +319,21 @@ describe("end screen", () => {
   it("after the video ends: the upsell hooks and next videos", async () => {
     const api = makeApi({
       related: vi.fn().mockResolvedValue({
-        items: [{ slug: "next-one", titleEn: "Next One", titleHi: "", posterUrl: null, durationSeconds: 300, difficulty: "beginner", access: "free" }],
-        upsell: { bookLive: { pujaTypeSlug: "ganesh-puja" }, samagri: { pujaTypeSlug: "ganesh-puja" } },
+        items: [
+          {
+            slug: "next-one",
+            titleEn: "Next One",
+            titleHi: "",
+            posterUrl: null,
+            durationSeconds: 300,
+            difficulty: "beginner",
+            access: "free",
+          },
+        ],
+        upsell: {
+          bookLive: { pujaTypeSlug: "ganesh-puja" },
+          samagri: { pujaTypeSlug: "ganesh-puja" },
+        },
       }),
     });
     const { el } = setup(api);
@@ -236,9 +341,14 @@ describe("end screen", () => {
     act(() => void el().dispatchEvent(new Event("ended")));
     const end = await screen.findByTestId("end-screen");
     expect(await within(end).findByTestId("upsell-live")).toBeInTheDocument();
-    expect(within(end).getByRole("link", { name: "Book a live session" })).toHaveAttribute("href", "/pujas/ganesh-puja/book");
+    expect(
+      within(end).getByRole("link", { name: "Book a live session" }),
+    ).toHaveAttribute("href", "/pujas/ganesh-puja/book");
     expect(within(end).getByRole("link", { name: "Order samagri" })).toBeInTheDocument();
-    expect(within(end).getByRole("link", { name: "Next One" })).toHaveAttribute("href", "/library/next-one");
+    expect(within(end).getByRole("link", { name: "Next One" })).toHaveAttribute(
+      "href",
+      "/library/next-one",
+    );
   });
 
   it("omits absent hooks", async () => {
@@ -255,8 +365,14 @@ describe("end screen", () => {
 describe("bookmarks", () => {
   it("lists, adds, jumps and deletes", async () => {
     const api = makeApi({
-      bookmarks: vi.fn().mockResolvedValue({ items: [{ id: "b1", positionMs: 90_000, label: "Aarti start" }] }),
-      addBookmark: vi.fn().mockResolvedValue({ id: "b2", positionMs: 5_000, label: "Intro" }),
+      bookmarks: vi
+        .fn()
+        .mockResolvedValue({
+          items: [{ id: "b1", positionMs: 90_000, label: "Aarti start" }],
+        }),
+      addBookmark: vi
+        .fn()
+        .mockResolvedValue({ id: "b2", positionMs: 5_000, label: "Intro" }),
     });
     const { el } = setup(api);
     await waitFor(() => expect(FakeHls.instances).toHaveLength(1));
@@ -264,13 +380,22 @@ describe("bookmarks", () => {
     expect(await within(panel).findByText("Aarti start")).toBeInTheDocument();
     act(() => setTime(el(), 5));
     await userEvent.type(within(panel).getByLabelText("Bookmark note"), "Intro");
-    await userEvent.click(within(panel).getByRole("button", { name: "Bookmark at 0:05" }));
-    expect(api.addBookmark).toHaveBeenCalledWith("ganesh-puja", { positionMs: 5000, label: "Intro" });
+    await userEvent.click(
+      within(panel).getByRole("button", { name: "Bookmark at 0:05" }),
+    );
+    expect(api.addBookmark).toHaveBeenCalledWith("ganesh-puja", {
+      positionMs: 5000,
+      label: "Intro",
+    });
     expect(await within(panel).findByText("Intro")).toBeInTheDocument();
     await userEvent.click(within(panel).getByText("Aarti start"));
     expect(el().currentTime).toBe(90);
-    await userEvent.click(within(panel).getByRole("button", { name: "Delete bookmark at 1:30" }));
+    await userEvent.click(
+      within(panel).getByRole("button", { name: "Delete bookmark at 1:30" }),
+    );
     expect(api.removeBookmark).toHaveBeenCalledWith("ganesh-puja", "b1");
-    await waitFor(() => expect(within(panel).queryByText("Aarti start")).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(panel).queryByText("Aarti start")).not.toBeInTheDocument(),
+    );
   });
 });

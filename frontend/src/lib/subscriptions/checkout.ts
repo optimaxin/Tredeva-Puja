@@ -26,7 +26,10 @@ export type SubscriptionCheckoutOutcome =
 
 type Ctor = new (options: Record<string, unknown>) => {
   open: () => void;
-  on: (event: "payment.failed", cb: (r: { error?: { description?: string; reason?: string } }) => void) => void;
+  on: (
+    event: "payment.failed",
+    cb: (r: { error?: { description?: string; reason?: string } }) => void,
+  ) => void;
 };
 
 /**
@@ -138,7 +141,9 @@ export async function pollUntilPremium(args: {
   intervalMs?: number;
   timeoutMs?: number;
   signal?: { aborted: boolean };
-}): Promise<{ kind: "premium"; me: MySubscription } | { kind: "timeout" } | { kind: "aborted" }> {
+}): Promise<
+  { kind: "premium"; me: MySubscription } | { kind: "timeout" } | { kind: "aborted" }
+> {
   const sleep = args.sleep ?? ((ms) => new Promise<void>((r) => setTimeout(r, ms)));
   const now = args.now ?? Date.now;
   const interval = args.intervalMs ?? POLL_INTERVAL_MS;

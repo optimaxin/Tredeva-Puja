@@ -22,10 +22,7 @@ import {
   type BookingDetail,
   type BookingsApi,
 } from "@/lib/api/bookings";
-import {
-  customerConversationApi,
-  type ConversationApi,
-} from "@/lib/api/conversation";
+import { customerConversationApi, type ConversationApi } from "@/lib/api/conversation";
 import { saveBlob } from "@/lib/bookings/download";
 import { formatMoney } from "@/lib/bookings/money";
 import { isTerminalStatus } from "@/lib/bookings/status";
@@ -47,7 +44,9 @@ const OPEN_REFUND = new Set(["requested", "pending_approval", "approved", "proce
  * pending after a capture that could not confirm it) and a refund is on its way. A booking that
  * never reached `confirmed` was refunded because the payment could not confirm it.
  */
-export function refundBannerFor(booking: BookingDetail): "not-confirmed" | "cancelled" | null {
+export function refundBannerFor(
+  booking: BookingDetail,
+): "not-confirmed" | "cancelled" | null {
   const closed = ["cancelled", "failed", "payment_pending"].includes(booking.status);
   if (!closed || !booking.refunds?.some((r) => OPEN_REFUND.has(r.status))) return null;
   const confirmed = booking.events.some((e) => e.toStatus === "confirmed");
@@ -144,7 +143,8 @@ function Actions({
     setError(null);
     try {
       // The PDF needs the bearer token, so it is fetched as a blob, never opened as a plain link.
-      const path = booking.invoiceUrl ?? `/bookings/${encodeURIComponent(booking.id)}/invoice`;
+      const path =
+        booking.invoiceUrl ?? `/bookings/${encodeURIComponent(booking.id)}/invoice`;
       saveBlob(await api.invoice(path), `invoice-${booking.code}.pdf`);
     } catch (e) {
       setError(`${t("invoice.failed")} ${describe(e)}`);

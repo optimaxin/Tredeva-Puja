@@ -3,12 +3,21 @@
 import { AwardIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback } from "react";
-import { ErrorNotice, ListSkeleton, useIdentityErrorMessage } from "@/components/account/feedback";
+import {
+  ErrorNotice,
+  ListSkeleton,
+  useIdentityErrorMessage,
+} from "@/components/account/feedback";
 import { useResource } from "@/components/account/use-resource";
 import { PanditShell } from "@/components/pandit/pandit-shell";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { rewardsApi, type PanditRewards, type RewardsApi, type TierView } from "@/lib/api/rewards";
+import {
+  rewardsApi,
+  type PanditRewards,
+  type RewardsApi,
+  type TierView,
+} from "@/lib/api/rewards";
 import { formatMoney } from "@/lib/bookings/money";
 import { formatDateTimeIst } from "@/lib/bookings/time";
 import { pickText } from "@/lib/catalog/format";
@@ -36,7 +45,11 @@ function TierName({ tier }: { tier: TierView }) {
 }
 
 /** /pandit/rewards: milestone tier, progress to the next, and the tiers earned. Display and bonus only. */
-export function PanditRewardsView({ api = rewardsApi }: { api?: Pick<RewardsApi, "panditRewards"> }) {
+export function PanditRewardsView({
+  api = rewardsApi,
+}: {
+  api?: Pick<RewardsApi, "panditRewards">;
+}) {
   const t = useTranslations("panditRewards");
   const locale = useLocale();
   const describe = useIdentityErrorMessage();
@@ -66,12 +79,17 @@ export function PanditRewardsView({ api = rewardsApi }: { api?: Pick<RewardsApi,
               </p>
             </div>
           </div>
-          <p className="type-body text-ctx-body">{t("completed", { count: r.completedBookings })}</p>
+          <p className="type-body text-ctx-body">
+            {t("completed", { count: r.completedBookings })}
+          </p>
           {r.nextTier ? (
             <>
               <Progress percent={r.progressPercent} label={t("progressLabel")} />
               <p className="type-body-sm text-ctx-body" data-testid="next-tier">
-                {t("toNext", { count: r.remainingToNext, tier: pickText(r.nextTier.nameEn, r.nextTier.nameHi, locale) })}
+                {t("toNext", {
+                  count: r.remainingToNext,
+                  tier: pickText(r.nextTier.nameEn, r.nextTier.nameHi, locale),
+                })}
               </p>
             </>
           ) : (
@@ -98,12 +116,18 @@ export function PanditRewardsView({ api = rewardsApi }: { api?: Pick<RewardsApi,
                       <p className="type-label text-ctx-heading">
                         <TierName tier={a} /> · {t("atBookings", { count: a.threshold })}
                       </p>
-                      <p className="type-body-sm text-ctx-muted">{formatDateTimeIst(a.achievedAt, locale)}</p>
+                      <p className="type-body-sm text-ctx-muted">
+                        {formatDateTimeIst(a.achievedAt, locale)}
+                      </p>
                     </div>
                     {a.bonusPaise > 0 ? (
-                      <Badge variant={a.bonusStatus === "credited" ? "success" : "warning"}>
+                      <Badge
+                        variant={a.bonusStatus === "credited" ? "success" : "warning"}
+                      >
                         {t("bonus", { amount: formatMoney(a.bonusPaise) })}
-                        {a.bonusStatus ? ` · ${labelOr(t, `bonusStatus.${a.bonusStatus}`, a.bonusStatus)}` : ""}
+                        {a.bonusStatus
+                          ? ` · ${labelOr(t, `bonusStatus.${a.bonusStatus}`, a.bonusStatus)}`
+                          : ""}
                       </Badge>
                     ) : null}
                   </Card>
@@ -119,12 +143,17 @@ export function PanditRewardsView({ api = rewardsApi }: { api?: Pick<RewardsApi,
           </h2>
           <ul className="flex flex-col gap-2" data-testid="tier-ladder">
             {r.tiers.map((tier) => (
-              <li key={tier.id} className="flex flex-wrap items-baseline justify-between gap-2 type-body text-ctx-body">
+              <li
+                key={tier.id}
+                className="flex flex-wrap items-baseline justify-between gap-2 type-body text-ctx-body"
+              >
                 <span>
                   <TierName tier={tier} /> · {t("atBookings", { count: tier.threshold })}
                 </span>
                 <span className="type-body-sm text-ctx-muted">
-                  {tier.bonusPaise > 0 ? t("bonus", { amount: formatMoney(tier.bonusPaise) }) : perks(tier)}
+                  {tier.bonusPaise > 0
+                    ? t("bonus", { amount: formatMoney(tier.bonusPaise) })
+                    : perks(tier)}
                 </span>
               </li>
             ))}

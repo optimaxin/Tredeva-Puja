@@ -92,7 +92,7 @@ export function LibraryEditor({
         ← {t("back")}
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="type-h2 min-w-0 [overflow-wrap:anywhere] text-ctx-heading">
+        <h1 className="min-w-0 type-h2 [overflow-wrap:anywhere] text-ctx-heading">
           {video.titleEn || video.titleHi || t("untitled")}
         </h1>
         <Badge variant={STATUS_VARIANT[video.status]}>{ts(video.status)}</Badge>
@@ -112,13 +112,15 @@ export function LibraryEditor({
         />
       </Card>
 
-      <LibrarySourceUpload video={video} api={api} onChange={apply} pollMs={pollMs} createXhr={createXhr} />
-      <LibraryPoster video={video} api={api} onChange={apply} />
-      <LibraryMarkersEditor
+      <LibrarySourceUpload
         video={video}
         api={api}
         onChange={apply}
+        pollMs={pollMs}
+        createXhr={createXhr}
       />
+      <LibraryPoster video={video} api={api} onChange={apply} />
+      <LibraryMarkersEditor video={video} api={api} onChange={apply} />
       <PublishCard video={video} api={api} onChange={apply} />
     </div>
   );
@@ -160,14 +162,24 @@ function PublishCard({
   return (
     <Card className="flex flex-col gap-3" data-testid="publish-card">
       <h2 className="type-h3 text-ctx-heading">{t("title")}</h2>
-      <p className="type-body-sm text-ctx-body">{t(published ? "publishedBody" : "body")}</p>
+      <p className="type-body-sm text-ctx-body">
+        {t(published ? "publishedBody" : "body")}
+      </p>
       {!canTry ? <p className="type-body-sm text-ctx-muted">{t("notReady")}</p> : null}
       {missing ? (
-        <div role="alert" className="rounded-lg border border-error/30 bg-error/10 p-4 type-body-sm text-error-ink" data-testid="missing">
+        <div
+          role="alert"
+          className="rounded-lg border border-error/30 bg-error/10 p-4 type-body-sm text-error-ink"
+          data-testid="missing"
+        >
           <p>{t("missingTitle")}</p>
           <ul className="mt-2 list-disc pl-5">
             {missing.map((m) => (
-              <li key={m}>{t.has(`missing.${m}` as "missing.poster") ? t(`missing.${m}` as "missing.poster") : m}</li>
+              <li key={m}>
+                {t.has(`missing.${m}` as "missing.poster")
+                  ? t(`missing.${m}` as "missing.poster")
+                  : m}
+              </li>
             ))}
           </ul>
         </div>

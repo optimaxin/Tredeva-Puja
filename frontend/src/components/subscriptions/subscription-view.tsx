@@ -67,7 +67,9 @@ export function SubscriptionView({
   const sub = me.subscription;
   const endDate = sub?.currentPeriodEnd ?? me.currentPeriodEnd ?? null;
   const cancellable =
-    !!sub && !sub.cancelAtCycleEnd && ["active", "authenticated", "pending"].includes(sub.status);
+    !!sub &&
+    !sub.cancelAtCycleEnd &&
+    ["active", "authenticated", "pending"].includes(sub.status);
 
   async function cancel() {
     if (!sub || busy) return;
@@ -111,7 +113,9 @@ export function SubscriptionView({
         </div>
         {me.source === "grant" && !sub ? (
           <p className="type-body text-ctx-body">
-            {endDate ? t("grant.until", { date: fmtDate(endDate, locale) }) : t("grant.body")}
+            {endDate
+              ? t("grant.until", { date: fmtDate(endDate, locale) })
+              : t("grant.body")}
           </p>
         ) : null}
         {sub ? (
@@ -127,7 +131,9 @@ export function SubscriptionView({
             {endDate ? (
               <div className="flex flex-wrap justify-between gap-2">
                 <dt className="text-ctx-muted">
-                  {sub.cancelAtCycleEnd || sub.status === "cancelled" || sub.status === "halted"
+                  {sub.cancelAtCycleEnd ||
+                  sub.status === "cancelled" ||
+                  sub.status === "halted"
                     ? t("endsOn")
                     : t("renewsOn")}
                 </dt>
@@ -149,21 +155,43 @@ export function SubscriptionView({
         {error ? <ErrorNotice>{describe(error)}</ErrorNotice> : null}
         {cancellable ? (
           confirming ? (
-            <div className="flex flex-col gap-3 rounded-lg border border-ctx-line p-4" role="group" aria-label={t("cancel.confirmTitle")}>
+            <div
+              className="flex flex-col gap-3 rounded-lg border border-ctx-line p-4"
+              role="group"
+              aria-label={t("cancel.confirmTitle")}
+            >
               <p className="type-body-sm text-ctx-body">
-                {t("cancel.confirmBody", { date: endDate ? fmtDate(endDate, locale) : "" })}
+                {t("cancel.confirmBody", {
+                  date: endDate ? fmtDate(endDate, locale) : "",
+                })}
               </p>
               <div className="flex flex-col gap-2 sm:flex-row">
-                <Button variant="primary-light" size="sm" onClick={() => void cancel()} loading={busy} loadingLabel={t("cancel.working")}>
+                <Button
+                  variant="primary-light"
+                  size="sm"
+                  onClick={() => void cancel()}
+                  loading={busy}
+                  loadingLabel={t("cancel.working")}
+                >
                   {t("cancel.confirm")}
                 </Button>
-                <Button variant="secondary-light" size="sm" onClick={() => setConfirming(false)} disabled={busy}>
+                <Button
+                  variant="secondary-light"
+                  size="sm"
+                  onClick={() => setConfirming(false)}
+                  disabled={busy}
+                >
                   {t("cancel.keep")}
                 </Button>
               </div>
             </div>
           ) : (
-            <Button variant="secondary-light" size="sm" className="self-start" onClick={() => setConfirming(true)}>
+            <Button
+              variant="secondary-light"
+              size="sm"
+              className="self-start"
+              onClick={() => setConfirming(true)}
+            >
               {t("cancel.cta")}
             </Button>
           )
@@ -177,12 +205,25 @@ export function SubscriptionView({
         ) : (
           <ul className="flex flex-col divide-y divide-ctx-line">
             {charges.items.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-3 type-body-sm">
+              <li
+                key={c.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-3 type-body-sm"
+              >
                 <span className="text-ctx-body">
                   {c.paidAt ? fmtDate(c.paidAt, locale) : t("charges.pending")}
                 </span>
-                <span className="text-ctx-heading tabular-nums">{formatMoney(c.amountPaise)}</span>
-                <Badge variant={c.status === "captured" ? "success" : c.status === "failed" ? "error" : "neutral"}>
+                <span className="text-ctx-heading tabular-nums">
+                  {formatMoney(c.amountPaise)}
+                </span>
+                <Badge
+                  variant={
+                    c.status === "captured"
+                      ? "success"
+                      : c.status === "failed"
+                        ? "error"
+                        : "neutral"
+                  }
+                >
                   {t.has(`charges.status.${c.status}` as "charges.status.captured")
                     ? t(`charges.status.${c.status}` as "charges.status.captured")
                     : c.status}

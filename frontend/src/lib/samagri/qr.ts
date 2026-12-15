@@ -61,7 +61,8 @@ const LOG = new Uint8Array(256);
   }
   for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255]!;
 })();
-const gfMul = (a: number, b: number): number => (a === 0 || b === 0 ? 0 : EXP[LOG[a]! + LOG[b]!]!);
+const gfMul = (a: number, b: number): number =>
+  a === 0 || b === 0 ? 0 : EXP[LOG[a]! + LOG[b]!]!;
 
 function rsGenerator(degree: number): number[] {
   let poly = [1];
@@ -108,7 +109,8 @@ function buildDataCodewords(bytes: readonly number[], version: number): number[]
     for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j]!;
     out.push(v);
   }
-  for (let pad = 0xec; out.length < dataCodewords(version); pad ^= 0xec ^ 0x11) out.push(pad);
+  for (let pad = 0xec; out.length < dataCodewords(version); pad ^= 0xec ^ 0x11)
+    out.push(pad);
   return out;
 }
 
@@ -128,7 +130,8 @@ function interleave(data: readonly number[], version: number): number[] {
   }
   const out: number[] = [];
   const maxData = Math.max(...dataBlocks.map((b) => b.length));
-  for (let i = 0; i < maxData; i++) for (const b of dataBlocks) if (i < b.length) out.push(b[i]!);
+  for (let i = 0; i < maxData; i++)
+    for (const b of dataBlocks) if (i < b.length) out.push(b[i]!);
   for (let i = 0; i < ecLen; i++) for (const b of ecBlocks) out.push(b[i]!);
   return out;
 }
@@ -143,8 +146,12 @@ class Matrix {
 
   constructor(readonly version: number) {
     this.size = version * 4 + 17;
-    this.modules = Array.from({ length: this.size }, () => new Array<boolean>(this.size).fill(false));
-    this.fn = Array.from({ length: this.size }, () => new Array<boolean>(this.size).fill(false));
+    this.modules = Array.from({ length: this.size }, () =>
+      new Array<boolean>(this.size).fill(false),
+    );
+    this.fn = Array.from({ length: this.size }, () =>
+      new Array<boolean>(this.size).fill(false),
+    );
     this.drawFunctionPatterns();
   }
 
@@ -166,7 +173,8 @@ class Matrix {
     const last = pos.length - 1;
     pos.forEach((cy, i) =>
       pos.forEach((cx, j) => {
-        if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0)) return;
+        if ((i === 0 && j === 0) || (i === 0 && j === last) || (i === last && j === 0))
+          return;
         for (let dy = -2; dy <= 2; dy++)
           for (let dx = -2; dx <= 2; dx++)
             this.setFn(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
@@ -240,14 +248,30 @@ class Matrix {
       for (let x = 0; x < this.size; x++) {
         let invert: boolean;
         switch (mask) {
-          case 0: invert = (x + y) % 2 === 0; break;
-          case 1: invert = y % 2 === 0; break;
-          case 2: invert = x % 3 === 0; break;
-          case 3: invert = (x + y) % 3 === 0; break;
-          case 4: invert = (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; break;
-          case 5: invert = ((x * y) % 2) + ((x * y) % 3) === 0; break;
-          case 6: invert = (((x * y) % 2) + ((x * y) % 3)) % 2 === 0; break;
-          default: invert = (((x + y) % 2) + ((x * y) % 3)) % 2 === 0; break;
+          case 0:
+            invert = (x + y) % 2 === 0;
+            break;
+          case 1:
+            invert = y % 2 === 0;
+            break;
+          case 2:
+            invert = x % 3 === 0;
+            break;
+          case 3:
+            invert = (x + y) % 3 === 0;
+            break;
+          case 4:
+            invert = (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0;
+            break;
+          case 5:
+            invert = ((x * y) % 2) + ((x * y) % 3) === 0;
+            break;
+          case 6:
+            invert = (((x * y) % 2) + ((x * y) % 3)) % 2 === 0;
+            break;
+          default:
+            invert = (((x + y) % 2) + ((x * y) % 3)) % 2 === 0;
+            break;
         }
         if (!this.fn[y]![x] && invert) this.modules[y]![x] = !this.modules[y]![x];
       }
@@ -272,7 +296,8 @@ class Matrix {
       // finder-like 1:1:3:1:1 with four light modules on either side
       const text = Array.from({ length: n }, (_, i) => (get(i) ? "1" : "0")).join("");
       for (const pat of ["00001011101", "10111010000"]) {
-        for (let at = text.indexOf(pat); at !== -1; at = text.indexOf(pat, at + 1)) score += 40;
+        for (let at = text.indexOf(pat); at !== -1; at = text.indexOf(pat, at + 1))
+          score += 40;
       }
       return score;
     };
@@ -281,7 +306,8 @@ class Matrix {
     for (let y = 0; y < n - 1; y++)
       for (let x = 0; x < n - 1; x++) {
         const c = m[y]![x]!;
-        if (c === m[y]![x + 1] && c === m[y + 1]![x] && c === m[y + 1]![x + 1]) result += 3;
+        if (c === m[y]![x + 1] && c === m[y + 1]![x] && c === m[y + 1]![x + 1])
+          result += 3;
       }
     let dark = 0;
     for (const row of m) for (const c of row) if (c) dark++;
@@ -323,7 +349,10 @@ export function encodeQr(text: string): boolean[][] {
 }
 
 /** A standalone SVG string (dark modules as one path) with a 4-module quiet zone. */
-export function qrSvg(text: string, { scale = 6, quiet = 4 }: { scale?: number; quiet?: number } = {}): string {
+export function qrSvg(
+  text: string,
+  { scale = 6, quiet = 4 }: { scale?: number; quiet?: number } = {},
+): string {
   const matrix = encodeQr(text);
   const n = matrix.length;
   const total = n + quiet * 2;

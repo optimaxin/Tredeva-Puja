@@ -37,7 +37,11 @@ export function Tabs<K extends string>({
 
   return (
     <div className="flex flex-col gap-6">
-      <div role="tablist" aria-label={label} className="-mx-1 flex min-w-0 gap-2 overflow-x-auto border-b border-ctx-line px-1">
+      <div
+        role="tablist"
+        aria-label={label}
+        className="-mx-1 flex min-w-0 gap-2 overflow-x-auto border-b border-ctx-line px-1"
+      >
         {tabs.map((tab, i) => {
           const selected = tab.key === current.key;
           return (
@@ -52,7 +56,7 @@ export function Tabs<K extends string>({
               onClick={() => setActive(tab.key)}
               onKeyDown={(e) => onKey(e, i)}
               className={cn(
-                "-mb-px flex min-h-11 items-center whitespace-nowrap border-b-2 px-4 font-ui text-base font-medium transition-colors duration-200",
+                "-mb-px flex min-h-11 items-center border-b-2 px-4 font-ui text-base font-medium whitespace-nowrap transition-colors duration-200",
                 selected
                   ? "border-ctx-accent text-ctx-heading"
                   : "border-transparent text-ctx-body hover:text-ctx-heading",
@@ -63,7 +67,11 @@ export function Tabs<K extends string>({
           );
         })}
       </div>
-      <div role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${current.key}`}>
+      <div
+        role="tabpanel"
+        id={`${base}-panel`}
+        aria-labelledby={`${base}-tab-${current.key}`}
+      >
         {current.render()}
       </div>
     </div>

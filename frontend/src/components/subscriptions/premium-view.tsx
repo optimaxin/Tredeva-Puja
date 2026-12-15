@@ -112,7 +112,8 @@ export function PremiumView({
           contact: me?.phone ?? undefined,
         },
       });
-      if (result.kind === "closed") return setFlow({ step: "closed", failure: result.failure });
+      if (result.kind === "closed")
+        return setFlow({ step: "closed", failure: result.failure });
       setFlow({ step: "confirming" });
       const outcome = await poll({ me: () => api.me(), signal: aborted.current });
       if (outcome.kind === "premium") {
@@ -134,7 +135,10 @@ export function PremiumView({
       <ul className="grid gap-3 sm:grid-cols-2" aria-label={t("perksLabel")}>
         {PERK_KEYS.map((k) => (
           <li key={k} className="flex items-start gap-3 type-body text-ctx-body">
-            <CheckIcon aria-hidden="true" className="mt-1 size-5 shrink-0 text-ctx-accent" />
+            <CheckIcon
+              aria-hidden="true"
+              className="mt-1 size-5 shrink-0 text-ctx-accent"
+            />
             {t(`perks.${k}`)}
           </li>
         ))}
@@ -180,7 +184,8 @@ export function PremiumView({
         ) : null}
         {flow.step === "error" ? (
           <ErrorNotice>
-            {isIdentityApiError(flow.error) && flow.error.code === "SUBSCRIPTION_EXISTS" ? (
+            {isIdentityApiError(flow.error) &&
+            flow.error.code === "SUBSCRIPTION_EXISTS" ? (
               <>
                 {describe(flow.error)}{" "}
                 <Link href="/account/subscription" className="underline">
@@ -255,7 +260,10 @@ function PlanCard({
   const yearly = plan.period === "yearly";
   return (
     <Card
-      className={cn("flex flex-col gap-4", featured && "border-gold/60 shadow-card-hover")}
+      className={cn(
+        "flex flex-col gap-4",
+        featured && "border-gold/60 shadow-card-hover",
+      )}
       data-testid={`plan-${plan.period}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -298,7 +306,11 @@ function PlanCard({
           {t("choose")}
         </Button>
       ) : (
-        <Button asChild variant={featured ? "primary-light" : "secondary-light"} className="mt-auto w-full">
+        <Button
+          asChild
+          variant={featured ? "primary-light" : "secondary-light"}
+          className="mt-auto w-full"
+        >
           <Link href={signInHref("/premium")}>{t("signIn")}</Link>
         </Button>
       )}

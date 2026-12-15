@@ -14,7 +14,8 @@ export const TAX_NOTES_MAX = 1000;
 export const MAX_GST_BPS = 5000;
 
 /** Is the optional text within its limit once trimmed (blank is fine: it is left out)? */
-export const textWithinLimit = (text: string, max: number): boolean => text.trim().length <= max;
+export const textWithinLimit = (text: string, max: number): boolean =>
+  text.trim().length <= max;
 
 /** "18" -> 1800; null when it is not a percentage from 0 to 50 with at most two decimals. */
 export function gstPercentToBps(text: string): number | null {

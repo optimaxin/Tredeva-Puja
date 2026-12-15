@@ -49,7 +49,9 @@ export function LoyaltyView({ api = rewardsApi }: { api?: Pick<RewardsApi, "loya
                     <p className="type-label text-ctx-heading">
                       {labelOr(t, `reasons.${e.reason}`, e.reason)}
                     </p>
-                    <p className="type-body-sm text-ctx-muted">{formatDateTimeIst(e.createdAt, locale)}</p>
+                    <p className="type-body-sm text-ctx-muted">
+                      {formatDateTimeIst(e.createdAt, locale)}
+                    </p>
                   </div>
                   <Badge variant={e.points >= 0 ? "success" : "warning"}>
                     {e.points >= 0 ? "+" : "−"}

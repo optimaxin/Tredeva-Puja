@@ -2,7 +2,11 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { ErrorNotice, SuccessNotice, useIdentityErrorMessage } from "@/components/account/feedback";
+import {
+  ErrorNotice,
+  SuccessNotice,
+  useIdentityErrorMessage,
+} from "@/components/account/feedback";
 import { labelOr, UUID_RE } from "@/components/phase9/labels";
 import { ListFrame } from "@/components/phase9/list-frame";
 import { usePagedList } from "@/components/phase9/use-paged-list";
@@ -47,7 +51,9 @@ function KitForm({
   const [sku, setSku] = useState(kit?.sku ?? "");
   const [nameEn, setNameEn] = useState(kit?.nameEn ?? "");
   const [nameHi, setNameHi] = useState(kit?.nameHi ?? "");
-  const [price, setPrice] = useState(kit?.pricePaise != null ? paiseToRupeeText(kit.pricePaise) : "");
+  const [price, setPrice] = useState(
+    kit?.pricePaise != null ? paiseToRupeeText(kit.pricePaise) : "",
+  );
   const [items, setItems] = useState<ItemDraft[]>(
     kit ? kit.items.map((i) => ({ ...i, qty: String(i.qty) })) : [emptyItem()],
   );
@@ -56,11 +62,19 @@ function KitForm({
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const pricePaise = price.trim() === "" ? null : parseRupeesAllowZero(price, 100_000_000);
+  const pricePaise =
+    price.trim() === "" ? null : parseRupeesAllowZero(price, 100_000_000);
   const priceOk = price.trim() === "" || pricePaise !== null;
   const parsedItems = items.map((i) => ({ ...i, q: parseIntIn(i.qty, 1, 1000) }));
-  const itemsOk = parsedItems.every((i) => i.nameEn.trim() && i.nameHi.trim() && i.unit.trim() && i.q !== null);
-  const ok = sku.trim() !== "" && nameEn.trim() !== "" && nameHi.trim() !== "" && priceOk && itemsOk;
+  const itemsOk = parsedItems.every(
+    (i) => i.nameEn.trim() && i.nameHi.trim() && i.unit.trim() && i.q !== null,
+  );
+  const ok =
+    sku.trim() !== "" &&
+    nameEn.trim() !== "" &&
+    nameHi.trim() !== "" &&
+    priceOk &&
+    itemsOk;
 
   const setItem = (n: number, patch: Partial<ItemDraft>) =>
     setItems((cur) => cur.map((it, i) => (i === n ? { ...it, ...patch } : it)));
@@ -104,37 +118,124 @@ function KitForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2" data-testid="kit-form">
-      <Field label={t("sku")} error={shown && !sku.trim() ? t("problem.required") : undefined} required>
-        {(p) => <Input {...p} maxLength={40} value={sku} onChange={(e) => setSku(e.target.value)} />}
+    <form
+      onSubmit={submit}
+      noValidate
+      className="grid gap-4 sm:grid-cols-2"
+      data-testid="kit-form"
+    >
+      <Field
+        label={t("sku")}
+        error={shown && !sku.trim() ? t("problem.required") : undefined}
+        required
+      >
+        {(p) => (
+          <Input
+            {...p}
+            maxLength={40}
+            value={sku}
+            onChange={(e) => setSku(e.target.value)}
+          />
+        )}
       </Field>
-      <Field label={t("price")} hint={t("priceHint")} error={shown && !priceOk ? t("problem.price") : undefined}>
-        {(p) => <Input {...p} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />}
+      <Field
+        label={t("price")}
+        hint={t("priceHint")}
+        error={shown && !priceOk ? t("problem.price") : undefined}
+      >
+        {(p) => (
+          <Input
+            {...p}
+            inputMode="decimal"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+          />
+        )}
       </Field>
-      <Field label={t("nameEn")} error={shown && !nameEn.trim() ? t("problem.required") : undefined} required>
-        {(p) => <Input {...p} maxLength={120} value={nameEn} onChange={(e) => setNameEn(e.target.value)} />}
+      <Field
+        label={t("nameEn")}
+        error={shown && !nameEn.trim() ? t("problem.required") : undefined}
+        required
+      >
+        {(p) => (
+          <Input
+            {...p}
+            maxLength={120}
+            value={nameEn}
+            onChange={(e) => setNameEn(e.target.value)}
+          />
+        )}
       </Field>
-      <Field label={t("nameHi")} error={shown && !nameHi.trim() ? t("problem.required") : undefined} required>
-        {(p) => <Input {...p} maxLength={120} value={nameHi} onChange={(e) => setNameHi(e.target.value)} />}
+      <Field
+        label={t("nameHi")}
+        error={shown && !nameHi.trim() ? t("problem.required") : undefined}
+        required
+      >
+        {(p) => (
+          <Input
+            {...p}
+            maxLength={120}
+            value={nameHi}
+            onChange={(e) => setNameHi(e.target.value)}
+          />
+        )}
       </Field>
       <fieldset className="flex flex-col gap-3 sm:col-span-2">
         <legend className="mb-2 type-label text-ctx-heading">{t("items")}</legend>
         {items.map((it, n) => (
-          <div key={n} className="grid gap-3 rounded-lg border border-ctx-line p-3 sm:grid-cols-4" role="group" aria-label={t("itemN", { n: n + 1 })}>
+          <div
+            key={n}
+            className="grid gap-3 rounded-lg border border-ctx-line p-3 sm:grid-cols-4"
+            role="group"
+            aria-label={t("itemN", { n: n + 1 })}
+          >
             <Field label={t("itemEn")}>
-              {(p) => <Input {...p} maxLength={120} value={it.nameEn} onChange={(e) => setItem(n, { nameEn: e.target.value })} />}
+              {(p) => (
+                <Input
+                  {...p}
+                  maxLength={120}
+                  value={it.nameEn}
+                  onChange={(e) => setItem(n, { nameEn: e.target.value })}
+                />
+              )}
             </Field>
             <Field label={t("itemHi")}>
-              {(p) => <Input {...p} maxLength={120} value={it.nameHi} onChange={(e) => setItem(n, { nameHi: e.target.value })} />}
+              {(p) => (
+                <Input
+                  {...p}
+                  maxLength={120}
+                  value={it.nameHi}
+                  onChange={(e) => setItem(n, { nameHi: e.target.value })}
+                />
+              )}
             </Field>
             <Field label={t("qty")}>
-              {(p) => <Input {...p} inputMode="numeric" value={it.qty} onChange={(e) => setItem(n, { qty: e.target.value })} />}
+              {(p) => (
+                <Input
+                  {...p}
+                  inputMode="numeric"
+                  value={it.qty}
+                  onChange={(e) => setItem(n, { qty: e.target.value })}
+                />
+              )}
             </Field>
             <Field label={t("unit")}>
-              {(p) => <Input {...p} maxLength={24} value={it.unit} onChange={(e) => setItem(n, { unit: e.target.value })} />}
+              {(p) => (
+                <Input
+                  {...p}
+                  maxLength={24}
+                  value={it.unit}
+                  onChange={(e) => setItem(n, { unit: e.target.value })}
+                />
+              )}
             </Field>
             <div className="sm:col-span-4">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setItems((cur) => cur.filter((_, i) => i !== n))}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setItems((cur) => cur.filter((_, i) => i !== n))}
+              >
                 {t("removeItem", { n: n + 1 })}
               </Button>
             </div>
@@ -146,7 +247,12 @@ function KitForm({
           </p>
         ) : null}
         <div>
-          <Button type="button" variant="secondary-light" size="sm" onClick={() => setItems((cur) => [...cur, emptyItem()])}>
+          <Button
+            type="button"
+            variant="secondary-light"
+            size="sm"
+            onClick={() => setItems((cur) => [...cur, emptyItem()])}
+          >
             {t("addItem")}
           </Button>
         </div>
@@ -157,7 +263,13 @@ function KitForm({
         </div>
       ) : null}
       <div className="flex flex-wrap gap-3 sm:col-span-2">
-        <Button type="submit" variant="primary-light" size="sm" loading={busy} loadingLabel={t("saving")}>
+        <Button
+          type="submit"
+          variant="primary-light"
+          size="sm"
+          loading={busy}
+          loadingLabel={t("saving")}
+        >
           {kit ? t("save") : t("create")}
         </Button>
         {onCancel ? (
@@ -173,7 +285,11 @@ function KitForm({
   );
 }
 
-const KIT_TONE: Record<KitStatus, "warning" | "success" | "neutral"> = { draft: "warning", active: "success", retired: "neutral" };
+const KIT_TONE: Record<KitStatus, "warning" | "success" | "neutral"> = {
+  draft: "warning",
+  active: "success",
+  retired: "neutral",
+};
 
 function LinkPuja({ kit, api }: { kit: Kit; api: Pick<AdminSamagriApi, "linkPuja"> }) {
   const t = useTranslations("adminSamagri.kits.link");
@@ -196,8 +312,14 @@ function LinkPuja({ kit, api }: { kit: Kit; api: Pick<AdminSamagriApi, "linkPuja
   }
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-ctx-line p-4">
-      <Field label={t("puja")} hint={t("hint")} error={shown && !ok ? t("problem") : undefined}>
-        {(p) => <Input {...p} value={pujaId} onChange={(e) => setPujaId(e.target.value)} />}
+      <Field
+        label={t("puja")}
+        hint={t("hint")}
+        error={shown && !ok ? t("problem") : undefined}
+      >
+        {(p) => (
+          <Input {...p} value={pujaId} onChange={(e) => setPujaId(e.target.value)} />
+        )}
       </Field>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary-light" size="sm" onClick={() => void run(kit.id)}>
@@ -213,7 +335,15 @@ function LinkPuja({ kit, api }: { kit: Kit; api: Pick<AdminSamagriApi, "linkPuja
   );
 }
 
-function KitCard({ kit, api, reload }: { kit: Kit; api: Pick<AdminSamagriApi, "updateKit" | "linkPuja" | "createKit">; reload: () => void }) {
+function KitCard({
+  kit,
+  api,
+  reload,
+}: {
+  kit: Kit;
+  api: Pick<AdminSamagriApi, "updateKit" | "linkPuja" | "createKit">;
+  reload: () => void;
+}) {
   const t = useTranslations("adminSamagri.kits");
   const locale = useLocale();
   const describe = useIdentityErrorMessage();
@@ -234,7 +364,9 @@ function KitCard({ kit, api, reload }: { kit: Kit; api: Pick<AdminSamagriApi, "u
         <p className="type-label text-ctx-heading">
           {kit.sku} · {locale === "hi" ? kit.nameHi : kit.nameEn}
         </p>
-        <Badge variant={KIT_TONE[kit.status] ?? "neutral"}>{labelOr(t, `status.${kit.status}`, kit.status)}</Badge>
+        <Badge variant={KIT_TONE[kit.status] ?? "neutral"}>
+          {labelOr(t, `status.${kit.status}`, kit.status)}
+        </Badge>
       </div>
       <p className="type-body-sm text-ctx-body">
         {t("summary", { count: kit.items.length })}
@@ -242,7 +374,12 @@ function KitCard({ kit, api, reload }: { kit: Kit; api: Pick<AdminSamagriApi, "u
       </p>
       {error ? <ErrorNotice>{describe(error)}</ErrorNotice> : null}
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary-light" size="sm" aria-expanded={editing} onClick={() => setEditing((v) => !v)}>
+        <Button
+          variant="secondary-light"
+          size="sm"
+          aria-expanded={editing}
+          onClick={() => setEditing((v) => !v)}
+        >
           {editing ? t("closeEdit") : t("edit")}
         </Button>
         {KIT_STATUSES.filter((s) => s !== kit.status).map((s) => (
@@ -253,7 +390,12 @@ function KitCard({ kit, api, reload }: { kit: Kit; api: Pick<AdminSamagriApi, "u
       </div>
       {editing ? (
         <>
-          <KitForm kit={kit} api={api} onSaved={reload} onCancel={() => setEditing(false)} />
+          <KitForm
+            kit={kit}
+            api={api}
+            onSaved={reload}
+            onCancel={() => setEditing(false)}
+          />
           <LinkPuja kit={kit} api={api} />
         </>
       ) : null}
@@ -261,10 +403,16 @@ function KitCard({ kit, api, reload }: { kit: Kit; api: Pick<AdminSamagriApi, "u
   );
 }
 
-export function KitsTab({ api }: { api: Pick<AdminSamagriApi, "kits" | "createKit" | "updateKit" | "linkPuja"> }) {
+export function KitsTab({
+  api,
+}: {
+  api: Pick<AdminSamagriApi, "kits" | "createKit" | "updateKit" | "linkPuja">;
+}) {
   const t = useTranslations("adminSamagri.kits");
   const [status, setStatus] = useState<KitStatus | "">("");
-  const list = usePagedList<Kit>(status, (cursor) => api.kits({ status: status || undefined, cursor }));
+  const list = usePagedList<Kit>(status, (cursor) =>
+    api.kits({ status: status || undefined, cursor }),
+  );
   return (
     <div className="flex flex-col gap-6">
       <Card className="flex flex-col gap-3">
@@ -274,7 +422,11 @@ export function KitsTab({ api }: { api: Pick<AdminSamagriApi, "kits" | "createKi
       </Card>
       <Field label={t("filter")} className="max-w-xs">
         {(p) => (
-          <Select {...p} value={status} onChange={(e) => setStatus(e.target.value as KitStatus | "")}>
+          <Select
+            {...p}
+            value={status}
+            onChange={(e) => setStatus(e.target.value as KitStatus | "")}
+          >
             <option value="">{t("any")}</option>
             {KIT_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -336,7 +488,14 @@ function PointForm({
     e.preventDefault();
     setShown(true);
     if (!ok) return;
-    const body = { name: name.trim(), city: city.trim(), state, pincode: pincode.trim(), address: address.trim(), active };
+    const body = {
+      name: name.trim(),
+      city: city.trim(),
+      state,
+      pincode: pincode.trim(),
+      address: address.trim(),
+      active,
+    };
     setBusy(true);
     setError(null);
     try {
@@ -358,14 +517,45 @@ function PointForm({
     }
   }
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2" data-testid="point-form">
-      <Field label={t("name")} error={shown && !name.trim() ? t("problem.required") : undefined} required>
-        {(p) => <Input {...p} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />}
+    <form
+      onSubmit={submit}
+      noValidate
+      className="grid gap-4 sm:grid-cols-2"
+      data-testid="point-form"
+    >
+      <Field
+        label={t("name")}
+        error={shown && !name.trim() ? t("problem.required") : undefined}
+        required
+      >
+        {(p) => (
+          <Input
+            {...p}
+            maxLength={120}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        )}
       </Field>
-      <Field label={t("city")} error={shown && !city.trim() ? t("problem.required") : undefined} required>
-        {(p) => <Input {...p} maxLength={80} value={city} onChange={(e) => setCity(e.target.value)} />}
+      <Field
+        label={t("city")}
+        error={shown && !city.trim() ? t("problem.required") : undefined}
+        required
+      >
+        {(p) => (
+          <Input
+            {...p}
+            maxLength={80}
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+          />
+        )}
       </Field>
-      <Field label={t("state")} error={shown && !state ? t("problem.required") : undefined} required>
+      <Field
+        label={t("state")}
+        error={shown && !state ? t("problem.required") : undefined}
+        required
+      >
         {(p) => (
           <Select {...p} value={state} onChange={(e) => setState(e.target.value)}>
             <option value="">{t("chooseState")}</option>
@@ -377,14 +567,43 @@ function PointForm({
           </Select>
         )}
       </Field>
-      <Field label={t("pincode")} error={shown && !pinOk ? t("problem.pincode") : undefined} required>
-        {(p) => <Input {...p} inputMode="numeric" maxLength={6} value={pincode} onChange={(e) => setPincode(e.target.value)} />}
+      <Field
+        label={t("pincode")}
+        error={shown && !pinOk ? t("problem.pincode") : undefined}
+        required
+      >
+        {(p) => (
+          <Input
+            {...p}
+            inputMode="numeric"
+            maxLength={6}
+            value={pincode}
+            onChange={(e) => setPincode(e.target.value)}
+          />
+        )}
       </Field>
-      <Field label={t("address")} error={shown && !address.trim() ? t("problem.required") : undefined} required className="sm:col-span-2">
-        {(p) => <Input {...p} maxLength={500} value={address} onChange={(e) => setAddress(e.target.value)} />}
+      <Field
+        label={t("address")}
+        error={shown && !address.trim() ? t("problem.required") : undefined}
+        required
+        className="sm:col-span-2"
+      >
+        {(p) => (
+          <Input
+            {...p}
+            maxLength={500}
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+          />
+        )}
       </Field>
       <label className="flex min-h-11 items-center gap-3 type-body text-ctx-body sm:col-span-2">
-        <input type="checkbox" className="size-5" checked={active} onChange={(e) => setActive(e.target.checked)} />
+        <input
+          type="checkbox"
+          className="size-5"
+          checked={active}
+          onChange={(e) => setActive(e.target.checked)}
+        />
         {t("active")}
       </label>
       {error ? (
@@ -393,7 +612,13 @@ function PointForm({
         </div>
       ) : null}
       <div className="flex flex-wrap gap-3 sm:col-span-2">
-        <Button type="submit" variant="primary-light" size="sm" loading={busy} loadingLabel={t("saving")}>
+        <Button
+          type="submit"
+          variant="primary-light"
+          size="sm"
+          loading={busy}
+          loadingLabel={t("saving")}
+        >
           {point ? t("save") : t("create")}
         </Button>
         {onCancel ? (
@@ -406,9 +631,15 @@ function PointForm({
   );
 }
 
-export function PointsTab({ api }: { api: Pick<AdminSamagriApi, "pickupPoints" | "createPickupPoint" | "updatePickupPoint"> }) {
+export function PointsTab({
+  api,
+}: {
+  api: Pick<AdminSamagriApi, "pickupPoints" | "createPickupPoint" | "updatePickupPoint">;
+}) {
   const t = useTranslations("adminSamagri.points");
-  const list = usePagedList<PickupPoint>("points", (cursor) => api.pickupPoints({ cursor }));
+  const list = usePagedList<PickupPoint>("points", (cursor) =>
+    api.pickupPoints({ cursor }),
+  );
   const [editing, setEditing] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-6">
@@ -432,13 +663,20 @@ export function PointsTab({ api }: { api: Pick<AdminSamagriApi, "pickupPoints" |
                     <p className="type-label text-ctx-heading">
                       {p.name} · {p.city}
                     </p>
-                    <Badge variant={p.active ? "success" : "neutral"}>{p.active ? t("active") : t("inactive")}</Badge>
+                    <Badge variant={p.active ? "success" : "neutral"}>
+                      {p.active ? t("active") : t("inactive")}
+                    </Badge>
                   </div>
                   <p className="type-body-sm text-ctx-body">
                     {p.address}, {p.city}, {p.state} {p.pincode}
                   </p>
                   <div>
-                    <Button variant="secondary-light" size="sm" aria-expanded={editing === p.id} onClick={() => setEditing(editing === p.id ? null : p.id)}>
+                    <Button
+                      variant="secondary-light"
+                      size="sm"
+                      aria-expanded={editing === p.id}
+                      onClick={() => setEditing(editing === p.id ? null : p.id)}
+                    >
                       {t("edit")}
                     </Button>
                   </div>

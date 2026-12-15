@@ -1,8 +1,7 @@
-import type { L } from "@/content/sample/pages";
 import type { Locale } from "@/i18n/locales";
 
 /** Picks the text for the active locale from an { en, hi } pair. */
-export function pick(text: L, locale: Locale | string): string {
+export function pick(text: { en: string; hi: string }, locale: Locale | string): string {
   return locale === "hi" ? text.hi : text.en;
 }
 

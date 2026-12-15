@@ -64,7 +64,9 @@ export const SCOPE_PAY = "pay";
  * means the payment could not confirm the booking (cancelled, failed, ...): a full refund is queued.
  */
 async function confirmFake(deps: PayDeps, booking: BookingDetail): Promise<PayResult> {
-  const { outcome, booking: after } = await deps.api.fakeCapture({ bookingId: booking.id });
+  const { outcome, booking: after } = await deps.api.fakeCapture({
+    bookingId: booking.id,
+  });
   if (outcome === "refund_queued") return { kind: "refund-started", booking: after };
   return { kind: "paid", booking: after };
 }

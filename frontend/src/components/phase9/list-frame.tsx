@@ -2,7 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { ErrorNotice, ListSkeleton, useIdentityErrorMessage } from "@/components/account/feedback";
+import {
+  ErrorNotice,
+  ListSkeleton,
+  useIdentityErrorMessage,
+} from "@/components/account/feedback";
 import { Button } from "@/components/ui/button";
 import type { PagedState } from "./use-paged-list";
 

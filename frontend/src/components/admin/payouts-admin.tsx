@@ -2,11 +2,19 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback } from "react";
-import { ErrorNotice, ListSkeleton, useIdentityErrorMessage } from "@/components/account/feedback";
+import {
+  ErrorNotice,
+  ListSkeleton,
+  useIdentityErrorMessage,
+} from "@/components/account/feedback";
 import { useResource } from "@/components/account/use-resource";
 import { PlaceholderBanner } from "@/components/phase9/placeholder-banner";
 import { Tabs } from "@/components/phase9/tabs";
-import { adminPayoutsApi, type AdminPayoutsApi, type PayoutConfigAnswer } from "@/lib/api/payouts";
+import {
+  adminPayoutsApi,
+  type AdminPayoutsApi,
+  type PayoutConfigAnswer,
+} from "@/lib/api/payouts";
 import { BatchesTab } from "./payouts-batches";
 import { PayoutsConfigTab } from "./payouts-config";
 import { DeductionsTab, EarningsTab, LedgerTab, PayoutsTab } from "./payouts-lists";
@@ -57,11 +65,31 @@ export function PayoutsAdmin({ api = adminPayoutsApi }: { api?: Api }) {
       <Tabs
         label={t("tabs.label")}
         tabs={[
-          { key: "batches", label: t("tabs.batches"), render: () => <BatchesTab api={api} /> },
-          { key: "payouts", label: t("tabs.payouts"), render: () => <PayoutsTab api={api} /> },
-          { key: "earnings", label: t("tabs.earnings"), render: () => <EarningsTab api={api} /> },
-          { key: "deductions", label: t("tabs.deductions"), render: () => <DeductionsTab api={api} /> },
-          { key: "ledger", label: t("tabs.ledger"), render: () => <LedgerTab api={api} /> },
+          {
+            key: "batches",
+            label: t("tabs.batches"),
+            render: () => <BatchesTab api={api} />,
+          },
+          {
+            key: "payouts",
+            label: t("tabs.payouts"),
+            render: () => <PayoutsTab api={api} />,
+          },
+          {
+            key: "earnings",
+            label: t("tabs.earnings"),
+            render: () => <EarningsTab api={api} />,
+          },
+          {
+            key: "deductions",
+            label: t("tabs.deductions"),
+            render: () => <DeductionsTab api={api} />,
+          },
+          {
+            key: "ledger",
+            label: t("tabs.ledger"),
+            render: () => <LedgerTab api={api} />,
+          },
           {
             key: "config",
             label: t("tabs.config"),

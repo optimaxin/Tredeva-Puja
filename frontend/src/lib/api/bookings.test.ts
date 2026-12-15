@@ -245,7 +245,9 @@ describe("admin bookings API", () => {
     expect(await admin.bookings.refund("b 1", input, "key-1")).toEqual(created);
     await admin.bookings.refund("b1", input);
     expect(calls[0]!.method).toBe("POST");
-    expect(calls[0]!.url).toBe("https://api.example.test/api/v1/admin/bookings/b%201/refund");
+    expect(calls[0]!.url).toBe(
+      "https://api.example.test/api/v1/admin/bookings/b%201/refund",
+    );
     expect(await calls[0]!.json()).toEqual(input);
     expect(calls[0]!.headers.get("Idempotency-Key")).toBe("key-1");
     expect(calls[1]!.headers.get("Idempotency-Key")).toBeNull();

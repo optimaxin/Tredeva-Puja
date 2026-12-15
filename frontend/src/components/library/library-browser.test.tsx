@@ -38,7 +38,13 @@ beforeEach(() => {
 describe("LibraryBrowser", () => {
   it("renders the server page without fetching", () => {
     const api = makeApi();
-    renderWithIntl(<LibraryBrowser initial={{ items: [card("a"), card("b")], nextCursor: null }} {...options} api={api} />);
+    renderWithIntl(
+      <LibraryBrowser
+        initial={{ items: [card("a"), card("b")], nextCursor: null }}
+        {...options}
+        api={api}
+      />,
+    );
     expect(screen.getAllByRole("article")).toHaveLength(2);
     expect(api.list).not.toHaveBeenCalled();
   });
@@ -46,27 +52,49 @@ describe("LibraryBrowser", () => {
   it("fetches when the server had nothing, and shows the empty state", async () => {
     const api = makeApi({ items: [], nextCursor: null });
     renderWithIntl(<LibraryBrowser initial={null} {...options} api={api} />);
-    expect(await screen.findByTestId("library-empty")).toHaveTextContent("No videos are published yet");
+    expect(await screen.findByTestId("library-empty")).toHaveTextContent(
+      "No videos are published yet",
+    );
     expect(api.list).toHaveBeenCalledTimes(1);
   });
 
   it("filters call the API with the chosen params and write them to the URL", async () => {
     const api = makeApi({ items: [card("filtered")], nextCursor: null });
-    renderWithIntl(<LibraryBrowser initial={{ items: [card("a")], nextCursor: null }} {...options} api={api} />);
+    renderWithIntl(
+      <LibraryBrowser
+        initial={{ items: [card("a")], nextCursor: null }}
+        {...options}
+        api={api}
+      />,
+    );
     await userEvent.selectOptions(screen.getByLabelText("Deity"), "ganesha");
     await userEvent.click(screen.getByRole("button", { name: "Premium" }));
     await screen.findByText("Video filtered");
-    expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ deity: "ganesha", access: "premium", limit: 24 }));
+    expect(api.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ deity: "ganesha", access: "premium", limit: 24 }),
+    );
     expect(window.location.search).toContain("deity=ganesha");
     await userEvent.selectOptions(screen.getByLabelText("Difficulty"), "advanced");
-    await waitFor(() => expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ difficulty: "advanced", deity: "ganesha" })));
+    await waitFor(() =>
+      expect(api.list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ difficulty: "advanced", deity: "ganesha" }),
+      ),
+    );
   });
 
   it("search is debounced into the query and clear resets everything", async () => {
     const api = makeApi({ items: [card("found")], nextCursor: null });
-    renderWithIntl(<LibraryBrowser initial={{ items: [card("a")], nextCursor: null }} {...options} api={api} />);
+    renderWithIntl(
+      <LibraryBrowser
+        initial={{ items: [card("a")], nextCursor: null }}
+        {...options}
+        api={api}
+      />,
+    );
     await userEvent.type(screen.getByLabelText("Search videos"), "om");
-    await waitFor(() => expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ q: "om" })));
+    await waitFor(() =>
+      expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ q: "om" })),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     await waitFor(() => expect(window.location.search).toBe(""));
     expect(screen.getByText("Video a")).toBeInTheDocument();
@@ -75,14 +103,28 @@ describe("LibraryBrowser", () => {
   it("reads the filters from the URL on load", async () => {
     window.history.replaceState(null, "", "/library?festival=diwali");
     const api = makeApi({ items: [card("diwali-video")], nextCursor: null });
-    renderWithIntl(<LibraryBrowser initial={{ items: [card("a")], nextCursor: null }} {...options} api={api} />);
+    renderWithIntl(
+      <LibraryBrowser
+        initial={{ items: [card("a")], nextCursor: null }}
+        {...options}
+        api={api}
+      />,
+    );
     await screen.findByText("Video diwali-video");
-    expect(api.list).toHaveBeenCalledWith(expect.objectContaining({ festival: "diwali" }));
+    expect(api.list).toHaveBeenCalledWith(
+      expect.objectContaining({ festival: "diwali" }),
+    );
   });
 
   it("loads more with the cursor", async () => {
     const api = makeApi({ items: [card("c")], nextCursor: null });
-    renderWithIntl(<LibraryBrowser initial={{ items: [card("a")], nextCursor: "cur1" }} {...options} api={api} />);
+    renderWithIntl(
+      <LibraryBrowser
+        initial={{ items: [card("a")], nextCursor: "cur1" }}
+        {...options}
+        api={api}
+      />,
+    );
     await userEvent.click(screen.getByRole("button", { name: "Show more" }));
     await screen.findByText("Video c");
     expect(api.list).toHaveBeenCalledWith(expect.objectContaining({ cursor: "cur1" }));
@@ -99,7 +141,13 @@ describe("LibraryBrowser", () => {
         card("done", { progress: { positionMs: 600_000, completed: true } }),
       ],
     });
-    renderWithIntl(<LibraryBrowser initial={{ items: [card("a")], nextCursor: null }} {...options} api={api} />);
+    renderWithIntl(
+      <LibraryBrowser
+        initial={{ items: [card("a")], nextCursor: null }}
+        {...options}
+        api={api}
+      />,
+    );
     const row = await screen.findByTestId("continue-row");
     expect(within(row).getByText("Video half")).toBeInTheDocument();
     expect(within(row).queryByText("Video done")).not.toBeInTheDocument();
@@ -107,14 +155,29 @@ describe("LibraryBrowser", () => {
 
   it("does not ask for continue-watching when signed out", () => {
     const api = makeApi();
-    renderWithIntl(<LibraryBrowser initial={{ items: [card("a")], nextCursor: null }} {...options} api={api} />);
+    renderWithIntl(
+      <LibraryBrowser
+        initial={{ items: [card("a")], nextCursor: null }}
+        {...options}
+        api={api}
+      />,
+    );
     expect(api.continueWatching).not.toHaveBeenCalled();
     expect(screen.queryByTestId("continue-row")).not.toBeInTheDocument();
   });
 
   it("cards link to the detail page and mark premium", () => {
-    renderWithIntl(<LibraryBrowser initial={{ items: [card("p", { access: "premium" })], nextCursor: null }} {...options} api={makeApi()} />);
-    expect(screen.getByRole("link", { name: "Video p" })).toHaveAttribute("href", "/library/p");
+    renderWithIntl(
+      <LibraryBrowser
+        initial={{ items: [card("p", { access: "premium" })], nextCursor: null }}
+        {...options}
+        api={makeApi()}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Video p" })).toHaveAttribute(
+      "href",
+      "/library/p",
+    );
     expect(screen.getByText("Premium", { selector: "span" })).toBeInTheDocument();
   });
 });

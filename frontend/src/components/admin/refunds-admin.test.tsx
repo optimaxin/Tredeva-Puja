@@ -127,7 +127,9 @@ describe("RefundsAdmin", () => {
     const api = setup();
     await screen.findByTestId("refund-r1");
     await user.selectOptions(screen.getByLabelText("Status"), "");
-    await waitFor(() => expect(api.refunds.list).toHaveBeenLastCalledWith({ status: undefined }));
+    await waitFor(() =>
+      expect(api.refunds.list).toHaveBeenLastCalledWith({ status: undefined }),
+    );
   });
 
   it("says so when no refund has the chosen status", async () => {
@@ -176,13 +178,16 @@ describe("RefundsAdmin", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(text);
   });
 
-  it.each([404, 501])("shows a calm 'not available' note when the API answers %i", async (status) => {
-    renderWithIntl(<RefundsAdmin api={failing(status) as never} />);
-    expect(await screen.findByTestId("refunds-not-built")).toHaveTextContent(
-      "Refunds aren’t available on this server",
-    );
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
+  it.each([404, 501])(
+    "shows a calm 'not available' note when the API answers %i",
+    async (status) => {
+      renderWithIntl(<RefundsAdmin api={failing(status) as never} />);
+      expect(await screen.findByTestId("refunds-not-built")).toHaveTextContent(
+        "Refunds aren’t available on this server",
+      );
+      expect(screen.queryByRole("alert")).toBeNull();
+    },
+  );
 
   it("other load failures still show the error with a retry", async () => {
     renderWithIntl(<RefundsAdmin api={failing(500, "SERVER_ERROR") as never} />);

@@ -119,13 +119,17 @@ describe("BookingDetailView", () => {
 
   it("shows INVOICE_NOT_AVAILABLE as copy when the download fails", async () => {
     const user = userEvent.setup();
-    const api = makeApi(detail({ invoiceAvailable: true, invoiceUrl: "/bookings/b1/invoice" }));
+    const api = makeApi(
+      detail({ invoiceAvailable: true, invoiceUrl: "/bookings/b1/invoice" }),
+    );
     api.invoice.mockRejectedValue(
       new IdentityApiError({ status: 404, code: "INVOICE_NOT_AVAILABLE", message: "x" }),
     );
     renderWithIntl(<BookingDetailView id="b1" api={api} />);
     await user.click(await screen.findByRole("button", { name: "Download invoice" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("The invoice is not ready yet.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The invoice is not ready yet.",
+    );
   });
 
   it("labels every refund status in English and Hindi", async () => {
@@ -315,8 +319,20 @@ describe("BookingDetailView: live status polling", () => {
       createdAt: "2026-11-26T05:00:00.000Z",
     });
     const unconfirmedEvents = [
-      { event: "created", fromStatus: null, toStatus: "created", at: "2026-11-25T05:00:00.000Z", reason: null },
-      { event: "payment_pending", fromStatus: "created", toStatus: "payment_pending", at: "2026-11-25T05:01:00.000Z", reason: null },
+      {
+        event: "created",
+        fromStatus: null,
+        toStatus: "created",
+        at: "2026-11-25T05:00:00.000Z",
+        reason: null,
+      },
+      {
+        event: "payment_pending",
+        fromStatus: "created",
+        toStatus: "payment_pending",
+        at: "2026-11-25T05:01:00.000Z",
+        reason: null,
+      },
     ];
 
     it.each(["payment_pending", "cancelled", "failed"] as const)(
@@ -340,10 +356,9 @@ describe("BookingDetailView: live status polling", () => {
         expect(banner).toHaveTextContent(
           "Your payment could not confirm this booking. A full refund has been started and will reach your account in 5-7 working days. You can book again.",
         );
-        expect(within(banner).getByRole("link", { name: "Back to the puja" })).toHaveAttribute(
-          "href",
-          "/pujas/ganesh-puja",
-        );
+        expect(
+          within(banner).getByRole("link", { name: "Back to the puja" }),
+        ).toHaveAttribute("href", "/pujas/ganesh-puja");
         expect(screen.queryByText(/has not been completed/)).toBeNull();
       },
     );
@@ -353,7 +368,11 @@ describe("BookingDetailView: live status polling", () => {
         <BookingDetailView
           id="b1"
           api={makeApi(
-            detail({ status: "cancelled", canCancel: false, refunds: [refund("requested")] }),
+            detail({
+              status: "cancelled",
+              canCancel: false,
+              refunds: [refund("requested")],
+            }),
           )}
         />,
       );
@@ -367,14 +386,23 @@ describe("BookingDetailView: live status polling", () => {
         <BookingDetailView
           id="b1"
           api={makeApi(
-            detail({ status: "cancelled", canCancel: false, refunds: [refund("processed")] }),
+            detail({
+              status: "cancelled",
+              canCancel: false,
+              refunds: [refund("processed")],
+            }),
           )}
         />,
       );
       await screen.findByTestId("refund-list");
       expect(screen.queryByTestId("refund-notice")).toBeNull();
       unmount();
-      renderWithIntl(<BookingDetailView id="b1" api={makeApi(detail({ refunds: [refund("processing")] }))} />);
+      renderWithIntl(
+        <BookingDetailView
+          id="b1"
+          api={makeApi(detail({ refunds: [refund("processing")] }))}
+        />,
+      );
       await screen.findByTestId("refund-list");
       expect(screen.queryByTestId("refund-notice")).toBeNull();
     });
@@ -383,7 +411,9 @@ describe("BookingDetailView: live status polling", () => {
 
 describe("BookingDetailView: Phase 6 live additions", () => {
   const conversation = () => ({
-    messages: vi.fn().mockResolvedValue({ items: [], nextCursor: null, open: true, closesAt: null }),
+    messages: vi
+      .fn()
+      .mockResolvedValue({ items: [], nextCursor: null, open: true, closesAt: null }),
     send: vi.fn(),
     callToken: vi.fn(),
   });
@@ -425,7 +455,9 @@ describe("BookingDetailView: Phase 6 live additions", () => {
         tracking: { enabled: true, lastPoint: null, etaMinutes: 14 },
       }),
     );
-    expect(await screen.findByTestId("tracking-panel")).toHaveTextContent("About 14 minutes away");
+    expect(await screen.findByTestId("tracking-panel")).toHaveTextContent(
+      "About 14 minutes away",
+    );
   });
 
   it("shows no tracking panel before the pandit leaves", async () => {

@@ -87,11 +87,14 @@ describe("Phase 8 messages", () => {
       expect(flatHi[key], `hi is missing ${key}`).toBeTruthy();
       expect(placeholders(flatHi[key]!), key).toEqual(placeholders(flatEn[key]!));
     }
-    for (const key of Object.keys(flatHi).filter(owned)) expect(flatEn[key], `en is missing ${key}`).toBeTruthy();
+    for (const key of Object.keys(flatHi).filter(owned))
+      expect(flatEn[key], `en is missing ${key}`).toBeTruthy();
   });
 
   it("Hindi strings are not just copies of the English", () => {
-    const same = keys.filter((k) => flatHi[k] === flatEn[k] && /[a-z]{4}/i.test(flatEn[k]!));
+    const same = keys.filter(
+      (k) => flatHi[k] === flatEn[k] && /[a-z]{4}/i.test(flatEn[k]!),
+    );
     // Proper names and technical words may match (MP4, Razorpay, ...); prose must not.
     expect(same.filter((k) => flatEn[k]!.split(" ").length > 3)).toEqual([]);
   });

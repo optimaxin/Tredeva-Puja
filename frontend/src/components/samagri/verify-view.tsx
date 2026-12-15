@@ -3,10 +3,19 @@
 import { ShieldCheckIcon, ShieldXIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback } from "react";
-import { ErrorNotice, ListSkeleton, useIdentityErrorMessage } from "@/components/account/feedback";
+import {
+  ErrorNotice,
+  ListSkeleton,
+  useIdentityErrorMessage,
+} from "@/components/account/feedback";
 import { useResource } from "@/components/account/use-resource";
 import { Card } from "@/components/ui/card";
-import { parseKitPayload, verifyApi, type VerifyApi, type VerifyResult } from "@/lib/api/samagri";
+import {
+  parseKitPayload,
+  verifyApi,
+  type VerifyApi,
+  type VerifyResult,
+} from "@/lib/api/samagri";
 import { formatDate } from "@/components/pandit/format";
 import { pickText } from "@/lib/catalog/format";
 
@@ -14,7 +23,13 @@ import { pickText } from "@/lib/catalog/format";
  * /verify/[code]: anyone who scans the QR on a kit sees whether it is a genuine Tredeva kit. The
  * answer is VALID with the kit contents, or one neutral "not valid" answer (never why).
  */
-export function VerifyView({ code, api = verifyApi }: { code: string; api?: Pick<VerifyApi, "verify"> }) {
+export function VerifyView({
+  code,
+  api = verifyApi,
+}: {
+  code: string;
+  api?: Pick<VerifyApi, "verify">;
+}) {
   const t = useTranslations("verify");
   const locale = useLocale();
   const describe = useIdentityErrorMessage();
@@ -48,11 +63,18 @@ export function VerifyView({ code, api = verifyApi }: { code: string; api?: Pick
         {t("valid.title")}
       </h2>
       <p className="type-body text-ctx-body">{t("valid.body")}</p>
-      <p className="type-h3 text-ctx-heading">{pickText(kit.nameEn, kit.nameHi, locale)}</p>
-      <ul className="flex flex-col gap-1 type-body-sm text-ctx-body" aria-label={t("items")}>
+      <p className="type-h3 text-ctx-heading">
+        {pickText(kit.nameEn, kit.nameHi, locale)}
+      </p>
+      <ul
+        className="flex flex-col gap-1 type-body-sm text-ctx-body"
+        aria-label={t("items")}
+      >
         {kit.items.map((i, n) => (
           <li key={`${i.nameEn}-${n}`} className="flex justify-between gap-3">
-            <span className="min-w-0 [overflow-wrap:anywhere]">{pickText(i.nameEn, i.nameHi, locale)}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              {pickText(i.nameEn, i.nameHi, locale)}
+            </span>
             <span className="text-ctx-muted">
               {i.qty} {i.unit}
             </span>

@@ -264,7 +264,7 @@ describe("runPayment: fake provider (keyId rzp_fake_dev_key)", () => {
     });
   });
 
-  it("the old keyId \"fake\" is a real order now", async () => {
+  it('the old keyId "fake" is a real order now', async () => {
     const { deps, api, checkout } = setup();
     api.pay.mockResolvedValueOnce(order({ keyId: "fake" }));
     await runPayment(deps, input, null);

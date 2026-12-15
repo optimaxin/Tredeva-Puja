@@ -41,7 +41,10 @@ describe("visibleNavItems", () => {
 
   it("library, subscriptions and live sessions follow their own permissions", () => {
     expect(keys(["staff"], ["library.manage"])).toEqual(["dashboard", "library"]);
-    expect(keys(["staff"], ["subscriptions.manage"])).toEqual(["dashboard", "subscriptions"]);
+    expect(keys(["staff"], ["subscriptions.manage"])).toEqual([
+      "dashboard",
+      "subscriptions",
+    ]);
     expect(keys(["staff"], ["library.manage"])).not.toContain("subscriptions");
     expect(navItemForPath("/admin/library/abc")?.key).toBe("library");
     expect(navItemForPath("/admin/subscriptions/abc")?.key).toBe("subscriptions");
@@ -49,7 +52,11 @@ describe("visibleNavItems", () => {
   });
 
   it("reviews, payouts, rewards and samagri follow their own permissions", () => {
-    expect(keys(["staff"], ["reviews.manage"])).toEqual(["dashboard", "reviews", "reviewCalls"]);
+    expect(keys(["staff"], ["reviews.manage"])).toEqual([
+      "dashboard",
+      "reviews",
+      "reviewCalls",
+    ]);
     expect(keys(["staff"], ["payouts.manage"])).toEqual(["dashboard", "payouts"]);
     expect(keys(["staff"], ["rewards.manage"])).toEqual(["dashboard", "rewards"]);
     expect(keys(["staff"], ["samagri.manage"])).toEqual(["dashboard", "samagri"]);

@@ -4,7 +4,9 @@ import { adminAddressText, refundableSummary, shortId } from "./admin-view";
 
 describe("adminAddressText", () => {
   it("drops the [hidden] street lines the backend sends and keeps city, state and pincode", () => {
-    expect(adminAddressText(adminDetail().address)).toBe("Varanasi, Uttar Pradesh 221001");
+    expect(adminAddressText(adminDetail().address)).toBe(
+      "Varanasi, Uttar Pradesh 221001",
+    );
   });
 
   it("keeps real lines when they are present", () => {
@@ -40,7 +42,11 @@ describe("refundableSummary", () => {
   it("ignores failed and rejected refunds and unpaid attempts", () => {
     expect(
       refundableSummary(
-        [...paid, { status: "failed", amountPaise: 999 }, { status: "created", amountPaise: 5 }],
+        [
+          ...paid,
+          { status: "failed", amountPaise: 999 },
+          { status: "created", amountPaise: 5 },
+        ],
         [
           { status: "failed", amountPaise: 40000 },
           { status: "rejected", amountPaise: 10000 },

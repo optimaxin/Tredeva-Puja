@@ -2,7 +2,12 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useRef, useState } from "react";
-import { ErrorNotice, ListSkeleton, SuccessNotice, useIdentityErrorMessage } from "@/components/account/feedback";
+import {
+  ErrorNotice,
+  ListSkeleton,
+  SuccessNotice,
+  useIdentityErrorMessage,
+} from "@/components/account/feedback";
 import { useResource } from "@/components/account/use-resource";
 import { labelOr, UUID_RE } from "@/components/phase9/labels";
 import { ListFrame } from "@/components/phase9/list-frame";
@@ -33,7 +38,15 @@ type Api = Pick<
   "tiers" | "updateTier" | "config" | "saveConfig" | "referrals" | "adjust" | "userLedger"
 >;
 
-function TierRow({ tier, api, onSaved }: { tier: AdminTier; api: Pick<AdminRewardsApi, "updateTier">; onSaved: () => void }) {
+function TierRow({
+  tier,
+  api,
+  onSaved,
+}: {
+  tier: AdminTier;
+  api: Pick<AdminRewardsApi, "updateTier">;
+  onSaved: () => void;
+}) {
   const t = useTranslations("adminRewards.tiers");
   const describe = useIdentityErrorMessage();
   const [threshold, setThreshold] = useState(String(tier.threshold));
@@ -50,7 +63,8 @@ function TierRow({ tier, api, onSaved }: { tier: AdminTier; api: Pick<AdminRewar
 
   const th = parseIntIn(threshold, 1, 100_000);
   const bonusPaise = parseRupeesAllowZero(bonus, 100_000_000);
-  const ok = th !== null && bonusPaise !== null && nameEn.trim() !== "" && nameHi.trim() !== "";
+  const ok =
+    th !== null && bonusPaise !== null && nameEn.trim() !== "" && nameHi.trim() !== "";
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -81,30 +95,102 @@ function TierRow({ tier, api, onSaved }: { tier: AdminTier; api: Pick<AdminRewar
   return (
     <Card className="flex flex-col gap-3" data-testid={`tier-${tier.id}`}>
       <form onSubmit={save} noValidate className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("threshold")} error={shown && th === null ? t("problem") : undefined} required>
-          {(p) => <Input {...p} inputMode="numeric" value={threshold} onChange={(e) => setThreshold(e.target.value)} />}
+        <Field
+          label={t("threshold")}
+          error={shown && th === null ? t("problem") : undefined}
+          required
+        >
+          {(p) => (
+            <Input
+              {...p}
+              inputMode="numeric"
+              value={threshold}
+              onChange={(e) => setThreshold(e.target.value)}
+            />
+          )}
         </Field>
-        <Field label={t("bonus")} hint={t("bonusHint")} error={shown && bonusPaise === null ? t("problem") : undefined} required>
-          {(p) => <Input {...p} inputMode="decimal" value={bonus} onChange={(e) => setBonus(e.target.value)} />}
+        <Field
+          label={t("bonus")}
+          hint={t("bonusHint")}
+          error={shown && bonusPaise === null ? t("problem") : undefined}
+          required
+        >
+          {(p) => (
+            <Input
+              {...p}
+              inputMode="decimal"
+              value={bonus}
+              onChange={(e) => setBonus(e.target.value)}
+            />
+          )}
         </Field>
-        <Field label={t("nameEn")} error={shown && !nameEn.trim() ? t("problem") : undefined} required>
-          {(p) => <Input {...p} maxLength={80} value={nameEn} onChange={(e) => setNameEn(e.target.value)} />}
+        <Field
+          label={t("nameEn")}
+          error={shown && !nameEn.trim() ? t("problem") : undefined}
+          required
+        >
+          {(p) => (
+            <Input
+              {...p}
+              maxLength={80}
+              value={nameEn}
+              onChange={(e) => setNameEn(e.target.value)}
+            />
+          )}
         </Field>
-        <Field label={t("nameHi")} error={shown && !nameHi.trim() ? t("problem") : undefined} required>
-          {(p) => <Input {...p} maxLength={80} value={nameHi} onChange={(e) => setNameHi(e.target.value)} />}
+        <Field
+          label={t("nameHi")}
+          error={shown && !nameHi.trim() ? t("problem") : undefined}
+          required
+        >
+          {(p) => (
+            <Input
+              {...p}
+              maxLength={80}
+              value={nameHi}
+              onChange={(e) => setNameHi(e.target.value)}
+            />
+          )}
         </Field>
         <Field label={t("perksEn")}>
-          {(p) => <Textarea {...p} rows={2} maxLength={1000} value={perksEn} onChange={(e) => setPerksEn(e.target.value)} />}
+          {(p) => (
+            <Textarea
+              {...p}
+              rows={2}
+              maxLength={1000}
+              value={perksEn}
+              onChange={(e) => setPerksEn(e.target.value)}
+            />
+          )}
         </Field>
         <Field label={t("perksHi")}>
-          {(p) => <Textarea {...p} rows={2} maxLength={1000} value={perksHi} onChange={(e) => setPerksHi(e.target.value)} />}
+          {(p) => (
+            <Textarea
+              {...p}
+              rows={2}
+              maxLength={1000}
+              value={perksHi}
+              onChange={(e) => setPerksHi(e.target.value)}
+            />
+          )}
         </Field>
         <label className="flex min-h-11 items-center gap-3 type-body text-ctx-body sm:col-span-2">
-          <input type="checkbox" className="size-5" checked={active} onChange={(e) => setActive(e.target.checked)} />
+          <input
+            type="checkbox"
+            className="size-5"
+            checked={active}
+            onChange={(e) => setActive(e.target.checked)}
+          />
           {t("active")}
         </label>
         <div className="sm:col-span-2">
-          <Button type="submit" variant="primary-light" size="sm" loading={busy} loadingLabel={t("saving")}>
+          <Button
+            type="submit"
+            variant="primary-light"
+            size="sm"
+            loading={busy}
+            loadingLabel={t("saving")}
+          >
             {t("save")}
           </Button>
         </div>
@@ -133,7 +219,11 @@ function TiersTab({ api }: { api: Pick<AdminRewardsApi, "tiers" | "updateTier"> 
       <ul className="flex flex-col gap-4" data-testid="tiers-list">
         {state.data.map((tier) => (
           <li key={tier.id}>
-            <TierRow tier={tier} api={api} onSaved={() => void refresh().catch(() => undefined)} />
+            <TierRow
+              tier={tier}
+              api={api}
+              onSaved={() => void refresh().catch(() => undefined)}
+            />
           </li>
         ))}
       </ul>
@@ -191,19 +281,50 @@ function ConfigTab({ api }: { api: Pick<AdminRewardsApi, "config" | "saveConfig"
 
   return (
     <div className="flex flex-col gap-6">
-      {state.data.isPlaceholder ? <PlaceholderBanner title={t("placeholderTitle")} body={t("placeholderBody")} /> : null}
+      {state.data.isPlaceholder ? (
+        <PlaceholderBanner title={t("placeholderTitle")} body={t("placeholderBody")} />
+      ) : null}
       <Card className="flex flex-col gap-4" data-testid="loyalty-config">
         <h2 className="type-h3 text-ctx-heading">{t("title")}</h2>
         <p className="type-body-sm text-ctx-body">{t("body")}</p>
         <form onSubmit={save} noValidate className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("rupeesPerPoint")} hint={t("rupeesHint")} error={shown && !pointsOk ? t("problem.rupees") : undefined} required>
-            {(p) => <Input {...p} inputMode="decimal" value={rupeeText} onChange={(e) => setRupees(e.target.value)} />}
+          <Field
+            label={t("rupeesPerPoint")}
+            hint={t("rupeesHint")}
+            error={shown && !pointsOk ? t("problem.rupees") : undefined}
+            required
+          >
+            {(p) => (
+              <Input
+                {...p}
+                inputMode="decimal"
+                value={rupeeText}
+                onChange={(e) => setRupees(e.target.value)}
+              />
+            )}
           </Field>
-          <Field label={t("referralPoints")} error={shown && referralPoints === null ? t("problem.points") : undefined} required>
-            {(p) => <Input {...p} inputMode="numeric" value={referralText} onChange={(e) => setReferral(e.target.value)} />}
+          <Field
+            label={t("referralPoints")}
+            error={shown && referralPoints === null ? t("problem.points") : undefined}
+            required
+          >
+            {(p) => (
+              <Input
+                {...p}
+                inputMode="numeric"
+                value={referralText}
+                onChange={(e) => setReferral(e.target.value)}
+              />
+            )}
           </Field>
           <div className="sm:col-span-2">
-            <Button type="submit" variant="primary-light" size="sm" loading={busy} loadingLabel={t("saving")}>
+            <Button
+              type="submit"
+              variant="primary-light"
+              size="sm"
+              loading={busy}
+              loadingLabel={t("saving")}
+            >
               {t("save")}
             </Button>
           </div>
@@ -213,7 +334,10 @@ function ConfigTab({ api }: { api: Pick<AdminRewardsApi, "config" | "saveConfig"
       </Card>
       <ul className="flex flex-col gap-2" data-testid="loyalty-versions">
         {state.data.versions.map((v) => (
-          <li key={v.version} className="flex flex-wrap items-center justify-between gap-2 type-body-sm text-ctx-body">
+          <li
+            key={v.version}
+            className="flex flex-wrap items-center justify-between gap-2 type-body-sm text-ctx-body"
+          >
             <span>
               {t("versionRow", {
                 version: v.version,
@@ -224,7 +348,9 @@ function ConfigTab({ api }: { api: Pick<AdminRewardsApi, "config" | "saveConfig"
             </span>
             <span className="flex gap-2">
               {v.isActive ? <Badge variant="success">{t("active")}</Badge> : null}
-              {v.isPlaceholder ? <Badge variant="warning">{t("placeholder")}</Badge> : null}
+              {v.isPlaceholder ? (
+                <Badge variant="warning">{t("placeholder")}</Badge>
+              ) : null}
             </span>
           </li>
         ))}
@@ -248,7 +374,11 @@ function ReferralsTab({ api }: { api: Pick<AdminRewardsApi, "referrals"> }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("status")}>
           {(p) => (
-            <Select {...p} value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
+            <Select
+              {...p}
+              value={status}
+              onChange={(e) => setStatus(e.target.value as typeof status)}
+            >
               <option value="">{t("any")}</option>
               <option value="pending">{t("statusValues.pending")}</option>
               <option value="rewarded">{t("statusValues.rewarded")}</option>
@@ -273,14 +403,21 @@ function ReferralsTab({ api }: { api: Pick<AdminRewardsApi, "referrals"> }) {
                 <Card className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="type-label text-ctx-heading">
-                      {t("row", { referrer: shortId(r.referrerId), referee: shortId(r.refereeId) })}
+                      {t("row", {
+                        referrer: shortId(r.referrerId),
+                        referee: shortId(r.refereeId),
+                      })}
                     </p>
                     <p className="type-body-sm text-ctx-muted">
                       {formatDateTimeIst(r.appliedAt, locale)}
-                      {r.rewardedAt ? ` · ${t("rewardedOn", { date: formatDateTimeIst(r.rewardedAt, locale) })}` : ""}
+                      {r.rewardedAt
+                        ? ` · ${t("rewardedOn", { date: formatDateTimeIst(r.rewardedAt, locale) })}`
+                        : ""}
                     </p>
                   </div>
-                  <Badge variant={r.status === "rewarded" ? "success" : "warning"}>{labelOr(t, `statusValues.${r.status}`, r.status)}</Badge>
+                  <Badge variant={r.status === "rewarded" ? "success" : "warning"}>
+                    {labelOr(t, `statusValues.${r.status}`, r.status)}
+                  </Badge>
                 </Card>
               </li>
             ))}
@@ -291,15 +428,26 @@ function ReferralsTab({ api }: { api: Pick<AdminRewardsApi, "referrals"> }) {
   );
 }
 
-function UserLedgerView({ userId, api, refreshKey }: { userId: string; api: Pick<AdminRewardsApi, "userLedger">; refreshKey: number }) {
+function UserLedgerView({
+  userId,
+  api,
+  refreshKey,
+}: {
+  userId: string;
+  api: Pick<AdminRewardsApi, "userLedger">;
+  refreshKey: number;
+}) {
   const t = useTranslations("adminRewards.adjust");
   const locale = useLocale();
-  const list = usePagedList<UserLedgerEntry, UserLedger>(`${userId}|${refreshKey}`, (cursor) =>
-    api.userLedger(userId, { cursor }),
+  const list = usePagedList<UserLedgerEntry, UserLedger>(
+    `${userId}|${refreshKey}`,
+    (cursor) => api.userLedger(userId, { cursor }),
   );
   return (
     <div className="flex flex-col gap-3" data-testid="user-ledger">
-      <p className="type-label text-ctx-heading">{list.head ? t("balance", { count: list.head.balance }) : "…"}</p>
+      <p className="type-label text-ctx-heading">
+        {list.head ? t("balance", { count: list.head.balance }) : "…"}
+      </p>
       <ListFrame
         state={list.state}
         retry={list.retry}
@@ -312,7 +460,8 @@ function UserLedgerView({ userId, api, refreshKey }: { userId: string; api: Pick
             {items.map((e) => (
               <li key={e.id} className="type-body-sm text-ctx-body">
                 {e.points >= 0 ? "+" : "−"}
-                {Math.abs(e.points)} · {labelOr(t, `reasons.${e.reason}`, e.reason)} · {formatDateTimeIst(e.createdAt, locale)}
+                {Math.abs(e.points)} · {labelOr(t, `reasons.${e.reason}`, e.reason)} ·{" "}
+                {formatDateTimeIst(e.createdAt, locale)}
                 {e.note ? ` · ${e.note}` : ""}
               </li>
             ))}
@@ -350,7 +499,10 @@ function AdjustTab({ api }: { api: Pick<AdminRewardsApi, "adjust" | "userLedger"
     setBusy(true);
     setError(null);
     try {
-      const r = await api.adjust({ userId: user.trim(), points: pts, reason: reason.trim() }, keyRef.current);
+      const r = await api.adjust(
+        { userId: user.trim(), points: pts, reason: reason.trim() },
+        keyRef.current,
+      );
       keyRef.current = newIdempotencyKey();
       setNotice(t("done", { balance: r.balance }));
       setLooked(user.trim());
@@ -371,20 +523,63 @@ function AdjustTab({ api }: { api: Pick<AdminRewardsApi, "adjust" | "userLedger"
         <h2 className="type-h3 text-ctx-heading">{t("title")}</h2>
         <p className="type-body-sm text-ctx-body">{t("body")}</p>
         <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("user")} error={shown && !userOk ? t("problem.user") : undefined} required>
-            {(p) => <Input {...p} value={user} onChange={(e) => setUser(e.target.value)} />}
+          <Field
+            label={t("user")}
+            error={shown && !userOk ? t("problem.user") : undefined}
+            required
+          >
+            {(p) => (
+              <Input {...p} value={user} onChange={(e) => setUser(e.target.value)} />
+            )}
           </Field>
-          <Field label={t("points")} hint={t("pointsHint")} error={shown && !pointsOk ? t("problem.points") : undefined} required>
-            {(p) => <Input {...p} inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value)} />}
+          <Field
+            label={t("points")}
+            hint={t("pointsHint")}
+            error={shown && !pointsOk ? t("problem.points") : undefined}
+            required
+          >
+            {(p) => (
+              <Input
+                {...p}
+                inputMode="numeric"
+                value={points}
+                onChange={(e) => setPoints(e.target.value)}
+              />
+            )}
           </Field>
-          <Field label={t("reason")} error={shown && !reasonOk ? t("problem.reason") : undefined} required className="sm:col-span-2">
-            {(p) => <Textarea {...p} rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />}
+          <Field
+            label={t("reason")}
+            error={shown && !reasonOk ? t("problem.reason") : undefined}
+            required
+            className="sm:col-span-2"
+          >
+            {(p) => (
+              <Textarea
+                {...p}
+                rows={2}
+                maxLength={500}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            )}
           </Field>
           <div className="flex flex-wrap gap-3 sm:col-span-2">
-            <Button type="submit" variant="primary-light" size="sm" loading={busy} loadingLabel={t("saving")}>
+            <Button
+              type="submit"
+              variant="primary-light"
+              size="sm"
+              loading={busy}
+              loadingLabel={t("saving")}
+            >
               {t("submit")}
             </Button>
-            <Button type="button" variant="secondary-light" size="sm" disabled={!userOk} onClick={() => setLooked(user.trim())}>
+            <Button
+              type="button"
+              variant="secondary-light"
+              size="sm"
+              disabled={!userOk}
+              onClick={() => setLooked(user.trim())}
+            >
               {t("lookup")}
             </Button>
           </div>
@@ -392,7 +587,9 @@ function AdjustTab({ api }: { api: Pick<AdminRewardsApi, "adjust" | "userLedger"
         {error ? <ErrorNotice>{describe(error)}</ErrorNotice> : null}
         <SuccessNotice message={notice} />
       </Card>
-      {looked ? <UserLedgerView userId={looked} api={api} refreshKey={refreshKey} /> : null}
+      {looked ? (
+        <UserLedgerView userId={looked} api={api} refreshKey={refreshKey} />
+      ) : null}
     </div>
   );
 }
@@ -410,9 +607,21 @@ export function RewardsAdmin({ api = adminRewardsApi }: { api?: Api }) {
         label={t("tabs.label")}
         tabs={[
           { key: "tiers", label: t("tabs.tiers"), render: () => <TiersTab api={api} /> },
-          { key: "config", label: t("tabs.config"), render: () => <ConfigTab api={api} /> },
-          { key: "referrals", label: t("tabs.referrals"), render: () => <ReferralsTab api={api} /> },
-          { key: "adjust", label: t("tabs.adjust"), render: () => <AdjustTab api={api} /> },
+          {
+            key: "config",
+            label: t("tabs.config"),
+            render: () => <ConfigTab api={api} />,
+          },
+          {
+            key: "referrals",
+            label: t("tabs.referrals"),
+            render: () => <ReferralsTab api={api} />,
+          },
+          {
+            key: "adjust",
+            label: t("tabs.adjust"),
+            render: () => <AdjustTab api={api} />,
+          },
         ]}
       />
     </div>

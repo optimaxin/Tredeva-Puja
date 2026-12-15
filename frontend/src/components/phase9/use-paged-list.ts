@@ -24,10 +24,14 @@ export function usePagedList<T, P extends PagedData<T> = PagedData<T>>(
 ) {
   const [generation, setGeneration] = useState(0);
   const fullKey = `${key}#${generation}`;
-  const { state: first, reload: retry } = useKeyedResource(fullKey, () => fetchPage(undefined));
-  const [extra, setExtra] = useState<{ key: string; items: T[]; nextCursor: string | null } | null>(
-    null,
+  const { state: first, reload: retry } = useKeyedResource(fullKey, () =>
+    fetchPage(undefined),
   );
+  const [extra, setExtra] = useState<{
+    key: string;
+    items: T[];
+    nextCursor: string | null;
+  } | null>(null);
   const [moreBusy, setMoreBusy] = useState(false);
   const [moreError, setMoreError] = useState<unknown>(null);
   const added = extra && extra.key === fullKey ? extra : null;

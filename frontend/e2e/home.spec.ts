@@ -1,11 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-/**
- * Homepage behaviour. The page marks itself with data-sample-content="on|off" (set from
- * NEXT_PUBLIC_SHOW_SAMPLE_CONTENT at build time), so these tests assert the right thing for
- * whichever mode the server was built in: with sample content OFF (production) nothing
- * invented may appear in the HTML; with it ON every sample block carries a visible tag.
- */
+/** Homepage behaviour. Nothing invented (figures, names, prices) may appear in the HTML. */
 test.describe("home", () => {
   test("renders the section structure and one h1", async ({ page }) => {
     await page.goto("/en");
@@ -62,48 +57,28 @@ test.describe("home", () => {
     expect(url.searchParams.get("date")).toBe(iso);
   });
 
-  test("sample content is gated by SHOW_SAMPLE_CONTENT", async ({ request, page }) => {
+  test("no invented content on the homepage", async ({ request, page }) => {
     for (const locale of ["en", "hi"]) {
       const html = await (await request.get(`/${locale}`)).text();
-      const mode = html.match(/data-sample-content="(on|off)"/)?.[1];
-      expect(mode, "page must expose its sample mode").toBeTruthy();
-      const tagCount = (html.match(/data-sample="tag"/g) ?? []).length;
-      if (mode === "off") {
-        // production: no tags, no sample blocks, none of the invented figures or names
-        expect(tagCount).toBe(0);
-        expect(html).not.toMatch(
-          /data-sample="(hero|hero-counter|featured|stats|testimonials|partners)"/,
-        );
-        for (const needle of [
-          "12,847",
-          "Priya S.",
-          "प्रिया एस.",
-          "Ganga Ghat",
-          "Satyanarayan Puja",
-          "₹2,499",
-        ]) {
-          expect(html, needle).not.toContain(needle);
-        }
-        // the tag string exists in the i18n payload, but must not be visible anywhere
-        await page.goto(`/${locale}`);
-        const visible = await page.locator("body").innerText();
-        expect(visible).not.toContain("Sample content");
-        expect(visible).not.toContain("नमूना सामग्री");
-        // and no unconditional delivery-time promise
-        expect(html).not.toMatch(/2[- ]hour/i);
-      } else {
-        expect(tagCount).toBeGreaterThanOrEqual(5);
-        for (const block of [
-          "hero",
-          "hero-counter",
-          "featured",
-          "stats",
-          "testimonials",
-          "partners",
-        ]) {
-          expect(html, block).toContain(`data-sample="${block}"`);
-        }
+      expect(html).not.toMatch(
+        /data-sample="(tag|hero|hero-counter|featured|stats|testimonials|partners)"/,
+      );
+      for (const needle of [
+        "12,847",
+        "Priya S.",
+        "प्रिया एस.",
+        "Ganga Ghat",
+        "Satyanarayan Puja",
+        "₹2,499",
+      ]) {
+        expect(html, needle).not.toContain(needle);
       }
+      await page.goto(`/${locale}`);
+      const visible = await page.locator("body").innerText();
+      expect(visible).not.toContain("Sample content");
+      expect(visible).not.toContain("नमूना सामग्री");
+      // and no unconditional delivery-time promise
+      expect(html).not.toMatch(/2[- ]hour/i);
     }
   });
 

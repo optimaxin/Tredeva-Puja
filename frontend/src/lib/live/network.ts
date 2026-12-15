@@ -11,7 +11,8 @@ export const GOOD_RTT_MS = 300;
 export const AUDIO_ONLY_KBPS = 150;
 
 export function localVerdict(m: NetworkMeasurement): NetworkVerdict {
-  if (m.downKbps >= GOOD_KBPS && m.upKbps >= GOOD_KBPS && m.rttMs <= GOOD_RTT_MS) return "good";
+  if (m.downKbps >= GOOD_KBPS && m.upKbps >= GOOD_KBPS && m.rttMs <= GOOD_RTT_MS)
+    return "good";
   if (m.downKbps >= AUDIO_ONLY_KBPS && m.upKbps >= AUDIO_ONLY_KBPS) return "audio_only";
   return "poor";
 }
@@ -70,7 +71,10 @@ export async function measureNetwork(deps: ProbeDeps): Promise<NetworkMeasuremen
   let downKbps = 0;
   try {
     const t0 = now();
-    const res = await f(`${url}?bytes=${PROBE_DOWN_BYTES}&${bust()}`, { cache: "no-store", signal });
+    const res = await f(`${url}?bytes=${PROBE_DOWN_BYTES}&${bust()}`, {
+      cache: "no-store",
+      signal,
+    });
     const buf = await res.arrayBuffer();
     if (res.ok) downKbps = kbps(buf.byteLength, now() - t0);
   } catch (e) {

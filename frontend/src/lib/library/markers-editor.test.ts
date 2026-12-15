@@ -7,7 +7,13 @@ import {
   validateDrafts,
   type MarkerDraft,
 } from "./markers-editor";
-import { formatBytes, uploadWithProgress, validateSource, UploadError, type XhrLike } from "./upload";
+import {
+  formatBytes,
+  uploadWithProgress,
+  validateSource,
+  UploadError,
+  type XhrLike,
+} from "./upload";
 
 const step = (start: string, end = "", over: Partial<MarkerDraft> = {}): MarkerDraft => ({
   ...blankDraft("step", start),
@@ -16,17 +22,30 @@ const step = (start: string, end = "", over: Partial<MarkerDraft> = {}): MarkerD
   titleEn: "Step",
   ...over,
 });
-const mantra = (start: string, end: string, over: Partial<MarkerDraft> = {}): MarkerDraft => ({
+const mantra = (
+  start: string,
+  end: string,
+  over: Partial<MarkerDraft> = {},
+): MarkerDraft => ({
   ...blankDraft("mantra", start),
   end,
   textHi: "ॐ",
   ...over,
 });
-const codes = (v: ReturnType<typeof validateDrafts>) => v.problems.map((p) => p.code).sort();
+const codes = (v: ReturnType<typeof validateDrafts>) =>
+  v.problems.map((p) => p.code).sort();
 
 describe("validateDrafts", () => {
   it("accepts a clean set", () => {
-    const v = validateDrafts([step("0:00"), step("1:00", "2:00"), mantra("0:10", "0:20"), mantra("0:20", "0:30")], 600_000);
+    const v = validateDrafts(
+      [
+        step("0:00"),
+        step("1:00", "2:00"),
+        mantra("0:10", "0:20"),
+        mantra("0:20", "0:30"),
+      ],
+      600_000,
+    );
     expect(v.ok).toBe(true);
     expect(v.problems).toEqual([]);
   });
@@ -37,15 +56,22 @@ describe("validateDrafts", () => {
     const v = validateDrafts([a, b], null);
     expect(v.problems.map((p) => p.key).sort()).toEqual([a.key, b.key].sort());
     expect(codes(v)).toEqual(["overlap", "overlap"]);
-    expect(validateDrafts([mantra("0:10", "0:20"), mantra("0:20", "0:30")], null).ok).toBe(true);
+    expect(
+      validateDrafts([mantra("0:10", "0:20"), mantra("0:20", "0:30")], null).ok,
+    ).toBe(true);
   });
 
   it("does not compare steps with mantras", () => {
-    expect(validateDrafts([step("0:10", "0:50"), mantra("0:20", "0:30")], null).ok).toBe(true);
+    expect(validateDrafts([step("0:10", "0:50"), mantra("0:20", "0:30")], null).ok).toBe(
+      true,
+    );
   });
 
   it("two markers of a kind starting together overlap, even without ends", () => {
-    expect(codes(validateDrafts([step("1:00"), step("1:00")], null))).toEqual(["overlap", "overlap"]);
+    expect(codes(validateDrafts([step("1:00"), step("1:00")], null))).toEqual([
+      "overlap",
+      "overlap",
+    ]);
   });
 
   it("a step without an end never overlaps the next one", () => {
@@ -54,7 +80,9 @@ describe("validateDrafts", () => {
 
   it("checks times: invalid, end before start, mantra end required", () => {
     expect(codes(validateDrafts([step("abc")], null))).toEqual(["start-invalid"]);
-    expect(codes(validateDrafts([step("1:00", "0:30")], null))).toEqual(["end-before-start"]);
+    expect(codes(validateDrafts([step("1:00", "0:30")], null))).toEqual([
+      "end-before-start",
+    ]);
     expect(codes(validateDrafts([step("0:10", "x")], null))).toEqual(["end-invalid"]);
     expect(codes(validateDrafts([mantra("0:10", "")], null))).toEqual(["end-required"]);
   });
@@ -66,8 +94,12 @@ describe("validateDrafts", () => {
   });
 
   it("requires text for mantras and both titles for steps", () => {
-    expect(codes(validateDrafts([mantra("0:01", "0:02", { textHi: " " })], null))).toEqual(["text-required"]);
-    expect(codes(validateDrafts([step("0:01", "", { titleEn: "" })], null))).toEqual(["title-required"]);
+    expect(
+      codes(validateDrafts([mantra("0:01", "0:02", { textHi: " " })], null)),
+    ).toEqual(["text-required"]);
+    expect(codes(validateDrafts([step("0:01", "", { titleEn: "" })], null))).toEqual([
+      "title-required",
+    ]);
   });
 
   it("limits the total to 500", () => {
@@ -91,7 +123,12 @@ describe("draftsToInput", () => {
       ["mantra", 10_000],
       ["mantra", 20_000],
     ]);
-    expect(body[1]).toEqual({ kind: "step", startMs: 60_000, titleHi: "चरण", titleEn: "B" });
+    expect(body[1]).toEqual({
+      kind: "step",
+      startMs: 60_000,
+      titleHi: "चरण",
+      titleEn: "B",
+    });
     expect(body[3]).toEqual({
       kind: "mantra",
       startMs: 20_000,
@@ -104,7 +141,9 @@ describe("draftsToInput", () => {
   it("round-trips the public marker shape", () => {
     const drafts = toDrafts({
       steps: [{ id: "s", startMs: 5000, titleEn: "A", titleHi: "क" }],
-      mantras: [{ id: "m", startMs: 6000, endMs: 9000, textHi: "ॐ", transliteration: "om" }],
+      mantras: [
+        { id: "m", startMs: 6000, endMs: 9000, textHi: "ॐ", transliteration: "om" },
+      ],
     });
     expect(validateDrafts(drafts, 60_000).ok).toBe(true);
     expect(draftsToInput(drafts)).toEqual([
@@ -128,7 +167,12 @@ describe("upload helpers", () => {
   });
 
   function fakeXhr(status: number) {
-    const x: XhrLike & { headers: Record<string, string>; sent?: Blob; method?: string; url?: string } = {
+    const x: XhrLike & {
+      headers: Record<string, string>;
+      sent?: Blob;
+      method?: string;
+      url?: string;
+    } = {
       headers: {},
       status,
       upload: { onprogress: null },
@@ -156,7 +200,13 @@ describe("upload helpers", () => {
     const xhr = fakeXhr(200);
     const seen: number[] = [];
     const file = new Blob(["abc"], { type: "video/mp4" });
-    const h = uploadWithProgress({ url: "https://r2/put", file, headers: { "x-amz-meta": "1" }, onProgress: (f) => seen.push(f), createXhr: () => xhr });
+    const h = uploadWithProgress({
+      url: "https://r2/put",
+      file,
+      headers: { "x-amz-meta": "1" },
+      onProgress: (f) => seen.push(f),
+      createXhr: () => xhr,
+    });
     xhr.upload.onprogress?.({ loaded: 1, total: 4, lengthComputable: true });
     xhr.upload.onprogress?.({ loaded: 4, total: 4, lengthComputable: true });
     xhr.onload?.();
@@ -167,15 +217,27 @@ describe("upload helpers", () => {
   });
   it("rejects with the status on a failed PUT, and on network errors or abort", async () => {
     const bad = fakeXhr(403);
-    const h = uploadWithProgress({ url: "u", file: new Blob(["a"], { type: "video/mp4" }), createXhr: () => bad });
+    const h = uploadWithProgress({
+      url: "u",
+      file: new Blob(["a"], { type: "video/mp4" }),
+      createXhr: () => bad,
+    });
     bad.onload?.();
     await expect(h.done).rejects.toMatchObject({ status: 403 });
     const net = fakeXhr(0);
-    const h2 = uploadWithProgress({ url: "u", file: new Blob(["a"], { type: "video/mp4" }), createXhr: () => net });
+    const h2 = uploadWithProgress({
+      url: "u",
+      file: new Blob(["a"], { type: "video/mp4" }),
+      createXhr: () => net,
+    });
     net.onerror?.();
     await expect(h2.done).rejects.toBeInstanceOf(UploadError);
     const ab = fakeXhr(0);
-    const h3 = uploadWithProgress({ url: "u", file: new Blob(["a"], { type: "video/mp4" }), createXhr: () => ab });
+    const h3 = uploadWithProgress({
+      url: "u",
+      file: new Blob(["a"], { type: "video/mp4" }),
+      createXhr: () => ab,
+    });
     h3.abort();
     await expect(h3.done).rejects.toMatchObject({ status: 0 });
   });

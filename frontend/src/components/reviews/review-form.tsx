@@ -41,7 +41,15 @@ interface Loaded {
 
 const MAX_TEXT = 1000;
 
-function Stars({ value, onChange, disabled }: { value: number; onChange?: (n: number) => void; disabled?: boolean }) {
+function Stars({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: number;
+  onChange?: (n: number) => void;
+  disabled?: boolean;
+}) {
   const t = useTranslations("reviews");
   return (
     <fieldset className="flex flex-col gap-2" disabled={disabled}>
@@ -66,7 +74,10 @@ function Stars({ value, onChange, disabled }: { value: number; onChange?: (n: nu
             />
             <StarIcon
               aria-hidden="true"
-              className={cn("size-8", n <= value ? "fill-saffron text-saffron" : "text-ctx-muted")}
+              className={cn(
+                "size-8",
+                n <= value ? "fill-saffron text-saffron" : "text-ctx-muted",
+              )}
             />
           </label>
         ))}
@@ -102,7 +113,9 @@ function TagGroup({
               key={tag.key}
               className={cn(
                 "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-pill border px-4 type-body-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ctx-accent",
-                on ? "border-ctx-accent bg-gold/15 text-ctx-heading" : "border-ctx-line text-ctx-body",
+                on
+                  ? "border-ctx-accent bg-gold/15 text-ctx-heading"
+                  : "border-ctx-line text-ctx-body",
               )}
             >
               <input
@@ -142,7 +155,9 @@ function ExistingReview({ review, tags }: { review: ReviewView; tags: ReviewTag[
         </ul>
       ) : null}
       {review.text ? (
-        <p className="type-body [overflow-wrap:anywhere] whitespace-pre-wrap text-ctx-body">{review.text}</p>
+        <p className="type-body [overflow-wrap:anywhere] whitespace-pre-wrap text-ctx-body">
+          {review.text}
+        </p>
       ) : null}
       <p className="type-body-sm text-ctx-muted">
         {t("writtenOn", { date: formatDateTimeIst(review.createdAt, locale) })}
@@ -151,7 +166,15 @@ function ExistingReview({ review, tags }: { review: ReviewView; tags: ReviewTag[
   );
 }
 
-function Form({ loaded, api, onSaved }: { loaded: Loaded; api: Api; onSaved: (r: ReviewView) => void }) {
+function Form({
+  loaded,
+  api,
+  onSaved,
+}: {
+  loaded: Loaded;
+  api: Api;
+  onSaved: (r: ReviewView) => void;
+}) {
   const t = useTranslations("reviews");
   const locale = useLocale();
   const describe = useIdentityErrorMessage();
@@ -164,7 +187,8 @@ function Form({ loaded, api, onSaved }: { loaded: Loaded; api: Api; onSaved: (r:
 
   const toggle = (key: string) =>
     setPicked((p) => (p.includes(key) ? p.filter((k) => k !== key) : [...p, key]));
-  const byKeys = (keys: readonly string[]) => loaded.tags.filter((x) => keys.includes(x.key));
+  const byKeys = (keys: readonly string[]) =>
+    loaded.tags.filter((x) => keys.includes(x.key));
   const known = new Set<string>([...POSITIVE_TAGS, ...NEGATIVE_TAGS]);
   const positive = byKeys(POSITIVE_TAGS);
   const negative = byKeys(NEGATIVE_TAGS);
@@ -192,13 +216,24 @@ function Form({ loaded, api, onSaved }: { loaded: Loaded; api: Api; onSaved: (r:
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6" data-testid="review-form">
+    <form
+      onSubmit={submit}
+      noValidate
+      className="flex flex-col gap-6"
+      data-testid="review-form"
+    >
       <Card className="flex flex-col gap-6">
         <div>
           <h2 className="type-h3 text-ctx-heading">
-            {pickText(loaded.booking.pujaType.nameEn, loaded.booking.pujaType.nameHi, locale)}
+            {pickText(
+              loaded.booking.pujaType.nameEn,
+              loaded.booking.pujaType.nameHi,
+              locale,
+            )}
           </h2>
-          <p className="type-body-sm text-ctx-muted">{t("code", { code: loaded.booking.code })}</p>
+          <p className="type-body-sm text-ctx-muted">
+            {t("code", { code: loaded.booking.code })}
+          </p>
         </div>
         <div>
           <Stars value={rating} onChange={setRating} />
@@ -208,18 +243,47 @@ function Form({ loaded, api, onSaved }: { loaded: Loaded; api: Api; onSaved: (r:
             </p>
           ) : null}
         </div>
-        <TagGroup title={t("goodTags")} tags={positive} selected={picked} onToggle={toggle} locale={locale} />
-        <TagGroup title={t("concernTags")} tags={negative} selected={picked} onToggle={toggle} locale={locale} />
-        <TagGroup title={t("otherTags")} tags={other} selected={picked} onToggle={toggle} locale={locale} />
+        <TagGroup
+          title={t("goodTags")}
+          tags={positive}
+          selected={picked}
+          onToggle={toggle}
+          locale={locale}
+        />
+        <TagGroup
+          title={t("concernTags")}
+          tags={negative}
+          selected={picked}
+          onToggle={toggle}
+          locale={locale}
+        />
+        <TagGroup
+          title={t("otherTags")}
+          tags={other}
+          selected={picked}
+          onToggle={toggle}
+          locale={locale}
+        />
         <Field label={t("text")} hint={t("textHint", { max: MAX_TEXT })}>
           {(p) => (
-            <Textarea {...p} rows={4} maxLength={MAX_TEXT} value={text} onChange={(e) => setText(e.target.value)} />
+            <Textarea
+              {...p}
+              rows={4}
+              maxLength={MAX_TEXT}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
           )}
         </Field>
         <p className="type-body-sm text-ctx-muted">{t("pointsNote")}</p>
         {error ? <ErrorNotice>{describe(error)}</ErrorNotice> : null}
         <div>
-          <Button type="submit" variant="primary-light" loading={busy} loadingLabel={t("sending")}>
+          <Button
+            type="submit"
+            variant="primary-light"
+            loading={busy}
+            loadingLabel={t("sending")}
+          >
             {t("submit")}
           </Button>
         </div>
